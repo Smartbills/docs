@@ -212,6 +212,25 @@
                   "guides/mobile/receipt-forwarding",
                   "guides/mobile/notifications"
                 ]
+              },
+              {
+                "group": "Receipts API reference",
+                "hidden": true,
+                "pages": [
+                  "receipts/reference/send-charge",
+                  "receipts/reference/get-charge",
+                  "receipts/reference/webhook-charge-matched",
+                  "receipts/reference/webhook-charge-closed",
+                  "receipts/reference/list-coverage",
+                  "receipts/reference/put-coverage",
+                  "receipts/reference/delete-coverage",
+                  "receipts/reference/send-index-entries",
+                  "receipts/reference/delete-index-entries",
+                  "receipts/reference/get-index-key",
+                  "receipts/reference/blind-import-parameters",
+                  "receipts/reference/import-blind-key",
+                  "receipts/reference/jwks"
+                ]
               }
             ]
           },
