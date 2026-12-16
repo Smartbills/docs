@@ -4,7 +4,7 @@ description: 'Index card payments, sign requests, and answer match calls with si
 noindex: true
 ---
 
-A point-of-sale partner keeps three things in Smartbills: its stores (coverage), one index entry per card payment, and a match endpoint on its own server. Receipts stay with the point of sale until a card charge fits a sale; Smartbills then calls the match endpoint once and passes the signed receipt on unchanged.
+A point-of-sale partner keeps three things in Smartbills: its stores (coverage), one index entry per card payment, and a match endpoint on its own server. Receipts stay with the point of sale until a card transaction fits a sale; Smartbills then calls the match endpoint once and passes the signed receipt on unchanged.
 
 Scopes: `receipts.coverage.write` and `receipts.index.write`. Authenticate with `private_key_jwt` (client credentials, signed with a key from the JWKS you registered). See the [API reference](/receipts/api-reference) for each endpoint's fields.
 
@@ -37,13 +37,13 @@ Signature: sig1=:<base64 signature>:
 
 ## Coverage
 
-`PUT /v1/receipts/coverage/{locationId}` declares a store: its address and IANA time zone, every acquirer merchant id its charges can carry, and every statement descriptor they can show (online and delivery variants included). Charges are routed to a store only through these lists, so a missing descriptor means missed receipts. Set `status` to `paused` to stop lookups reaching a store without deleting it.
+`PUT /v1/receipts/coverage/{locationId}` declares a store: its address and IANA time zone, every acquirer merchant id its card payments can carry, and every statement descriptor they can show (online and delivery variants included). Transactions are routed to a store only through these lists, so a missing descriptor means missed receipts. Set `status` to `paused` to stop lookups reaching a store without deleting it.
 
 ## Index entries
 
 `POST /v1/receipts/index` takes up to 1,000 entries under one `keyVersion`. Send each card payment within a minute of the sale, and send it again when it changes (a tip added, an ARN known at settlement): entries are upserted. Delete a refunded or voided sale's entries with `DELETE /v1/receipts/index/{receiptId}`. Entries are kept for 18 months.
 
-Card details never reach Smartbills in clear. Each is sent as a key: `base64url(HMAC-SHA256(indexKey, UTF-8(message)))`, 43 characters, no padding. Smartbills computes the same keys from the charge and compares.
+Card details never reach Smartbills in clear. Each is sent as a key: `base64url(HMAC-SHA256(indexKey, UTF-8(message)))`, 43 characters, no padding. Smartbills computes the same keys from the transaction and compares.
 
 ### Readable index
 
@@ -87,7 +87,7 @@ A batch with a badly formed key is refused with `INVALID_FORMAT`; a well-formed 
 
 ## The match call
 
-When exactly one indexed sale fits a charge, Smartbills calls the match URL registered for you, once:
+When exactly one indexed sale fits a transaction, Smartbills calls the match URL registered for you, once:
 
 ```http
 POST /receipt/match
@@ -105,19 +105,19 @@ Content-Type: application/json
 
 A blind entry is called with `ref` in place of `receiptId` and `paymentId`.
 
-`proof` is a JWE (`ECDH-ES+A256KW`, `A256GCM`) to your encryption key. Its payload is the charge as Smartbills holds it, so you can check the sale yourself before answering:
+`proof` is a JWE (`ECDH-ES+A256KW`, `A256GCM`) to your encryption key. Its payload is the transaction as Smartbills holds it, so you can check the sale yourself before answering:
 
 | Field | Contents |
 | --- | --- |
 | `aud` | Your issuer id. |
 | `iat`, `exp` | Issued and expiry times; the proof lives 120 seconds. |
 | `jti` | The lookup id, equal to `lookupId`. |
-| `amount`, `currencyCode`, `date`, `settlementDate`, `time` | The charge. `time` is `HH:mm` in the store's time zone. |
+| `amount`, `currencyCode`, `date`, `settlementDate`, `time` | The transaction. `time` is `HH:mm` in the store's time zone. |
 | `merchantId`, `statementDescriptor`, `terminalId`, `entryMode` | As the card network reported them. |
 | `bin`, `lastFour`, `tokenLastFour`, `authCode` | Truncated card details only; never a full card number. |
-| `networkTransactionId`, `rrn`, `arn` | When the charge carried them. |
+| `networkTransactionId`, `rrn`, `arn` | When the transaction carried them. |
 
-Fields the charge did not carry are left out.
+Fields the transaction did not carry are left out.
 
 ### Your answer
 
@@ -144,7 +144,7 @@ A `200` body is a compact JWE (`Content-Type: application/jose`, at most 512 KB)
   "receiptId": "rcpt_1",
   "paymentId": "pay_1",
   "requestDigest": "<base64url SHA-256 of the exact request body>",
-  "receipt": { "...": "the Smartbills receipt format" }
+  "receipt": { "...": "the receipt, in the Smartbills receipt API shape" }
 }
 ```
 
