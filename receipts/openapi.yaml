@@ -1,0 +1,717 @@
+openapi: 3.1.0
+info:
+  title: Smartbills Receipts API
+  version: 1.0.0-preview
+  summary: Find the itemized receipt behind a card charge.
+  description: |
+    Pre-release. Two kinds of partners use this API:
+
+    - **Card partners** (issuers, card programs, processors, expense platforms) send card charges and receive receipts. Scopes `receipts.charges.write` and `receipts.charges.read`.
+    - **Point-of-sale partners** keep an index of their card payments here and answer `POST /receipt/match` on their own server. Scopes `receipts.index.write` and `receipts.coverage.write`. Every point-of-sale request is also signed (RFC 9421); see /receipts/point-of-sale.
+
+    JSON field names are camelCase. Errors are RFC 9457 problem details.
+servers:
+  - url: '{baseUrl}'
+    description: Your sandbox or production base URL, from the developer portal.
+    variables:
+      baseUrl:
+        default: https://receipts.smartbills.io
+security:
+  - clientCredentials: []
+tags:
+  - name: Charges
+    description: Card partners send a charge and read its lookup and receipt.
+  - name: Coverage
+    description: Point-of-sale partners declare the stores that take part.
+  - name: Index
+    description: Point-of-sale partners send one entry per card payment.
+  - name: Index keys
+    description: The key point-of-sale partners hash card details with.
+  - name: Keys
+    description: Smartbills' public keys.
+paths:
+  /v1/receipts/charges:
+    post:
+      tags: [Charges]
+      operationId: sendCharge
+      summary: Send a charge
+      description: |
+        Starts the receipt lookup for one charge. Sending the same `chargeId` again returns the existing lookup and never starts a second one, so a request that timed out can be sent again as is.
+
+        Answers `200` when the lookup is over (with the receipt when matched) and `202` while it is pending; the result then also comes by webhook.
+      security:
+        - clientCredentials: [receipts.charges.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargeRequest' }
+            examples:
+              cardNetwork:
+                summary: Card-network charge
+                value:
+                  chargeId: txn_01HQ8F3K2M
+                  amount: 27.61
+                  currencyCode: CAD
+                  transactionDate: '2026-11-14'
+                  occurredAt: '2026-11-14T19:42:00-05:00'
+                  merchantId: '000441234567'
+                  statementDescriptor: EXAMPLE BISTRO MTL
+                  cardLastFour: '4242'
+                  bin: '424242'
+                  authCode: A1B2C3
+                  rrn: '631812345678'
+                  entryMode: contactless
+                  cardType: credit
+              bankFeed:
+                summary: Bank-feed charge
+                value:
+                  chargeId: bank_line_88123
+                  source: bank_feed
+                  amount: 42.5
+                  currencyCode: CAD
+                  transactionDate: '2026-11-14'
+                  statementDescriptor: CAFE CENTRAL MTL 042
+                  cardLastFour: '4242'
+      responses:
+        '200':
+          description: The lookup is over. `receipt` is present when `status` is `matched`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              examples:
+                matched: { $ref: '#/components/examples/MatchedCharge' }
+        '202':
+          description: The lookup is pending. The result comes by webhook.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              examples:
+                pending:
+                  value: { chargeId: txn_01HQ8F3K2M, status: pending, receivedAt: '2026-11-14T19:42:03Z' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /v1/receipts/charges/{chargeId}:
+    get:
+      tags: [Charges]
+      operationId: getCharge
+      summary: Read a charge
+      description: The current state of one of your charges, with its receipt when matched. There is no listing or search.
+      security:
+        - clientCredentials: [receipts.charges.read]
+      parameters:
+        - name: chargeId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 128 }
+          description: The `chargeId` you sent.
+      responses:
+        '200':
+          description: The charge.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              examples:
+                matched: { $ref: '#/components/examples/MatchedCharge' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/receipts/coverage:
+    get:
+      tags: [Coverage]
+      operationId: listCoverage
+      summary: List covered stores
+      description: Every store you declared. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.coverage.write]
+      responses:
+        '200':
+          description: Your stores.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoverageListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/receipts/coverage/{locationId}:
+    put:
+      tags: [Coverage]
+      operationId: putCoverage
+      summary: Declare or update a store
+      description: Creates (`201`) or replaces (`200`) one store. Its merchant ids and descriptors route charges to it; `paused` stops lookups reaching it. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.coverage.write]
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CoverageLocationRequest' }
+            example:
+              name: Café Central
+              address: { line1: 100 rue Sainte-Catherine O, city: Montréal, region: QC, postalCode: H2X 1Z1, country: CA }
+              timeZone: America/Toronto
+              acquirerMerchantIds: ['000441234567']
+              statementDescriptors: [CAFE CENTRAL MTL, CAFE CENTRAL ONLINE]
+              categoryCode: '5814'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoverageLocationResponse' }
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoverageLocationResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Coverage]
+      operationId: deleteCoverage
+      summary: Remove a store
+      description: Removes the store and its index entries. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.coverage.write]
+      parameters:
+        - $ref: '#/components/parameters/LocationId'
+      responses:
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/receipts/index:
+    post:
+      tags: [Index]
+      operationId: postIndex
+      summary: Send index entries
+      description: |
+        Up to 1,000 entries under one key version. An entry is upserted by (`receiptId`, `paymentId`) for a readable index, or by `ref` for a blind one, so updates (a tip, a late ARN) are sent the same way. Send each card payment within a minute of the sale. Pending charges at the touched stores are looked at again at once. Requires a signed request; the body is at most 4 MB.
+      security:
+        - clientCredentials: [receipts.index.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IndexBatchRequest' }
+            example:
+              keyVersion: 1
+              entries:
+                - receiptId: rcpt_1
+                  paymentId: pay_1
+                  locationId: loc_mtl_042
+                  localDate: '2026-11-14'
+                  localTime: '19:41'
+                  amount: 27.61
+                  amountBeforeTip: 23.86
+                  currencyCode: CAD
+                  cardBrand: visa
+                  cardType: credit
+                  entryMode: contactless
+                  terminalId: T0012
+                  cardKey: 3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                  authKey: 8Jf0bK1lQ3m4n5o6p7q8r9s0t1u2v3w4x5y6z7A8B9C
+      responses:
+        '200':
+          description: Accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexBatchResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/receipts/index/{receiptId}:
+    delete:
+      tags: [Index]
+      operationId: deleteIndexEntries
+      summary: Delete a receipt's entries
+      description: Deletes one payment's entry with `paymentId`, or every entry of the receipt without it. For a blind index the path segment is the entry's `ref`. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.index.write]
+      parameters:
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 256 }
+        - name: paymentId
+          in: query
+          required: false
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/receipts/index/keys:
+    get:
+      tags: [Index keys]
+      operationId: getIndexKey
+      summary: Get the readable index key
+      description: The current index key, encrypted to your registered encryption key (JWE, `ECDH-ES+A256KW`, `A256GCM`). Readable-index partners only. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.index.write]
+      responses:
+        '200':
+          description: The encrypted key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexKeyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/receipts/index/keys/blind/import-parameters:
+    post:
+      tags: [Index keys]
+      operationId: getBlindImportParameters
+      summary: Get blind key import parameters
+      description: An RSA wrapping key and an import token to wrap your own 32-byte blind index key for the key service. Blind-index partners only, and never in the United States. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.index.write]
+      responses:
+        '200':
+          description: Import parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlindKeyImportParametersResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/receipts/index/keys/blind:
+    post:
+      tags: [Index keys]
+      operationId: importBlindKey
+      summary: Import the blind index key
+      description: Imports your wrapped key material under the key version of the import parameters. Requires a signed request.
+      security:
+        - clientCredentials: [receipts.index.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlindKeyImportRequest' }
+      responses:
+        '200':
+          description: Imported.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BlindKeyImportResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /.well-known/jwks.json:
+    get:
+      tags: [Keys]
+      operationId: getJwks
+      summary: Smartbills public keys
+      description: Smartbills' public JWKS. Point-of-sale partners verify match calls with its signing key and encrypt match responses to its encryption key. Cached for an hour.
+      security: []
+      responses:
+        '200':
+          description: A JWKS.
+          content:
+            application/jwk-set+json:
+              schema: { type: object }
+webhooks:
+  receipt.charge.matched:
+    post:
+      summary: Receipt found
+      description: Sent to the card partner's webhook URL when a charge's receipt is found. Signed; see the headers.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargeWebhookEvent' }
+      responses:
+        '200': { description: Any 2xx within 10 seconds acknowledges the event. }
+  receipt.charge.closed:
+    post:
+      summary: Lookup ended without a receipt
+      description: Sent when a charge's lookup ends without a receipt; `data.status` says why.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChargeWebhookEvent' }
+      responses:
+        '200': { description: Any 2xx within 10 seconds acknowledges the event. }
+components:
+  securitySchemes:
+    clientCredentials:
+      type: oauth2
+      description: Client credentials from the developer portal. Point-of-sale partners authenticate with `private_key_jwt` instead of a secret.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.smartbills.io/connect/token
+          scopes:
+            receipts.charges.write: Send charges.
+            receipts.charges.read: Read charges and receipts.
+            receipts.index.write: Send and delete index entries, get the index key.
+            receipts.coverage.write: Declare and remove stores.
+  parameters:
+    LocationId:
+      name: locationId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 128 }
+      description: Your id for the store.
+  responses:
+    ValidationFailed:
+      description: A field is missing or invalid. `errors` lists each one.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SBProblemDetails' }
+          example:
+            type: https://api.smartbills.ca/problems/validation-failed
+            title: The request is not valid.
+            status: 400
+            detail: One or more fields were rejected. See errors.
+            instance: /v1/receipts/charges
+            code: VALIDATION_FAILED
+            errors:
+              - { field: authCode, code: REQUIRED_FIELD, message: 'A card-partner charge matches only on its auth code or a transaction id: send one.' }
+    Unauthorized:
+      description: No token, or an expired or invalid one.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SBProblemDetails' }
+    Forbidden:
+      description: Missing scope, a user's token, a client that is not an active partner, or (point of sale) a missing or invalid request signature.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SBProblemDetails' }
+    NotFound:
+      description: Not found for your client.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SBProblemDetails' }
+    Conflict:
+      description: This `chargeId` was already sent with the other `source`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/SBProblemDetails' }
+  examples:
+    MatchedCharge:
+      value:
+        chargeId: txn_01HQ8F3K2M
+        status: matched
+        receivedAt: '2026-11-14T19:42:03Z'
+        completedAt: '2026-11-14T19:42:04Z'
+        receipt:
+          issuer: lightspeed
+          receiptJws: eyJhbGciOiJFUzI1NiIsInR5cCI6InJlY2VpcHQrand0In0...
+          signingKeyId: ls-sig-2026-11
+          verifiedAt: '2026-11-14T19:42:04Z'
+          receipt:
+            receiptNumber: '1042'
+            issuedAt: '2026-11-14T19:41:52-05:00'
+            level: full
+            orderType: in_store
+            merchant: { name: Example Bistro }
+            items:
+              - { name: Club sandwich, quantity: 1, unitPrice: 16.50, amount: 16.50 }
+              - { name: Iced tea, quantity: 1, unitPrice: 4.25, amount: 4.25 }
+            totals:
+              subtotal: 20.75
+              taxes:
+                - { type: GST, rate: 5, amount: 1.04 }
+                - { type: QST, rate: 9.975, amount: 2.07 }
+              tip: 3.75
+              total: 27.61
+              currencyCode: CAD
+            payments:
+              - { method: card, cardBrand: visa, lastFour: '4242', authCode: A1B2C3, amount: 27.61 }
+  schemas:
+    ChargeRequest:
+      type: object
+      required: [chargeId, amount, currencyCode, transactionDate]
+      description: One card charge. `statementDescriptor` or `merchantId` is required; a `card_network` charge also needs `authCode`, `networkTransactionId`, `rrn` or `arn`.
+      properties:
+        chargeId: { type: string, maxLength: 128, description: Your id for the charge; unique within your client. }
+        source:
+          type: string
+          enum: [card_network, bank_feed]
+          default: card_network
+          description: '`card_network`: an issuer, program or processor with authorization codes and ids; matches only on an equal auth code or transaction id. `bank_feed`: a bank statement line; matches only when exactly one sale fits.'
+        amount: { type: number, exclusiveMinimum: 0, description: Positive, with no more decimals than the currency allows. }
+        currencyCode: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217. }
+        transactionDate: { type: string, format: date, description: 'yyyy-MM-dd: the authorization or transaction date.' }
+        settlementDate: { type: string, format: date, description: yyyy-MM-dd, when it differs. }
+        occurredAt: { type: string, format: date-time, description: Time of payment. Separates same-amount sales (10-minute window). }
+        merchantId: { type: string, maxLength: 64, description: The acquirer merchant id (card acceptor id). }
+        statementDescriptor: { type: string, maxLength: 128 }
+        cardLastFour: { type: string, pattern: '^[0-9]{4}$' }
+        tokenLastFour: { type: string, pattern: '^[0-9]{4}$', description: The wallet token's last four (Apple Pay, Google Pay). }
+        bin: { type: string, pattern: '^[0-9]{6,8}$', description: Only the first 6 digits are used. }
+        authCode: { type: string, pattern: '^[A-Za-z0-9]{1,16}$' }
+        networkTransactionId: { type: string, maxLength: 64, description: Visa transaction id or Mastercard trace id. }
+        rrn: { type: string, maxLength: 32, description: Retrieval reference number. }
+        arn: { type: string, maxLength: 32, description: Acquirer reference number. }
+        terminalId: { type: string, maxLength: 64 }
+        entryMode: { type: string, enum: [contactless, chip, swipe, online, keyed] }
+        cardType: { type: string, enum: [credit, debit, prepaid] }
+    ChargeResponse:
+      type: object
+      required: [chargeId, status, receivedAt]
+      properties:
+        chargeId: { type: string }
+        status:
+          type: string
+          enum: [pending, matched, ambiguous, no_match, gone, call_failed, expired, already_delivered]
+          description: |
+            `pending`: no sale fits yet; looked at again as entries arrive, for up to 7 days.
+            `matched`: one sale fit and its receipt verified.
+            `ambiguous`: several sales fit; nobody was asked.
+            `no_match`: the one fitting sale was checked and the point of sale did not confirm it.
+            `gone`: the sale was refunded or voided.
+            `call_failed`: the point of sale did not answer within 3 seconds, or its answer did not verify. Not retried.
+            `expired`: 7 days without a fitting sale.
+            `already_delivered`: the sale's receipt already went to another charge.
+        receivedAt: { type: string, format: date-time }
+        completedAt: { type: [string, 'null'], format: date-time }
+        receipt:
+          oneOf:
+            - $ref: '#/components/schemas/IssuedReceipt'
+            - type: 'null'
+    IssuedReceipt:
+      type: object
+      required: [issuer, receiptJws, verifiedAt, receipt]
+      properties:
+        issuer: { type: string, description: 'The point-of-sale partner that signed it, e.g. `lightspeed`.' }
+        receiptJws: { type: string, description: 'The signed receipt, unchanged: JWS, ES256, `typ` `receipt+jwt`.' }
+        signingKeyId: { type: [string, 'null'], description: The issuer key that verified it. }
+        verifiedAt: { type: string, format: date-time }
+        receipt: { $ref: '#/components/schemas/SmartbillsReceipt' }
+    SmartbillsReceipt:
+      type: object
+      required: [issuedAt, merchant, totals]
+      description: The Smartbills receipt format. It never carries customer identity or full card numbers.
+      properties:
+        receiptNumber: { type: string }
+        saleId: { type: string }
+        issuedAt: { type: string, format: date-time, description: ISO 8601 with offset. }
+        level: { type: string, enum: [full, itemized, summary] }
+        orderType: { type: string, enum: [in_store, takeout, delivery, online] }
+        terminalId: { type: string }
+        merchant:
+          type: object
+          required: [name]
+          properties:
+            name: { type: string }
+            logoUrl: { type: string, format: uri, description: HTTPS link to a PNG or SVG of at least 128 px. }
+            address: { $ref: '#/components/schemas/PostalAddress' }
+            phone: { type: string, description: The merchant's phone. }
+            website: { type: string, format: uri }
+            taxIds:
+              type: array
+              items: { type: object, properties: { type: { type: string }, value: { type: string } } }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              description: { type: string }
+              category: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number }
+              discount: { type: number }
+              amount: { type: number }
+              productId: { type: string }
+              sku: { type: string }
+              barcode: { type: string }
+              notes: { type: string }
+        totals:
+          type: object
+          required: [total, currencyCode]
+          properties:
+            subtotal: { type: number }
+            discount: { type: number }
+            taxes:
+              type: array
+              items: { type: object, properties: { type: { type: string }, rate: { type: number }, amount: { type: number } } }
+            tip: { type: number }
+            total: { type: number }
+            currencyCode: { type: string }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              method: { type: string }
+              cardBrand: { type: string }
+              lastFour: { type: string }
+              authCode: { type: string }
+              amount: { type: number, description: This payment's share when the sale is split. }
+        storeNotes: { type: string }
+        returnPolicy: { type: string }
+    ChargeWebhookEvent:
+      type: object
+      required: [id, type, createdAt, data]
+      description: |
+        Headers: `X-Smartbills-Timestamp` (Unix seconds), `X-Smartbills-Signature-V2` (base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook secret), `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type`. Retries after 1 min, 5 min, 15 min, 1 h, 4 h, 12 h and 24 h.
+      properties:
+        id: { type: string, description: 'evt_ plus 32 hex characters; the same on every attempt.' }
+        type: { type: string, enum: [receipt.charge.matched, receipt.charge.closed] }
+        createdAt: { type: string, format: date-time }
+        data: { $ref: '#/components/schemas/ChargeResponse' }
+    PostalAddress:
+      type: object
+      properties:
+        line1: { type: string, maxLength: 200 }
+        line2: { type: string, maxLength: 200 }
+        city: { type: string, maxLength: 100 }
+        region: { type: string, maxLength: 100 }
+        postalCode: { type: string, maxLength: 20 }
+        country: { type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alpha-2. }
+    CoverageLocationRequest:
+      type: object
+      required: [name, address, timeZone, acquirerMerchantIds, statementDescriptors]
+      properties:
+        name: { type: string, maxLength: 200 }
+        address:
+          allOf: [{ $ref: '#/components/schemas/PostalAddress' }]
+          description: line1, city and country are required.
+        timeZone: { type: string, description: 'IANA time zone, e.g. America/Toronto. Index local dates and times are in it.' }
+        acquirerMerchantIds:
+          type: array
+          description: Every acquirer merchant id the store's charges can carry; each once, 1 to 64 letters, digits or dashes.
+          items: { type: string, pattern: '^[A-Za-z0-9-]{1,64}$' }
+        statementDescriptors:
+          type: array
+          description: Every descriptor its charges can show, online and delivery variants included; each once (compared without case, accents or punctuation), at most 64 characters.
+          items: { type: string, maxLength: 64 }
+        categoryCode: { type: string, pattern: '^[0-9]{4}$', description: MCC. }
+        receiptLevel: { type: string, enum: [full, itemized, summary], default: full }
+        status: { type: string, enum: [active, paused], default: active }
+    CoverageLocationResponse:
+      type: object
+      properties:
+        locationId: { type: string }
+        name: { type: string }
+        address: { $ref: '#/components/schemas/PostalAddress' }
+        timeZone: { type: string }
+        acquirerMerchantIds: { type: array, items: { type: string } }
+        statementDescriptors: { type: array, items: { type: string } }
+        categoryCode: { type: [string, 'null'] }
+        receiptLevel: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CoverageListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CoverageLocationResponse' } }
+    IndexBatchRequest:
+      type: object
+      required: [keyVersion, entries]
+      properties:
+        keyVersion: { type: integer, minimum: 1, description: The key version the entries' keys or tokens were computed with. }
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: The same payment may appear once per batch.
+          items: { $ref: '#/components/schemas/IndexEntry' }
+    IndexEntry:
+      description: A readable entry (plain routing fields, card details as keys) or a blind entry (a reference and tokens). Keys and tokens are base64url HMAC-SHA256, 43 characters, no padding; see /receipts/point-of-sale for their formulas.
+      oneOf:
+        - $ref: '#/components/schemas/ReadableIndexEntry'
+        - $ref: '#/components/schemas/BlindIndexEntry'
+    ReadableIndexEntry:
+      type: object
+      required: [receiptId, paymentId, locationId, localDate, amount, currencyCode, authKey]
+      description: '`cardKey` or `tokenKey` is required. `binKey` only when the card number was presented.'
+      properties:
+        receiptId: { type: string, maxLength: 128 }
+        paymentId: { type: string, maxLength: 128 }
+        locationId: { type: string, maxLength: 128, description: A store declared in coverage. }
+        localDate: { type: string, format: date, description: In the store's time zone; within the last 18 months and no later than tomorrow. }
+        localTime: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$', description: 'HH:mm, store time.' }
+        amount: { type: number, exclusiveMinimum: 0, description: Final amount, tip included. }
+        amountBeforeTip: { type: number, exclusiveMinimum: 0, description: Below amount; leave out when there is no tip. }
+        currencyCode: { type: string, pattern: '^[A-Z]{3}$' }
+        statementDescriptor: { type: string, maxLength: 64, description: The sale's own descriptor when it differs from the store's (online, delivery). }
+        cardBrand: { type: string, enum: [visa, mastercard, amex, discover, interac, jcb, unionpay, diners, other] }
+        cardType: { type: string, enum: [credit, debit, prepaid] }
+        walletType: { type: string, enum: [apple_pay, google_pay, samsung_pay, other] }
+        entryMode: { type: string, enum: [contactless, chip, swipe, online, keyed] }
+        terminalId: { type: string, maxLength: 64 }
+        splitPayment: { type: boolean }
+        settlementDate: { type: string, format: date }
+        cashbackAmount: { type: number, exclusiveMinimum: 0 }
+        originalAmount: { type: number, exclusiveMinimum: 0, description: With originalCurrencyCode, for a converted sale. }
+        originalCurrencyCode: { type: string, pattern: '^[A-Z]{3}$', description: Differs from currencyCode. }
+        binKey: { $ref: '#/components/schemas/HashKey' }
+        cardKey: { $ref: '#/components/schemas/HashKey' }
+        tokenKey: { $ref: '#/components/schemas/HashKey' }
+        authKey: { $ref: '#/components/schemas/HashKey' }
+        networkTxnKey: { $ref: '#/components/schemas/HashKey' }
+        rrnKey: { $ref: '#/components/schemas/HashKey' }
+        arnKey: { $ref: '#/components/schemas/HashKey' }
+    BlindIndexEntry:
+      type: object
+      required: [ref, tokens, basicTokens]
+      description: Carries only ref, tokens, basicTokens and idTokens.
+      properties:
+        ref: { type: string, maxLength: 256, description: Your opaque reference; sent back in the match call. }
+        tokens: { type: array, minItems: 1, maxItems: 16, items: { $ref: '#/components/schemas/HashKey' } }
+        basicTokens: { type: array, minItems: 1, maxItems: 16, items: { $ref: '#/components/schemas/HashKey' } }
+        idTokens: { type: array, maxItems: 6, items: { $ref: '#/components/schemas/HashKey' } }
+    HashKey:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: base64url(HMAC-SHA256(indexKey, message)), no padding.
+    IndexBatchResponse:
+      type: object
+      properties:
+        accepted: { type: integer }
+        readable: { type: integer }
+        blind: { type: integer }
+    IndexKeyResponse:
+      type: object
+      properties:
+        keyVersion: { type: integer }
+        algorithm: { type: string, const: HMAC-SHA256 }
+        encryptedKey: { type: string, description: 'JWE (ECDH-ES+A256KW, A256GCM) to your encryption key; payload { "indexKey": base64 of the 32-byte key, "keyVersion": n }.' }
+        createdAt: { type: string, format: date-time }
+    BlindKeyImportParametersResponse:
+      type: object
+      properties:
+        keyVersion: { type: integer }
+        wrappingPublicKey: { type: string, description: Base64 DER SubjectPublicKeyInfo of the RSA wrapping key. }
+        wrappingAlgorithm: { type: string, const: RSAES_OAEP_SHA_256 }
+        importToken: { type: string, description: Base64; send it back with the wrapped key. }
+        expiresAt: { type: string, format: date-time }
+    BlindKeyImportRequest:
+      type: object
+      required: [keyVersion, importToken, encryptedKeyMaterial]
+      properties:
+        keyVersion: { type: integer, minimum: 1 }
+        importToken: { type: string, description: Base64, from the import parameters. }
+        encryptedKeyMaterial: { type: string, description: Base64 of your 32-byte key wrapped with the wrapping public key. }
+    BlindKeyImportResponse:
+      type: object
+      properties:
+        keyVersion: { type: integer }
+        importedAt: { type: string, format: date-time }
+    SBProblemDetails:
+      type: object
+      description: RFC 9457 problem details, `application/problem+json`.
+      properties:
+        type: { type: string, format: uri, description: Under https://api.smartbills.ca/problems/ }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, description: The request path. }
+        code:
+          type: string
+          description: Stable code to switch on.
+          enum: [VALIDATION_FAILED, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, BAD_REQUEST, INTERNAL_SERVER_ERROR, SIGNATURE_INVALID, KEY_VERSION_NOT_ACTIVE, INDEX_MODE_NOT_ENABLED, COUNTRY_NOT_SUPPORTED, UNKNOWN_LOCATION]
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              code: { type: string, enum: [REQUIRED_FIELD, INVALID_FORMAT, INVALID_ENUM, INVALID_DATE, INVALID_URL, INVALID_AMOUNT, INVALID_CURRENCY_CODE, FIELD_TOO_LONG, TOO_MANY_ITEMS, UNKNOWN_LOCATION, DUPLICATE, FORBIDDEN_CONTENT] }
+              message: { type: string }

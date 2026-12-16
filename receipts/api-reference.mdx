@@ -1,0 +1,34 @@
+---
+title: 'API reference'
+description: 'Every Receipts API endpoint and webhook, with its fields, rules and responses.'
+noindex: true
+---
+
+The reference is generated from the Receipts API's OpenAPI 3.1 definition. Paths are relative to the base URL that comes with your credentials in the [developer portal](https://developers.smartbills.io). Requests and responses are JSON with camelCase fields; errors are [problem details](/receipts/errors).
+
+## Card partners
+
+Scopes `receipts.charges.write` and `receipts.charges.read`.
+
+| Endpoint | |
+| --- | --- |
+| [`POST /v1/receipts/charges`](/receipts/reference/send-charge) | Send a charge and start its receipt lookup. |
+| [`GET /v1/receipts/charges/{chargeId}`](/receipts/reference/get-charge) | Read a charge, with its receipt when matched. |
+| [`receipt.charge.matched`](/receipts/reference/webhook-charge-matched) | Webhook: the receipt was found. |
+| [`receipt.charge.closed`](/receipts/reference/webhook-charge-closed) | Webhook: the lookup ended without a receipt. |
+
+## Point-of-sale partners
+
+Scopes `receipts.coverage.write` and `receipts.index.write`. Every request is also signed; see [point-of-sale integration](/receipts/point-of-sale) for signing, key formulas and the match call you answer.
+
+| Endpoint | |
+| --- | --- |
+| [`GET /v1/receipts/coverage`](/receipts/reference/list-coverage) | List your stores. |
+| [`PUT /v1/receipts/coverage/{locationId}`](/receipts/reference/put-coverage) | Declare or update a store. |
+| [`DELETE /v1/receipts/coverage/{locationId}`](/receipts/reference/delete-coverage) | Remove a store and its entries. |
+| [`POST /v1/receipts/index`](/receipts/reference/send-index-entries) | Send up to 1,000 index entries. |
+| [`DELETE /v1/receipts/index/{receiptId}`](/receipts/reference/delete-index-entries) | Delete a receipt's entries. |
+| [`GET /v1/receipts/index/keys`](/receipts/reference/get-index-key) | Get the readable index key. |
+| [`POST /v1/receipts/index/keys/blind/import-parameters`](/receipts/reference/blind-import-parameters) | Get parameters to import a blind index key. |
+| [`POST /v1/receipts/index/keys/blind`](/receipts/reference/import-blind-key) | Import the blind index key. |
+| [`GET /.well-known/jwks.json`](/receipts/reference/jwks) | Smartbills' public signing and encryption keys. |
