@@ -1,0 +1,45 @@
+---
+title: 'How matching works'
+description: 'How a charge finds the one sale it belongs to.'
+noindex: true
+---
+
+Smartbills shares a receipt only when exactly one indexed sale fits the charge. It never picks between candidates.
+
+## 1. Find the store
+
+The charge goes to the stores that take part:
+
+- by `merchantId`, when it equals a merchant id the store declared;
+- otherwise by `statementDescriptor`, compared with the descriptors the store declared (including online and delivery variants) or those on its index entries.
+
+Paused stores are left out.
+
+## 2. Find the sale
+
+At those stores, an indexed payment fits when all of these hold:
+
+- **Date:** the charge's `transactionDate` or `settlementDate` is within 1 day of the sale's local date or settlement date.
+- **Amount:** within 0.01 of the sale's amount, or equal to its amount before tip, its amount plus cashback, or its original amount in its original currency.
+- **Last four:** when both sides have one, the card's or the wallet's last four agree.
+- **BIN and authorization code:** equal whenever both sides have them.
+- **Transaction ids** (network transaction id, RRN, ARN): an equal id confirms the sale; a different one rules it out.
+- **Card-network charges** fit only with an equal authorization code or an equal transaction id.
+
+## 3. Break ties, or stop
+
+When several sales fit, Smartbills keeps those that agree on the time of sale (within 10 minutes, using `occurredAt`), the terminal, the entry mode and the card type, wherever both sides have them. If more than one still fits, the lookup ends as `ambiguous` and no receipt is requested.
+
+## 4. Confirm with the point of sale
+
+With exactly one fit, Smartbills asks that point of sale for the receipt, sending the charge details encrypted to it. The point of sale checks them against its own sale and answers with the signed receipt, or declines. Smartbills verifies the signature before storing the receipt against your charge.
+
+## Getting the best match rate
+
+Send everything you hold. In order of value:
+
+1. Network references: `networkTransactionId`, `rrn`, `arn`.
+2. `authCode`, `cardLastFour` (and `tokenLastFour` for wallets) and `bin`.
+3. `occurredAt`.
+4. `merchantId` and the raw `statementDescriptor`.
+5. `terminalId`, `entryMode`, `cardType`, `settlementDate`.

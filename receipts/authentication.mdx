@@ -1,0 +1,47 @@
+---
+title: 'Receipts API authentication'
+description: 'Credentials from the developer portal and OAuth 2.0 client credentials.'
+noindex: true
+---
+
+The Receipts API uses OAuth 2.0 client credentials. Your application's OAuth client in the developer portal is your identity: every charge you send is stored under it, and you only ever see your own.
+
+## Get access
+
+1. In the [developer portal](https://developers.smartbills.io), open your application and turn on **Receipt network** for the sandbox. The sandbox client gets the `receipts.charges.write` and `receipts.charges.read` scopes right away.
+2. Set a webhook URL there to receive [webhooks](/receipts/webhooks). The signing secret is shown once.
+3. When you are ready, request production access with a short use case. Smartbills reviews it; once approved, your production client gets the same scopes.
+
+## Scopes
+
+| Scope | Allows |
+| --- | --- |
+| `receipts.charges.write` | `POST /v1/receipts/charges` |
+| `receipts.charges.read` | `GET /v1/receipts/charges/{chargeId}` |
+
+## Get a token
+
+```bash
+curl --request POST \
+  --url https://auth.smartbills.io/connect/token \
+  --header 'Content-Type: application/x-www-form-urlencoded' \
+  --data grant_type=client_credentials \
+  --data client_id=<client_id> \
+  --data client_secret=<client_secret> \
+  --data 'scope=receipts.charges.write receipts.charges.read'
+```
+
+Send the access token on every call:
+
+```
+Authorization: Bearer <access_token>
+```
+
+Request a new token when it expires. Tokens must be client tokens: a token issued for a user is refused.
+
+## Refusals
+
+| Status | Why |
+| --- | --- |
+| `401` | No token, or an expired or invalid one. |
+| `403` | The token lacks the scope, belongs to a user, or its client does not have the receipt network turned on or is paused. |
