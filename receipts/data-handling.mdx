@@ -12,19 +12,19 @@ noindex: true
 
 ## What Smartbills keeps
 
-- The charge's card details (last four, BIN, authorization code, transaction ids, terminal, entry mode, card type) only while the lookup runs. They are deleted when it ends.
-- The receipt, exactly as the point of sale signed it, stored against your charge.
+- The transaction's card details (first six, last four, authorization code, network references, terminal, entry mode) only while the lookup runs. They are deleted when it ends. Your `userId` and `customAttributes` are kept with the lookup so it reads the same later.
+- The receipt, exactly as the point of sale signed it, stored against your transaction.
 - Stores' index entries hold card details only as keyed hashes.
 
 ## What is shared, and with whom
 
-- A receipt goes only to the client that sent the charge, and only when exactly one sale fits and the point of sale confirms it.
-- Each receipt is delivered once: a second charge that fits the same sale ends as `already_delivered`.
-- To confirm a sale, the point of sale receives the charge details encrypted to its own key, and nothing about you beyond them.
+- A receipt goes only to the client that sent the transaction, and only when exactly one sale fits and the point of sale confirms it.
+- Each receipt is delivered once: a second transaction that fits the same sale ends as `already_delivered`.
+- To confirm a sale, the point of sale receives the transaction details encrypted to its own key, and nothing about you beyond them.
 - Receipts never carry customer identity. Smartbills refuses any that do.
 
 ## Access
 
-- OAuth 2.0 client credentials. Each client is a separate partner: sandbox and production are distinct, and a client only sees its own charges.
+- OAuth 2.0 client credentials. Each client is a separate partner: sandbox and production are distinct, and a client only sees its own lookups.
 - Production access is approved by Smartbills and can be paused.
 - Webhooks are signed over a timestamp and the body, so a captured delivery cannot be replayed.

@@ -1,28 +1,32 @@
 ---
 title: 'Receipts API webhooks'
-description: 'Signed events when a charge lookup ends.'
+description: 'A signed event when a receipt lookup ends.'
 noindex: true
 ---
 
-When a lookup ends, Smartbills sends one event to the webhook URL set for your client in the developer portal. Without a webhook URL, read results with `GET /v1/receipts/charges/{chargeId}`.
+When a lookup ends, whatever the outcome, Smartbills sends one event to the webhook URL set for your client in the developer portal. Without a webhook URL, read results with `GET /v1/transactions/cards/receipt/{transactionId}` (or `bank`).
 
-## Events
+## The event
 
-| Type | Sent when |
-| --- | --- |
-| `receipt.charge.matched` | The receipt was found. `data.receipt` carries it. |
-| `receipt.charge.closed` | The lookup ended without a receipt. `data.status` says why. |
+There is one event type, `receipt.lookup.completed`. `data.status` says how the lookup ended, and `data.receipt` holds the receipt when it is `matched`.
 
 ```json
 {
   "id": "evt_5f0c2a9d4e1b4c7a8d3e6f1a2b3c4d5e",
-  "type": "receipt.charge.matched",
+  "type": "receipt.lookup.completed",
   "createdAt": "2026-11-14T19:42:04Z",
-  "data": { "chargeId": "txn_01HQ8F3K2M", "status": "matched", "receipt": { "...": "..." } }
+  "data": {
+    "lookupId": "lkp_7c1e2a9f4b3d4e8a9c0b1d2e3f4a5b6c",
+    "transactionId": "txn_01HQ8F3K2M",
+    "status": "matched",
+    "receipt": { "...": "..." },
+    "verification": { "issuer": "lightspeed", "jws": "eyJ...", "verifiedAt": "2026-11-14T19:42:04Z" },
+    "customAttributes": { "expenseId": "exp_9" }
+  }
 }
 ```
 
-`data` is the same [charge object](/receipts/charges#the-charge-object) the API returns. An event is also sent when the receipt was already in the response to your `POST`.
+`data` is the same [lookup object](/receipts/transactions#the-response) the endpoints return. An event is also sent when the receipt was already in the response to your `POST`.
 
 ## Verify the signature
 
@@ -74,5 +78,5 @@ def is_valid(raw_body: str, headers: dict, secret: str, tolerance_seconds: int =
 ## Delivery and retries
 
 - Answer with any `2xx` within 10 seconds, then process the event.
-- A failed delivery is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours and 24 hours, then dropped. The charge stays readable with `GET`.
+- A failed delivery is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours and 24 hours, then dropped. The lookup stays readable with `GET`.
 - The same event can arrive more than once: deduplicate on its `id`.

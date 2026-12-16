@@ -12,10 +12,13 @@ Scopes `receipts.charges.write` and `receipts.charges.read`.
 
 | Endpoint | |
 | --- | --- |
-| [`POST /v1/receipts/charges`](/receipts/reference/send-charge) | Send a charge and start its receipt lookup. |
-| [`GET /v1/receipts/charges/{chargeId}`](/receipts/reference/get-charge) | Read a charge, with its receipt when matched. |
-| [`receipt.charge.matched`](/receipts/reference/webhook-charge-matched) | Webhook: the receipt was found. |
-| [`receipt.charge.closed`](/receipts/reference/webhook-charge-closed) | Webhook: the lookup ended without a receipt. |
+| [`POST /v1/transactions/cards/receipt`](/receipts/reference/card-transaction-receipt) | Find a card transaction's receipt. |
+| [`GET /v1/transactions/cards/receipt/{transactionId}`](/receipts/reference/get-card-transaction-receipt) | Read a card transaction's lookup, with its receipt when matched. |
+| [`POST /v1/transactions/bank/receipt`](/receipts/reference/bank-transaction-receipt) | Find a bank transaction's receipt. |
+| [`GET /v1/transactions/bank/receipt/{transactionId}`](/receipts/reference/get-bank-transaction-receipt) | Read a bank transaction's lookup. |
+| [`receipt.lookup.completed`](/receipts/reference/webhook-lookup-completed) | Webhook: a lookup ended; the receipt is in it when matched. |
+
+Receipts come in the [Smartbills receipt API shape](/receipts/receipt-format).
 
 ## Point-of-sale partners
 

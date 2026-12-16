@@ -2,11 +2,11 @@ openapi: 3.1.0
 info:
   title: Smartbills Receipts API
   version: 1.0.0-preview
-  summary: Find the itemized receipt behind a card charge.
+  summary: Find the itemized receipt behind a card transaction.
   description: |
     Pre-release. Two kinds of partners use this API:
 
-    - **Card partners** (issuers, card programs, processors, expense platforms) send card charges and receive receipts. Scopes `receipts.charges.write` and `receipts.charges.read`.
+    - **Card partners** (issuers, card programs, processors, expense platforms) send card or bank transactions and receive the receipts behind them, in the Smartbills receipt API shape. Scopes `receipts.charges.write` and `receipts.charges.read`.
     - **Point-of-sale partners** keep an index of their card payments here and answer `POST /receipt/match` on their own server. Scopes `receipts.index.write` and `receipts.coverage.write`. Every point-of-sale request is also signed (RFC 9421); see /receipts/point-of-sale.
 
     JSON field names are camelCase. Errors are RFC 9457 problem details.
@@ -19,8 +19,8 @@ servers:
 security:
   - clientCredentials: []
 tags:
-  - name: Charges
-    description: Card partners send a charge and read its lookup and receipt.
+  - name: Transactions
+    description: Card partners send a card or bank transaction and get the receipt behind it.
   - name: Coverage
     description: Point-of-sale partners declare the stores that take part.
   - name: Index
@@ -30,91 +30,132 @@ tags:
   - name: Keys
     description: Smartbills' public keys.
 paths:
-  /v1/receipts/charges:
+  /v1/transactions/cards/receipt:
     post:
-      tags: [Charges]
-      operationId: sendCharge
-      summary: Send a charge
+      tags: [Transactions]
+      operationId: getCardTransactionReceipt
+      summary: Find a card transaction's receipt
       description: |
-        Starts the receipt lookup for one charge. Sending the same `chargeId` again returns the existing lookup and never starts a second one, so a request that timed out can be sent again as is.
+        Starts the receipt lookup for one card transaction, as the card network reported it. Send every field you have: each one narrows the match. Sending the same `transactionId` again returns the existing lookup and never starts a second one, so a request that timed out can be sent again as is.
 
-        Answers `200` when the lookup is over (with the receipt when matched) and `202` while it is pending; the result then also comes by webhook.
+        Answers `200` when the lookup is over (with the receipt when matched) and `202` while it is pending; the result then also comes by the `receipt.lookup.completed` webhook.
       security:
         - clientCredentials: [receipts.charges.write]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ChargeRequest' }
-            examples:
-              cardNetwork:
-                summary: Card-network charge
-                value:
-                  chargeId: txn_01HQ8F3K2M
-                  amount: 27.61
-                  currencyCode: CAD
-                  transactionDate: '2026-11-14'
-                  occurredAt: '2026-11-14T19:42:00-05:00'
-                  merchantId: '000441234567'
-                  statementDescriptor: EXAMPLE BISTRO MTL
-                  cardLastFour: '4242'
-                  bin: '424242'
-                  authCode: A1B2C3
-                  rrn: '631812345678'
-                  entryMode: contactless
-                  cardType: credit
-              bankFeed:
-                summary: Bank-feed charge
-                value:
-                  chargeId: bank_line_88123
-                  source: bank_feed
-                  amount: 42.5
-                  currencyCode: CAD
-                  transactionDate: '2026-11-14'
-                  statementDescriptor: CAFE CENTRAL MTL 042
-                  cardLastFour: '4242'
+            schema: { $ref: '#/components/schemas/CardTransactionReceiptRequest' }
+            example:
+              transactionId: txn_01HQ8F3K2M
+              userId: user_123
+              merchantName: SQ *EXAMPLE BISTRO MTL
+              amount: '27.61'
+              currencyCode: CAD
+              occurredAt: '2026-11-14T19:42:00-05:00'
+              categoryCode: '5812'
+              categoryType: MCC
+              acquirerId: '000441234567'
+              terminalId: T0012
+              location: { city: Montréal, region: QC, country: CA, postalCode: H2X 1Z1 }
+              cardFirstSix: '424242'
+              cardLastFour: '4242'
+              entryMode: CONTACTLESS
+              authorizationCode: A1B2C3
+              retrievalReferenceNumber: '631812345678'
+              customAttributes: { expenseId: exp_9 }
       responses:
         '200':
-          description: The lookup is over. `receipt` is present when `status` is `matched`.
+          description: The lookup is over. `receipt` and `verification` are present when `status` is `matched`.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
               examples:
-                matched: { $ref: '#/components/examples/MatchedCharge' }
+                matched: { $ref: '#/components/examples/MatchedLookup' }
         '202':
           description: The lookup is pending. The result comes by webhook.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
               examples:
-                pending:
-                  value: { chargeId: txn_01HQ8F3K2M, status: pending, receivedAt: '2026-11-14T19:42:03Z' }
+                pending: { $ref: '#/components/examples/PendingLookup' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /v1/receipts/charges/{chargeId}:
+  /v1/transactions/cards/receipt/{transactionId}:
     get:
-      tags: [Charges]
-      operationId: getCharge
-      summary: Read a charge
-      description: The current state of one of your charges, with its receipt when matched. There is no listing or search.
+      tags: [Transactions]
+      operationId: getCardTransactionReceiptLookup
+      summary: Read a card transaction's lookup
+      description: The current state of one card transaction's lookup, with its receipt when matched. There is no listing or search.
       security:
         - clientCredentials: [receipts.charges.read]
       parameters:
-        - name: chargeId
-          in: path
-          required: true
-          schema: { type: string, maxLength: 128 }
-          description: The `chargeId` you sent.
+        - $ref: '#/components/parameters/TransactionId'
       responses:
         '200':
-          description: The charge.
+          description: The lookup.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ChargeResponse' }
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
               examples:
-                matched: { $ref: '#/components/examples/MatchedCharge' }
+                matched: { $ref: '#/components/examples/MatchedLookup' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/transactions/bank/receipt:
+    post:
+      tags: [Transactions]
+      operationId: getBankTransactionReceipt
+      summary: Find a bank transaction's receipt
+      description: |
+        Starts the receipt lookup for one card payment as a bank statement shows it. A bank line has no authorization code, so it matches only when exactly one sale fits. Same idempotency, statuses and webhook as card transactions.
+      security:
+        - clientCredentials: [receipts.charges.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BankTransactionReceiptRequest' }
+            example:
+              transactionId: bank_line_88123
+              merchantName: CAFE CENTRAL MTL 042
+              amount: '42.50'
+              currencyCode: CAD
+              occurredAt: '2026-11-14'
+              cardLastFour: '4242'
+      responses:
+        '200':
+          description: The lookup is over.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
+        '202':
+          description: The lookup is pending. The result comes by webhook.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /v1/transactions/bank/receipt/{transactionId}:
+    get:
+      tags: [Transactions]
+      operationId: getBankTransactionReceiptLookup
+      summary: Read a bank transaction's lookup
+      description: The current state of one bank line's lookup, with its receipt when matched.
+      security:
+        - clientCredentials: [receipts.charges.read]
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: The lookup.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceiptLookupResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -314,24 +355,17 @@ paths:
             application/jwk-set+json:
               schema: { type: object }
 webhooks:
-  receipt.charge.matched:
+  receipt.lookup.completed:
     post:
-      summary: Receipt found
-      description: Sent to the card partner's webhook URL when a charge's receipt is found. Signed; see the headers.
+      summary: Lookup completed
+      description: |
+        Sent to your webhook URL when a lookup ends, whatever the outcome: `data.status` says how, and `data.receipt` holds the receipt when it is `matched`. `data` is the same object the endpoints return.
+
+        Headers: `X-Smartbills-Timestamp` (Unix seconds), `X-Smartbills-Signature-V2` (base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook secret), `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type`. Retries after 1 min, 5 min, 15 min, 1 h, 4 h, 12 h and 24 h.
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ChargeWebhookEvent' }
-      responses:
-        '200': { description: Any 2xx within 10 seconds acknowledges the event. }
-  receipt.charge.closed:
-    post:
-      summary: Lookup ended without a receipt
-      description: Sent when a charge's lookup ends without a receipt; `data.status` says why.
-      requestBody:
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ChargeWebhookEvent' }
+            schema: { $ref: '#/components/schemas/ReceiptWebhookEvent' }
       responses:
         '200': { description: Any 2xx within 10 seconds acknowledges the event. }
 components:
@@ -354,6 +388,12 @@ components:
       required: true
       schema: { type: string, maxLength: 128 }
       description: Your id for the store.
+    TransactionId:
+      name: transactionId
+      in: path
+      required: true
+      schema: { type: string, maxLength: 128 }
+      description: The `transactionId` you sent.
   responses:
     ValidationFailed:
       description: A field is missing or invalid. `errors` lists each one.
@@ -365,10 +405,10 @@ components:
             title: The request is not valid.
             status: 400
             detail: One or more fields were rejected. See errors.
-            instance: /v1/receipts/charges
+            instance: /v1/transactions/cards/receipt
             code: VALIDATION_FAILED
             errors:
-              - { field: authCode, code: REQUIRED_FIELD, message: 'A card-partner charge matches only on its auth code or a transaction id: send one.' }
+              - { field: authorizationCode, code: REQUIRED_FIELD, message: 'A card transaction matches only on its authorization code or a network reference: send authorizationCode, networkTransactionId, retrievalReferenceNumber or acquirerReferenceNumber.' }
     Unauthorized:
       description: No token, or an expired or invalid one.
       content:
@@ -385,175 +425,299 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/SBProblemDetails' }
     Conflict:
-      description: This `chargeId` was already sent with the other `source`.
+      description: This `transactionId` was already sent to the other endpoint (card or bank).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/SBProblemDetails' }
   examples:
-    MatchedCharge:
+    PendingLookup:
       value:
-        chargeId: txn_01HQ8F3K2M
+        lookupId: lkp_7c1e2a9f4b3d4e8a9c0b1d2e3f4a5b6c
+        transactionId: txn_01HQ8F3K2M
+        status: pending
+        userId: user_123
+        receivedAt: '2026-11-14T19:42:03Z'
+        customAttributes: { expenseId: exp_9 }
+    MatchedLookup:
+      value:
+        lookupId: lkp_7c1e2a9f4b3d4e8a9c0b1d2e3f4a5b6c
+        transactionId: txn_01HQ8F3K2M
         status: matched
+        userId: user_123
         receivedAt: '2026-11-14T19:42:03Z'
         completedAt: '2026-11-14T19:42:04Z'
         receipt:
+          receiptId: '1042'
+          orderNumber: A-77
+          date: '2026-11-14T19:41:52-05:00'
+          merchant: { name: Example Bistro, logo: 'https://cdn.example.com/bistro.png', website: 'https://bistro.example', phoneNumber: '+15145550100' }
+          location:
+            name: Example Bistro Plateau
+            address: { line1: 100 rue Sainte-Catherine O, city: Montréal, state: QC, postalCode: H2X 1Z1, countryCode: CA }
+            businessCategoryCode: '5812'
+            timezone: America/Toronto
+          lineItems:
+            - { name: Club sandwich, quantity: 1, price: { amount: 16.50, currency: CAD }, total: { amount: 16.50, currency: CAD } }
+            - { name: Iced tea, quantity: 1, price: { amount: 4.25, currency: CAD }, total: { amount: 4.25, currency: CAD } }
+          taxes:
+            - { name: GST, rate: 5, total: { amount: 1.04, currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789RT0001 }
+            - { name: QST, rate: 9.975, total: { amount: 2.07, currency: CAD }, taxIncluded: false }
+          discounts: []
+          fees: []
+          payments:
+            - type: CARD
+              amount: { amount: 23.86, currency: CAD }
+              tip: { amount: 3.75, currency: CAD }
+              total: { amount: 27.61, currency: CAD }
+              statementDescriptor: SQ *EXAMPLE BISTRO MTL
+              card:
+                authorizationCode: A1B2C3
+                method: CONTACTLESS
+                paymentMethod: { brand: visa, last4: '4242' }
+                emv: { applicationId: A0000000031010, applicationName: VISA CREDIT }
+                timeline: { authorizedAt: '2026-11-14T19:41:50-05:00' }
+          subTotal: { amount: 20.75, currency: CAD }
+          totalDiscounts: { amount: 0, currency: CAD }
+          totalTaxes: { amount: 3.11, currency: CAD }
+          totalTip: { amount: 3.75, currency: CAD }
+          total: { amount: 27.61, currency: CAD }
+          taxesIncluded: false
+        verification:
           issuer: lightspeed
-          receiptJws: eyJhbGciOiJFUzI1NiIsInR5cCI6InJlY2VpcHQrand0In0...
-          signingKeyId: ls-sig-2026-11
+          jws: eyJhbGciOiJFUzI1NiIsInR5cCI6InJlY2VpcHQrand0In0...
+          keyId: ls-sig-2026-11
           verifiedAt: '2026-11-14T19:42:04Z'
-          receipt:
-            receiptNumber: '1042'
-            issuedAt: '2026-11-14T19:41:52-05:00'
-            level: full
-            orderType: in_store
-            merchant: { name: Example Bistro }
-            items:
-              - { name: Club sandwich, quantity: 1, unitPrice: 16.50, amount: 16.50 }
-              - { name: Iced tea, quantity: 1, unitPrice: 4.25, amount: 4.25 }
-            totals:
-              subtotal: 20.75
-              taxes:
-                - { type: GST, rate: 5, amount: 1.04 }
-                - { type: QST, rate: 9.975, amount: 2.07 }
-              tip: 3.75
-              total: 27.61
-              currencyCode: CAD
-            payments:
-              - { method: card, cardBrand: visa, lastFour: '4242', authCode: A1B2C3, amount: 27.61 }
+        customAttributes: { expenseId: exp_9 }
   schemas:
-    ChargeRequest:
+    CardTransactionReceiptRequest:
       type: object
-      required: [chargeId, amount, currencyCode, transactionDate]
-      description: One card charge. `statementDescriptor` or `merchantId` is required; a `card_network` charge also needs `authCode`, `networkTransactionId`, `rrn` or `arn`.
+      required: [transactionId, amount, currencyCode, occurredAt]
+      description: |
+        One card transaction as the card network reported it. `merchantName` or `acquirerId` is required, and so is one of `authorizationCode`, `networkTransactionId`, `retrievalReferenceNumber` or `acquirerReferenceNumber`: a card transaction matches only on an equal code or reference.
       properties:
-        chargeId: { type: string, maxLength: 128, description: Your id for the charge; unique within your client. }
-        source:
-          type: string
-          enum: [card_network, bank_feed]
-          default: card_network
-          description: '`card_network`: an issuer, program or processor with authorization codes and ids; matches only on an equal auth code or transaction id. `bank_feed`: a bank statement line; matches only when exactly one sale fits.'
-        amount: { type: number, exclusiveMinimum: 0, description: Positive, with no more decimals than the currency allows. }
+        transactionId: { type: string, maxLength: 128, description: Your id for the transaction; unique within your client. }
+        userId: { type: string, maxLength: 128, description: Your anonymous id for the cardholder. Never an email address or a name. }
+        merchantName: { type: string, maxLength: 128, description: 'The raw merchant name as the network carried it (DE 43 name), unmodified: asterisks, store numbers and all.' }
+        amount: { oneOf: [{ type: number }, { type: string }], description: Positive, with no more decimals than the currency allows. A number or a string. }
         currencyCode: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217. }
-        transactionDate: { type: string, format: date, description: 'yyyy-MM-dd: the authorization or transaction date.' }
-        settlementDate: { type: string, format: date, description: yyyy-MM-dd, when it differs. }
-        occurredAt: { type: string, format: date-time, description: Time of payment. Separates same-amount sales (10-minute window). }
-        merchantId: { type: string, maxLength: 64, description: The acquirer merchant id (card acceptor id). }
-        statementDescriptor: { type: string, maxLength: 128 }
+        occurredAt: { type: string, description: 'When the transaction happened: an ISO 8601 date and time with its offset (`2026-11-14T19:42:00-05:00`, `2026-11-14 23:42:00Z`), or a date (`2026-11-14`). The date counts where the transaction happened, in its own offset.' }
+        settledAt: { type: string, format: date, description: yyyy-MM-dd, when settlement is on another day. }
+        categoryCode: { type: string, pattern: '^[0-9]{4}$', description: The merchant category code (DE 18). }
+        categoryType: { type: string, enum: [MCC], default: MCC }
+        acquirerId: { type: string, maxLength: 64, description: 'The card acceptor id (DE 42), also called merchant id or network id.' }
+        terminalId: { type: string, maxLength: 64, description: The card acceptor terminal id (DE 41). }
+        location: { $ref: '#/components/schemas/TransactionLocation' }
+        cardFirstSix: { type: string, pattern: '^[0-9]{6}$', description: The first six digits of the card number. }
         cardLastFour: { type: string, pattern: '^[0-9]{4}$' }
-        tokenLastFour: { type: string, pattern: '^[0-9]{4}$', description: The wallet token's last four (Apple Pay, Google Pay). }
-        bin: { type: string, pattern: '^[0-9]{6,8}$', description: Only the first 6 digits are used. }
-        authCode: { type: string, pattern: '^[A-Za-z0-9]{1,16}$' }
-        networkTransactionId: { type: string, maxLength: 64, description: Visa transaction id or Mastercard trace id. }
-        rrn: { type: string, maxLength: 32, description: Retrieval reference number. }
-        arn: { type: string, maxLength: 32, description: Acquirer reference number. }
-        terminalId: { type: string, maxLength: 64 }
-        entryMode: { type: string, enum: [contactless, chip, swipe, online, keyed] }
-        cardType: { type: string, enum: [credit, debit, prepaid] }
-    ChargeResponse:
+        walletLastFour: { type: string, pattern: '^[0-9]{4}$', description: The last four of the wallet token (Apple Pay, Google Pay), when you see it. }
+        entryMode: { type: string, enum: [MANUAL, SWIPED, EMV, ON_FILE, CONTACTLESS], description: How the card was presented (DE 22). }
+        authorizationCode: { type: string, pattern: '^[A-Za-z0-9]{1,16}$', description: The authorization identification response (DE 38). }
+        networkTransactionId: { type: string, maxLength: 64, description: The network's transaction id (Visa transaction id, Mastercard trace id). }
+        retrievalReferenceNumber: { type: string, maxLength: 32, description: The retrieval reference number (DE 37). }
+        acquirerReferenceNumber: { type: string, maxLength: 32, description: The acquirer reference number, from clearing. }
+        customAttributes: { $ref: '#/components/schemas/CustomAttributes' }
+    BankTransactionReceiptRequest:
       type: object
-      required: [chargeId, status, receivedAt]
+      required: [transactionId, merchantName, amount, currencyCode, occurredAt]
+      description: One card payment as a bank statement shows it. It matches only when exactly one sale fits.
       properties:
-        chargeId: { type: string }
+        transactionId: { type: string, maxLength: 128 }
+        userId: { type: string, maxLength: 128, description: Your anonymous id for the cardholder. }
+        merchantName: { type: string, maxLength: 128, description: The statement description, unmodified. }
+        amount: { oneOf: [{ type: number }, { type: string }] }
+        currencyCode: { type: string, pattern: '^[A-Z]{3}$' }
+        occurredAt: { type: string, description: The transaction date (yyyy-MM-dd), or the date and time with its offset when the bank gives it. }
+        settledAt: { type: string, format: date, description: The posting date, when different. }
+        cardLastFour: { type: string, pattern: '^[0-9]{4}$' }
+        location: { $ref: '#/components/schemas/TransactionLocation' }
+        customAttributes: { $ref: '#/components/schemas/CustomAttributes' }
+    TransactionLocation:
+      type: object
+      description: Where the merchant is, as the network or bank reported it. Accepted for compatibility with card-enrichment payloads; not used for matching today and not stored.
+      properties:
+        address: { type: string, maxLength: 200 }
+        city: { type: string, maxLength: 100 }
+        region: { type: string, maxLength: 100 }
+        postalCode: { type: string, maxLength: 20 }
+        country: { type: string, pattern: '^[A-Z]{2,3}$', description: ISO 3166-1 alpha-2 or alpha-3. }
+    CustomAttributes:
+      type: object
+      description: Up to 30 of your own attributes, returned as sent with the result and in the webhook. Keys 1 to 40 characters, values at most 250. No personal data and no card numbers.
+      additionalProperties: { type: string, maxLength: 250 }
+    ReceiptLookupResponse:
+      type: object
+      required: [lookupId, transactionId, status, receivedAt]
+      properties:
+        lookupId: { type: string, description: 'Smartbills'' id for this lookup: `lkp_` and 32 hex characters.' }
+        transactionId: { type: string, description: Your `transactionId`. }
         status:
           type: string
           enum: [pending, matched, ambiguous, no_match, gone, call_failed, expired, already_delivered]
           description: |
-            `pending`: no sale fits yet; looked at again as entries arrive, for up to 7 days.
+            `pending`: no sale fits yet; looked at again as stores send sales, for up to 7 days.
             `matched`: one sale fit and its receipt verified.
             `ambiguous`: several sales fit; nobody was asked.
             `no_match`: the one fitting sale was checked and the point of sale did not confirm it.
             `gone`: the sale was refunded or voided.
             `call_failed`: the point of sale did not answer within 3 seconds, or its answer did not verify. Not retried.
             `expired`: 7 days without a fitting sale.
-            `already_delivered`: the sale's receipt already went to another charge.
+            `already_delivered`: the sale's receipt already went to another transaction.
+        userId: { type: [string, 'null'] }
         receivedAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
         receipt:
           oneOf:
-            - $ref: '#/components/schemas/IssuedReceipt'
+            - $ref: '#/components/schemas/Receipt'
             - type: 'null'
-    IssuedReceipt:
+        verification:
+          oneOf:
+            - $ref: '#/components/schemas/ReceiptVerification'
+            - type: 'null'
+        customAttributes:
+          oneOf:
+            - $ref: '#/components/schemas/CustomAttributes'
+            - type: 'null'
+    ReceiptVerification:
       type: object
-      required: [issuer, receiptJws, verifiedAt, receipt]
+      description: The point of sale's signature over the receipt, unchanged, so anyone can check it.
+      required: [issuer, jws, verifiedAt]
       properties:
         issuer: { type: string, description: 'The point-of-sale partner that signed it, e.g. `lightspeed`.' }
-        receiptJws: { type: string, description: 'The signed receipt, unchanged: JWS, ES256, `typ` `receipt+jwt`.' }
-        signingKeyId: { type: [string, 'null'], description: The issuer key that verified it. }
+        jws: { type: string, description: 'The signed receipt: JWS, ES256, `typ` `receipt+jwt`. Its payload''s `receipt` is the `receipt` above, byte for byte.' }
+        keyId: { type: [string, 'null'], description: The issuer key that verified it. }
         verifiedAt: { type: string, format: date-time }
-        receipt: { $ref: '#/components/schemas/SmartbillsReceipt' }
-    SmartbillsReceipt:
+    Money:
       type: object
-      required: [issuedAt, merchant, totals]
-      description: The Smartbills receipt format. It never carries customer identity or full card numbers.
+      required: [amount, currency]
+      description: An amount and its currency, as everywhere in the Smartbills API.
       properties:
-        receiptNumber: { type: string }
-        saleId: { type: string }
-        issuedAt: { type: string, format: date-time, description: ISO 8601 with offset. }
-        level: { type: string, enum: [full, itemized, summary] }
-        orderType: { type: string, enum: [in_store, takeout, delivery, online] }
-        terminalId: { type: string }
+        amount: { type: number }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    Address:
+      type: object
+      properties:
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        state: { type: string, description: Province or state, e.g. QC. }
+        postalCode: { type: string }
+        countryCode: { type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alpha-2. }
+    Receipt:
+      type: object
+      required: [date, merchant, payments, total]
+      description: The Smartbills receipt, in the shape of the Smartbills receipt API. It never carries customer identity, billing or shipping addresses, or full card numbers. Every amount is in the currency of `total`.
+      properties:
+        receiptId: { type: string, description: The store's receipt number. }
+        orderNumber: { type: string, description: The store's order or sale number. }
+        date: { type: string, format: date-time, description: When the sale happened, with its offset. }
         merchant:
           type: object
           required: [name]
           properties:
             name: { type: string }
-            logoUrl: { type: string, format: uri, description: HTTPS link to a PNG or SVG of at least 128 px. }
-            address: { $ref: '#/components/schemas/PostalAddress' }
-            phone: { type: string, description: The merchant's phone. }
+            logo: { type: string, format: uri, description: HTTPS link to a PNG or SVG of at least 128 px. }
             website: { type: string, format: uri }
-            taxIds:
-              type: array
-              items: { type: object, properties: { type: { type: string }, value: { type: string } } }
-        items:
+            phoneNumber: { type: string, description: The merchant's phone. }
+            address: { $ref: '#/components/schemas/Address' }
+        location:
+          type: object
+          description: The store the sale happened at.
+          properties:
+            name: { type: string }
+            address: { $ref: '#/components/schemas/Address' }
+            phoneNumber: { type: string }
+            businessCategoryCode: { type: string, description: The store's MCC. }
+            timezone: { type: string, description: IANA time zone. }
+        lineItems:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              quantity: { type: number }
+              price: { $ref: '#/components/schemas/Money' }
+              totalDiscounts: { $ref: '#/components/schemas/Money' }
+              subTotal: { $ref: '#/components/schemas/Money' }
+              totalTaxes: { $ref: '#/components/schemas/Money' }
+              total: { $ref: '#/components/schemas/Money' }
+        taxes:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, description: 'As printed: GST, VAT, Sales tax.' }
+              rate: { type: number, description: Percent, e.g. 5 for 5%. }
+              total: { $ref: '#/components/schemas/Money' }
+              taxIncluded: { type: boolean }
+              taxIdentificationNumber: { type: string, description: The merchant's registration number for this tax. }
+        discounts:
           type: array
           items:
             type: object
             properties:
               name: { type: string }
-              description: { type: string }
-              category: { type: string }
-              quantity: { type: number }
-              unitPrice: { type: number }
-              discount: { type: number }
-              amount: { type: number }
-              productId: { type: string }
-              sku: { type: string }
-              barcode: { type: string }
-              notes: { type: string }
-        totals:
-          type: object
-          required: [total, currencyCode]
-          properties:
-            subtotal: { type: number }
-            discount: { type: number }
-            taxes:
-              type: array
-              items: { type: object, properties: { type: { type: string }, rate: { type: number }, amount: { type: number } } }
-            tip: { type: number }
-            total: { type: number }
-            currencyCode: { type: string }
-        payments:
+              percentage: { type: number }
+              totalMoney: { $ref: '#/components/schemas/Money' }
+        fees:
           type: array
           items:
             type: object
             properties:
-              method: { type: string }
-              cardBrand: { type: string }
-              lastFour: { type: string }
-              authCode: { type: string }
-              amount: { type: number, description: This payment's share when the sale is split. }
-        storeNotes: { type: string }
-        returnPolicy: { type: string }
-    ChargeWebhookEvent:
+              name: { type: string }
+              total: { $ref: '#/components/schemas/Money' }
+        payments:
+          type: array
+          minItems: 1
+          description: Several when the sale was split.
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL] }
+              amount: { $ref: '#/components/schemas/Money' }
+              tip: { $ref: '#/components/schemas/Money' }
+              total: { $ref: '#/components/schemas/Money' }
+              statementDescriptor: { type: string }
+              card:
+                type: object
+                description: Present when `type` is `CARD`.
+                properties:
+                  authorizationCode: { type: string }
+                  method: { type: string, enum: [MANUAL, SWIPED, EMV, ON_FILE, CONTACTLESS] }
+                  paymentMethod:
+                    type: object
+                    properties:
+                      brand: { type: string, description: 'visa, mastercard, amex, interac…' }
+                      last4: { type: string, pattern: '^[0-9]{4}$' }
+                  emv:
+                    type: object
+                    description: What a chip receipt prints. Never the cryptogram.
+                    properties:
+                      applicationId: { type: string }
+                      applicationName: { type: string }
+                  timeline:
+                    type: object
+                    properties:
+                      authorizedAt: { type: string, format: date-time }
+                      capturedAt: { type: string, format: date-time }
+        subTotal: { $ref: '#/components/schemas/Money' }
+        totalDiscounts: { $ref: '#/components/schemas/Money' }
+        totalTaxes: { $ref: '#/components/schemas/Money' }
+        totalTip: { $ref: '#/components/schemas/Money' }
+        totalFees: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+        taxesIncluded: { type: boolean }
+        note: { type: string, description: Notes printed on the receipt. }
+    ReceiptWebhookEvent:
       type: object
       required: [id, type, createdAt, data]
-      description: |
-        Headers: `X-Smartbills-Timestamp` (Unix seconds), `X-Smartbills-Signature-V2` (base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook secret), `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type`. Retries after 1 min, 5 min, 15 min, 1 h, 4 h, 12 h and 24 h.
       properties:
-        id: { type: string, description: 'evt_ plus 32 hex characters; the same on every attempt.' }
-        type: { type: string, enum: [receipt.charge.matched, receipt.charge.closed] }
+        id: { type: string, description: 'evt_ plus 32 hex characters; the same on every attempt. Dedupe on it.' }
+        type: { type: string, enum: [receipt.lookup.completed] }
         createdAt: { type: string, format: date-time }
-        data: { $ref: '#/components/schemas/ChargeResponse' }
+        data: { $ref: '#/components/schemas/ReceiptLookupResponse' }
     PostalAddress:
       type: object
       properties:

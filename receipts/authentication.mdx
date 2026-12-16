@@ -4,7 +4,7 @@ description: 'Credentials from the developer portal and OAuth 2.0 client credent
 noindex: true
 ---
 
-The Receipts API uses OAuth 2.0 client credentials. Your application's OAuth client in the developer portal is your identity: every charge you send is stored under it, and you only ever see your own.
+The Receipts API uses OAuth 2.0 client credentials. Your application's OAuth client in the developer portal is your identity: every transaction you send is stored under it, and you only ever see your own.
 
 ## Get access
 
@@ -16,8 +16,8 @@ The Receipts API uses OAuth 2.0 client credentials. Your application's OAuth cli
 
 | Scope | Allows |
 | --- | --- |
-| `receipts.charges.write` | `POST /v1/receipts/charges` |
-| `receipts.charges.read` | `GET /v1/receipts/charges/{chargeId}` |
+| `receipts.charges.write` | `POST /v1/transactions/cards/receipt`, `POST /v1/transactions/bank/receipt` |
+| `receipts.charges.read` | `GET /v1/transactions/cards/receipt/{transactionId}`, `GET /v1/transactions/bank/receipt/{transactionId}` |
 
 ## Get a token
 
