@@ -1,0 +1,30 @@
+---
+title: 'Security and data handling'
+description: 'What the Receipts API takes, keeps and shares.'
+noindex: true
+---
+
+## What you send
+
+- **No full card numbers.** Card fields accept only the last four digits and up to the first eight (of which the first six are used). Never put a card number in any other field.
+- **No CVV, track data, PIN or expiry date.** The API has no field for them.
+- Network references, authorization codes, merchant ids and terminal ids are payment references, not card numbers.
+
+## What Smartbills keeps
+
+- The charge's card details (last four, BIN, authorization code, transaction ids, terminal, entry mode, card type) only while the lookup runs. They are deleted when it ends.
+- The receipt, exactly as the point of sale signed it, stored against your charge.
+- Stores' index entries hold card details only as keyed hashes.
+
+## What is shared, and with whom
+
+- A receipt goes only to the client that sent the charge, and only when exactly one sale fits and the point of sale confirms it.
+- Each receipt is delivered once: a second charge that fits the same sale ends as `already_delivered`.
+- To confirm a sale, the point of sale receives the charge details encrypted to its own key, and nothing about you beyond them.
+- Receipts never carry customer identity. Smartbills refuses any that do.
+
+## Access
+
+- OAuth 2.0 client credentials. Each client is a separate partner: sandbox and production are distinct, and a client only sees its own charges.
+- Production access is approved by Smartbills and can be paused.
+- Webhooks are signed over a timestamp and the body, so a captured delivery cannot be replayed.

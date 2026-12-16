@@ -1,0 +1,26 @@
+---
+title: 'Receipt format'
+description: 'What a receipt from the Receipts API contains.'
+noindex: true
+---
+
+A receipt comes in the Smartbills receipt format, exactly as the point of sale signed it. `receiptJws` holds the signed original (JWS, ES256, `typ` `receipt+jwt`); `receipt` is its content.
+
+| Field | Contents |
+| --- | --- |
+| `receiptNumber`, `saleId` | The store's own references, so both sides can find the same sale. |
+| `issuedAt` | Date and time of the sale, with offset. |
+| `level` | `full`, `itemized` or `summary`: how much detail the store shares. |
+| `orderType` | `in_store`, `takeout`, `delivery` or `online`. |
+| `terminalId` | Register or terminal. |
+| `merchant` | `name`, `logoUrl`, `address` (`line1`, `line2`, `city`, `region`, `postalCode`, `country`), `phone`, `website`, `taxIds` (`type`, `value`). |
+| `items` | Each line: `name`, `description`, `category`, `quantity`, `unitPrice`, `discount`, `amount`, `productId`, `sku`, `barcode`, `notes`. |
+| `totals` | `subtotal`, `discount`, `taxes` (each with `type`, `rate`, `amount`), `tip`, `total`, `currencyCode`. |
+| `payments` | Each payment: `method`, `cardBrand`, `lastFour`, `authCode`, `amount`. Several when the sale was split. |
+| `storeNotes`, `returnPolicy` | Store information. |
+
+Fields a store does not provide are left out.
+
+## What a receipt never contains
+
+Smartbills refuses a receipt that carries customer identity (customer, cardholder, email, loyalty or member fields, or a phone number other than the merchant's) or full card numbers. A refused receipt is not stored or shared.

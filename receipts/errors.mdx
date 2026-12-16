@@ -1,0 +1,40 @@
+---
+title: 'Receipts API errors'
+description: 'Problem details and their codes.'
+noindex: true
+---
+
+Errors come as RFC 9457 problem details (`application/problem+json`), in the same shape as the rest of the Smartbills API. Switch on `code`; `detail` is written for people and may change.
+
+```json
+{
+  "type": "https://api.smartbills.ca/problems/validation-failed",
+  "title": "The request is not valid.",
+  "status": 400,
+  "detail": "One or more fields were rejected. See errors.",
+  "instance": "/v1/receipts/charges",
+  "code": "VALIDATION_FAILED",
+  "errors": [
+    { "field": "cardLastFour", "code": "INVALID_FORMAT", "message": "..." }
+  ]
+}
+```
+
+## Codes
+
+| HTTP | `code` | Meaning |
+| --- | --- | --- |
+| 400 | `VALIDATION_FAILED` | A field is missing or invalid. `errors` lists each one. |
+| 401 | `UNAUTHORIZED` | No token, or an expired or invalid one. |
+| 403 | `FORBIDDEN` | Missing scope, a user's token, or a client without the receipt network turned on or paused. |
+| 404 | `NOT_FOUND` | You sent no charge with this id. |
+| 409 | `CONFLICT` | This `chargeId` was already sent with the other `source`. |
+| 500 | `INTERNAL_SERVER_ERROR` | Something failed on the Smartbills side. Sending the same charge again is safe. |
+
+## Field codes
+
+`REQUIRED_FIELD`, `INVALID_FORMAT`, `INVALID_ENUM`, `INVALID_DATE`, `INVALID_AMOUNT`, `INVALID_CURRENCY_CODE`, `FIELD_TOO_LONG`.
+
+## Retrying
+
+Sending the same `chargeId` again never starts a second lookup: it returns the current state of the first. A request that timed out can be sent again as is.
