@@ -989,134 +989,6 @@
   },
   "redirects": [
     {
-      "source": "/receipts/overview",
-      "destination": "/receipt-network/overview"
-    },
-    {
-      "source": "/receipts/api-reference",
-      "destination": "/receipt-network/overview"
-    },
-    {
-      "source": "/receipts/authentication",
-      "destination": "/receipt-network/authentication"
-    },
-    {
-      "source": "/receipts/data-handling",
-      "destination": "/receipt-network/overview"
-    },
-    {
-      "source": "/receipts/errors",
-      "destination": "/receipt-network/codes-and-formats"
-    },
-    {
-      "source": "/receipts/matching",
-      "destination": "/receipt-network/guides/matching-rules"
-    },
-    {
-      "source": "/receipts/point-of-sale",
-      "destination": "/receipt-network/guides/search-endpoint"
-    },
-    {
-      "source": "/receipts/receipt-format",
-      "destination": "/receipt-network/guides/receipt-fields"
-    },
-    {
-      "source": "/receipts/lookup-object",
-      "destination": "/receipt-network/reference/get-lookup"
-    },
-    {
-      "source": "/receipts/transactions",
-      "destination": "/receipt-network/reference/create-lookup"
-    },
-    {
-      "source": "/receipts/charges",
-      "destination": "/receipt-network/reference/create-lookup"
-    },
-    {
-      "source": "/receipts/webhooks",
-      "destination": "/receipt-network/guides/webhooks-and-events"
-    },
-    {
-      "source": "/receipts/reference/card-transaction-receipt",
-      "destination": "/receipt-network/reference/create-lookup"
-    },
-    {
-      "source": "/receipts/reference/bank-transaction-receipt",
-      "destination": "/receipt-network/reference/create-lookup"
-    },
-    {
-      "source": "/receipts/reference/send-charge",
-      "destination": "/receipt-network/reference/create-lookup"
-    },
-    {
-      "source": "/receipts/reference/get-card-transaction-receipt",
-      "destination": "/receipt-network/reference/get-lookup"
-    },
-    {
-      "source": "/receipts/reference/get-bank-transaction-receipt",
-      "destination": "/receipt-network/reference/get-lookup"
-    },
-    {
-      "source": "/receipts/reference/get-charge",
-      "destination": "/receipt-network/reference/get-lookup"
-    },
-    {
-      "source": "/receipts/reference/webhook-lookup-completed",
-      "destination": "/receipt-network/reference/event-lookup-completed"
-    },
-    {
-      "source": "/receipts/reference/webhook-charge-matched",
-      "destination": "/receipt-network/reference/event-lookup-completed"
-    },
-    {
-      "source": "/receipts/reference/webhook-charge-closed",
-      "destination": "/receipt-network/reference/event-lookup-completed"
-    },
-    {
-      "source": "/receipts/reference/list-coverage",
-      "destination": "/receipt-network/reference/list-merchants"
-    },
-    {
-      "source": "/receipts/reference/put-coverage",
-      "destination": "/receipt-network/reference/put-merchant"
-    },
-    {
-      "source": "/receipts/reference/delete-coverage",
-      "destination": "/receipt-network/reference/delete-merchant"
-    },
-    {
-      "source": "/receipts/reference/send-index-entries",
-      "destination": "/receipt-network/reference/batch-merchants"
-    },
-    {
-      "source": "/receipts/reference/delete-index-entries",
-      "destination": "/receipt-network/reference/report-receipt-change"
-    },
-    {
-      "source": "/receipts/reference/get-index-key",
-      "destination": "/receipt-network/reference/get-jwks"
-    },
-    {
-      "source": "/receipts/reference/blind-import-parameters",
-      "destination": "/receipt-network/guides/register-merchants"
-    },
-    {
-      "source": "/receipts/reference/import-blind-key",
-      "destination": "/receipt-network/guides/register-merchants"
-    },
-    {
-      "source": "/receipts/reference/jwks",
-      "destination": "/receipt-network/reference/get-jwks"
-    },
-    {
-      "source": "/receipts/reference/:slug*",
-      "destination": "/receipt-network/overview"
-    },
-    {
-      "source": "/receipts/:slug*",
-      "destination": "/receipt-network/overview"
-    },
-    {
       "source": "/",
       "destination": "/introduction"
     },
@@ -1562,11 +1434,11 @@
     },
     {
       "source": "/receipts/",
-      "destination": "/receipt-network/overview"
+      "destination": "/introduction"
     },
     {
       "source": "/receipts",
-      "destination": "/receipt-network/overview"
+      "destination": "/introduction"
     },
     {
       "source": "/receipts/items/",

@@ -579,6 +579,8 @@ for (const lang of Object.keys(LANGS)) {
 
 // ---------- 5. checks ----------
 const BANNED_NAMES = [['eth', 'oca']].map(p => p.join(''));   // third-party program names the docs never mention
+// Hosts of another Smartbills product that the receipt network docs must never use.
+const OLD_HOSTS = ['receipts.smartbills.io', 'sandbox.receipts.smartbills.io'];
 const files = [];
 const walk = dir => {
   if (!fs.existsSync(dir)) return;
@@ -594,6 +596,11 @@ files.push(docsPath, fileURLToPath(import.meta.url));
 for (const f of files) {
   const body = fs.readFileSync(f, 'utf8');
   for (const name of BANNED_NAMES) if (new RegExp(name, 'i').test(body)) fail(`${path.relative(ROOT, f)} names a third-party program the docs must not mention`);
+  if (f !== fileURLToPath(import.meta.url) && f !== docsPath) {
+    for (const h of OLD_HOSTS) {
+      if (new RegExp(`(?<![A-Za-z0-9.@-])${h.replace(/\./g, '\\.')}`, 'i').test(body)) fail(`${path.relative(ROOT, f)} uses ${h}, a host of another Smartbills product`);
+    }
+  }
   if (f !== SPEC_COPY && /\.mdx$/.test(f) && body.includes('—')) fail(`${path.relative(ROOT, f)} contains an em dash`);
 }
 // Every code, enum value, sandbox descriptor and operation appears in the generated snippets of each language.
