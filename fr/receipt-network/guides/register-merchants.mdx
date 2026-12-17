@@ -1,0 +1,159 @@
+---
+title: 'Inscrire des marchands'
+description: 'Inscrivez ce que le réseau de cartes montre de chaque marchand, un à la fois, par lots ou par importation.'
+noindex: true
+---
+
+Pour les fournisseurs de PDV. Smartbills ne vous achemine une demande que si vous avez inscrit le marchand. Vous inscrivez ce que le réseau de cartes montre déjà de chaque marchand, et rien d’autre : ni nom de marchand, ni adresse civique, ni propriétaire.
+
+## Ce que vous inscrivez
+
+Inscrivez chaque marchand que vous servez, pas seulement les volontaires. Chaque marchand a un ou plusieurs accepteurs : un accepteur est ce que le réseau de cartes appelle l’entreprise qui reçoit le paiement, soit un identifiant d’accepteur (MID), soit un sous-marchand chez un facilitateur de paiement.
+
+```json PUT /v1/merchants/MLX0Z8K4QH
+{
+  "status": "ACTIVE",
+  "countryCode": "CA",
+  "acceptors": [
+    {
+      "id": "000441234567",
+      "terminalIds": ["T0012", "T0013"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL", "SQ *EXAMPLE BISTRO ONLINE"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812",
+      "facilitator": { "id": "10046789", "subMerchantId": "SQ7K2M9" }
+    }
+  ]
+}
+```
+
+| Champ | Contenu |
+| --- | --- |
+| `merchantId` (chemin) | Votre propre identifiant de marchand, jusqu’à 128 caractères, sensible à la casse, encodé pour l’URL. Il revient comme `transaction.merchant.id` dans chaque recherche. `batch` et `imports` sont réservés. |
+| `status` | `ACTIVE`, la valeur par défaut, ou `OPTED_OUT`. Un marchand retiré reste inscrit pour que votre prochaine synchronisation ne l’ajoute pas de nouveau. |
+| `countryCode` | ISO 3166-1 alpha-2. Sert à la résidence des données et aux règles sur les catégories sensibles. |
+| `acceptors[]` | De 1 à 50 entrées. Chacune exige au moins `id`, `facilitator.subMerchantId` ou `descriptors`. |
+| `acceptors[].id` | Identifiant d’accepteur de carte (DE 42). |
+| `acceptors[].terminalIds[]` | Identifiants de terminal (DE 41), jusqu’à 200. Ils désignent le magasin quand un identifiant d’accepteur en couvre plusieurs. |
+| `acceptors[].descriptors[]` | Libellés de relevé (nom du DE 43), variantes en ligne et de livraison comprises, jusqu’à 20. Un `*` final sert de préfixe. |
+| `acceptors[].location` | `city`, `region`, `postalCode` (trois premiers caractères au Canada) et `countryCode`, tels que le réseau les montre. |
+| `acceptors[].categoryCode` | Le MCC de cet accepteur. |
+| `acceptors[].facilitator` | `id` (identifiant du facilitateur de paiement) et `subMerchantId`, pour les fournisseurs de PDV qui sont des facilitateurs de paiement. |
+| `acceptors[].contact` | `phoneNumber` et `website`, seulement pour les libellés en ligne qui les portent à la place de la ville. |
+| `acceptors[].routing` | En lecture seule : `status`, `tier` et `lastSearchAt`. |
+
+## Niveaux de routage
+
+Smartbills compare le `merchant.network` de la transaction à vos accepteurs et garde le niveau le plus fort qui correspond.
+
+| Niveau | Correspond sur |
+| --- | --- |
+| `SUB_MERCHANT` | Identifiant de sous-marchand du facilitateur. |
+| `TERMINAL` | Identifiant d’accepteur avec identifiant de terminal. |
+| `ACCEPTOR` | Identifiant d’accepteur. |
+| `DESCRIPTOR_LOCATION` | Libellé avec emplacement. |
+| `DESCRIPTOR` | Libellé seul, seulement si un seul marchand inscrit correspond. |
+
+Quand deux PDV correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux, et un seul `FOUND` l’emporte.
+
+| `routing.status` | Signification |
+| --- | --- |
+| `PENDING` | Inscrit, aucune recherche encore acheminée. |
+| `SEEN` | Smartbills y a acheminé au moins une recherche; `lastSearchAt` indique la dernière. |
+| `EXCLUDED` | Jamais acheminé : un code de catégorie (MCC) sensible, ou un marchand qui s’est retiré. |
+
+## Choisir comment charger les marchands
+
+| Méthode | Pour | Limites |
+| --- | --- | --- |
+| [Créer ou remplacer un marchand](/fr/receipt-network/reference/put-merchant) | Un marchand à la fois, depuis votre parcours d’adhésion. | Un marchand. |
+| [Ajouter, modifier ou retirer jusqu’à 1 000 marchands](/fr/receipt-network/reference/batch-merchants) | Les changements courants. Synchrone, avec une réponse par marchand. | 1 000 opérations et 5 Mo par appel. |
+| [Importation de marchands](/fr/receipt-network/reference/create-merchant-import) | Un premier chargement, ou une synchronisation complète chaque nuit. Nécessaire au-delà d’environ 10 000 marchands. | 2 Go et 5 000 000 lignes par fichier. |
+
+### Le lot
+
+<CodeGroup>
+```json Requête
+{
+  "operations": [
+    { "operation": "UPSERT", "id": "MLX0Z8K4QH", "merchant": { "status": "ACTIVE", "countryCode": "CA", "acceptors": [ { "id": "000441234567" } ] } },
+    { "operation": "DELETE", "id": "MLX0OLD1" }
+  ]
+}
+```
+
+```json Réponse
+{
+  "results": [
+    { "index": 0, "id": "MLX0Z8K4QH", "result": "UPDATED" },
+    { "index": 1, "id": "MLX0OLD1", "result": "FAILED", "error": { "type": "https://api.smartbills.io/problems/merchant-not-found", "title": "Merchant not found", "status": 404, "code": "MERCHANT_NOT_FOUND" } }
+  ],
+  "counts": { "total": 2, "created": 0, "updated": 1, "unchanged": 0, "deleted": 0, "failed": 1 }
+}
+```
+</CodeGroup>
+
+Le lot n’est pas atomique : chaque opération réussit ou échoue seule, dans l’ordre de la requête, avec `result` à `CREATED`, `UPDATED`, `UNCHANGED`, `DELETED` ou `FAILED`. Ne renvoyez que les opérations en échec.
+
+### Importations
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant POS as PDV
+    participant SB as Smartbills
+    POS->>SB: POST /v1/merchants/imports, mode REPLACE
+    SB-->>POS: 201, AWAITING_UPLOAD avec upload.url
+    POS->>SB: PUT upload.url, le fichier
+    SB-->>POS: 204
+    POS->>SB: POST /imports/importId/start
+    SB-->>POS: 202, PROCESSING
+    Note over SB: Retirerait plus de 5 % des marchands
+    POS->>SB: GET /imports/importId
+    SB-->>POS: AWAITING_CONFIRMATION, pendingDeletions 1240
+    POS->>SB: POST /imports/importId/confirm, 1240
+    SB-->>POS: 202, PROCESSING, puis COMPLETED
+```
+
+<Steps>
+  <Step title="Commencer l’importation">
+    [Commencez une importation](/fr/receipt-network/reference/create-merchant-import) avec `mode` `UPSERT` (ajouts et modifications seulement) ou `REPLACE` (le fichier est la liste complète), et `compression` `NONE` ou `GZIP`.
+  </Step>
+  <Step title="Téléverser le fichier">
+    Téléversez-le vers `upload.url` avec la `upload.method` et les `upload.headers` reçus, tels quels, avant `upload.expiresAt`. Une importation `GZIP` envoie les octets du `.gz` avec `Content-Type` `application/gzip` et sans `Content-Encoding`. Le fichier contient une opération de marchand par ligne.
+  </Step>
+  <Step title="Lancer le traitement">
+    [Lancez le traitement](/fr/receipt-network/reference/start-merchant-import). L’importation passe de `AWAITING_UPLOAD` à `PROCESSING`, puis `COMPLETED`. Elle peut aussi finir `FAILED` (rien n’a été appliqué; `failure` dit pourquoi), `CANCELLED` ou `EXPIRED`.
+  </Step>
+  <Step title="Confirmer une suppression importante">
+    En mode `REPLACE`, les marchands absents du fichier sont retirés. Si cela retirait plus de 5 % de vos marchands (et au moins 100), l’importation attend en `AWAITING_CONFIRMATION`. [Confirmez](/fr/receipt-network/reference/confirm-merchant-import) avec le `pendingDeletions` exact, ou [annulez](/fr/receipt-network/reference/cancel-merchant-import).
+  </Step>
+  <Step title="Lire le résultat">
+    [Obtenez l’importation](/fr/receipt-network/reference/get-merchant-import) pour `counts`, et `errors` pour les 100 premières lignes en échec avec leur numéro de ligne dans votre fichier. Il n’y a pas de fichier d’erreurs : corrigez ces lignes et importez de nouveau.
+  </Step>
+</Steps>
+
+```text merchants.ndjson
+{"operation":"UPSERT","id":"MLX0Z8K4QH","merchant":{"status":"ACTIVE","countryCode":"CA","acceptors":[{"id":"000441234567","terminalIds":["T0012"]}]}}
+{"operation":"UPSERT","id":"MLX0Z8K4QJ","merchant":{"status":"OPTED_OUT","countryCode":"CA","acceptors":[{"descriptors":["EXAMPLE CAFE*"]}]}}
+{"operation":"DELETE","id":"MLX0OLD1"}
+```
+
+## Retraits et catégories sensibles
+
+- Un marchand peut se retirer dans vos paramètres ou sur demande. Appliquez-le dans les 24 heures en mettant `status` à `OPTED_OUT`. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
+- Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`; Smartbills marque le marchand comme retiré.
+- Les catégories sensibles sont exclues par défaut, sauf si le marchand y consent : soins médicaux et dentaires (MCC 8011 à 8099), pharmacies (5912), services de counselling et services sociaux (8351, 8398), services juridiques (8111), rencontres (7273), jeux de hasard (7995) et contenu pour adultes.
+- Les partenaires de cartes ne savent jamais qu’un marchand s’est retiré ou a été exclu. Ils voient `NOT_ROUTABLE`.
+
+## Retirer un marchand
+
+[Retirez un marchand](/fr/receipt-network/reference/delete-merchant) que vous ne servez plus. Le routage cesse aussitôt et Smartbills supprime ses valeurs de routage. Une recherche pour un marchand que vous ne servez plus répond `NOT_FOUND` avec `MERCHANT_UNKNOWN`, et Smartbills retire l’entrée de routage.
+
+## Rester synchronisé
+
+- Envoyez les changements au fil de l’eau avec le lot, et faites une importation `REPLACE` chaque nuit ou chaque semaine par précaution.
+- Lisez [Lister vos marchands](/fr/receipt-network/reference/list-merchants) avec `updatedSince` pour comparer, et `routingStatus` pour trouver les accepteurs qui ne reçoivent jamais de recherche.
+- Utilisez `If-Match` avec l’`ETag` d’[Obtenir un marchand](/fr/receipt-network/reference/get-merchant) quand deux systèmes peuvent écrire le même marchand.
+
+Les identifiants d’accepteur et les libellés identifient quand même les marchands : Smartbills les conserve chiffrés, ne s’en sert que pour acheminer les recherches, n’en tire jamais de listes de marchands ni de comparaisons, ne les revend jamais, et les supprime quand vous retirez un marchand.

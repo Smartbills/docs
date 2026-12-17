@@ -1,0 +1,158 @@
+---
+title: 'Guide des champs du reçu'
+description: 'Comment remplir le reçu Smartbills : champs de base, taxes, paiements, remboursements et blocs sectoriels.'
+noindex: true
+---
+
+Pour les fournisseurs de PDV qui construisent les reçus, et les partenaires de cartes qui les lisent. Chaque réponse `FOUND` porte le reçu détaillé complet dans le format Smartbills, chaque taxe à part, parce que les plateformes de dépenses saisissent les lignes et réclament les taxes. Il n’existe pas de forme résumée. La liste complète des champs est dans la réponse de [Chercher un reçu](/fr/receipt-network/reference/pos-receipt-search).
+
+## Un reçu complet
+
+```json Example Bistro, souper pour un
+{
+  "receiptId": "rcpt_8f41c2",
+  "orderNumber": "1042",
+  "date": "2026-11-14T19:41:37-05:00",
+  "merchant": {
+    "name": "Example Bistro",
+    "logo": "https://cdn.examplepos.com/m/MLX0Z8K4QH/logo.png",
+    "website": "https://examplebistro.ca",
+    "phoneNumber": "+15145550142",
+    "support": { "phoneNumber": "+15145550142", "website": "https://examplebistro.ca/contact" },
+    "policies": { "returns": { "summary": "Food and drink can't be returned." } }
+  },
+  "location": {
+    "name": "Example Bistro Plateau",
+    "address": { "line1": "1200 Rue Example", "line2": null, "city": "Montréal", "state": "QC", "postalCode": "H2X 1Y4", "countryCode": "CA" },
+    "phoneNumber": "+15145550142",
+    "businessCategoryCode": "5812",
+    "timezone": "America/Toronto"
+  },
+  "lineItems": [
+    { "id": "li_1", "name": "Pizza margherita", "type": "PRODUCT", "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
+    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "quantity": "2", "price": { "amount": "2.00", "currency": "CAD" }, "subTotal": { "amount": "4.00", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
+  ],
+  "taxes": [
+    { "name": "TPS", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false, "taxIdentificationNumber": "123456789 RT0001" },
+    { "name": "TVQ", "rate": "9.975", "total": { "amount": "2.00", "currency": "CAD" }, "taxIncluded": false, "taxIdentificationNumber": "1234567890 TQ0001" }
+  ],
+  "payments": [
+    {
+      "type": "CARD",
+      "amount": { "amount": "23.00", "currency": "CAD" },
+      "tip": { "amount": "4.61", "currency": "CAD" },
+      "total": { "amount": "27.61", "currency": "CAD" },
+      "statementDescriptor": "SQ *EXAMPLE BISTRO MTL",
+      "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" }, "emv": { "applicationId": "A0000000031010", "applicationName": "VISA CREDIT" } }
+    }
+  ],
+  "subTotal": { "amount": "20.00", "currency": "CAD" },
+  "totalTaxes": { "amount": "3.00", "currency": "CAD" },
+  "totalTip": { "amount": "4.61", "currency": "CAD" },
+  "total": { "amount": "27.61", "currency": "CAD" },
+  "taxesIncluded": false
+}
+```
+
+Les totaux concordent : `20.00` de lignes plus `3.00` de taxes donnent `23.00` payés, plus `4.61` de pourboire font les `27.61` portés à la carte.
+
+## Champs de base
+
+| Exigence | Champ | Comment le remplir |
+| --- | --- | --- |
+| Obligatoire | `receiptId`, `orderNumber` | Les numéros de reçu et de commande du magasin. Les modifications sont signalées par `receiptId`. |
+| Obligatoire | `date` | Date et heure de la vente, avec décalage. |
+| Obligatoire | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
+| Obligatoire | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
+| Obligatoire | `lineItems[]` | Chaque ligne : `id`, `name`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire, `total`; `totalDiscounts`, `totalTaxes` et `sku` si connus; `relatedId` vers un bloc sectoriel. |
+| Obligatoire | `taxes[]` | Chaque taxe telle qu’imprimée : `name`, `rate` (pourcentage en chaîne), `total`, `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
+| Obligatoire | `payments[]` | `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
+| Obligatoire | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | Les totaux. |
+| Obligatoire | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` et `paymentIndex`, le paiement remboursé. |
+| Obligatoire | Bloc sectoriel | Quand la vente est un séjour, un vol, une location, une course, une expédition ou un abonnement. |
+| Recommandé | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | Quand la vente en a. Chaque rabais et chaque frais a un `name` et un `total`. |
+| Recommandé | `payments[].card.emv` | `applicationId` et `applicationName`, tels qu’imprimés sur les reçus à puce. |
+| Recommandé | `merchant.support` | Service à la clientèle : `phoneNumber`, `email`, `website` et `instructions`. |
+| Recommandé | `merchant.policies` | `returns`, `cancellation` et `terms`, chacune avec un `summary` de 250 caractères au plus, une `url` et le `text` complet si disponible (200 000 caractères au plus). |
+| Recommandé | `note` | Le message du magasin, tel qu’imprimé. |
+
+Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, `EXTERNAL`.
+
+## Les règles vérifiées par Smartbills
+
+Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive au partenaire de cartes comme `FAILED` avec `RECEIPT_INVALID`, et paraît dans votre [journal des recherches](/fr/receipt-network/reference/list-searches) comme `REJECTED`, avec les raisons.
+
+| Règle | Code d’erreur de champ |
+| --- | --- |
+| Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
+| Lignes, rabais, taxes, frais et pourboire concordent avec les totaux. | `TOTALS_MISMATCH` |
+| `payments[match.paymentIndex]` concorde avec la transaction en montant, devise, quatre derniers chiffres et date. | `PAYMENT_MISMATCH` |
+| Aucune donnée interdite. | `FORBIDDEN_CONTENT` |
+| Aucun numéro de carte complet. | `PAN_DETECTED` |
+| Les totaux utilisent les décimales de la devise; les prix unitaires jusqu’à 6 décimales. | `INVALID_AMOUNT` |
+| Au plus 1 000 lignes. La réponse de recherche complète fait au plus 1 Mo. | `TOO_MANY_ITEMS` |
+
+<Warning>
+Un reçu ne porte jamais le courriel, le téléphone ou l’adresse du client; l’adresse de facturation ou de livraison; un numéro de fidélité ou de membre; un numéro de carte complet; une empreinte de carte ou une référence de compte; un cryptogramme EMV; des données d’appareil, d’adresse IP ou d’historique de compte. Les noms n’apparaissent que dans `stays[].guests[].name`, `flights[].passengers[].name` et `rentals[].drivers[].name`.
+</Warning>
+
+## Blocs sectoriels
+
+Les reçus d’hôtels, de location de voitures, d’applications de transport, de compagnies aériennes et de boutiques en ligne portent des blocs sectoriels à côté du reçu de base. Un restaurant ou un magasin n’en envoie aucun; une source de ces secteurs doit envoyer le sien. Les lignes pointent vers leur bloc avec `relatedId`.
+
+| Bloc | Contenu | Lignes rattachées |
+| --- | --- | --- |
+| `stays[]` | `id`, `propertyName`, `confirmationNumber`, `folioNumber`, `checkInAt` et `checkOutAt` (avec `actualCheckInAt` et `actualCheckOutAt`), `timezone`, `nights`, `rooms`, `roomType`, `nightlyRate`, `guests[].name` | Les nuitées et les frais accessoires comme le minibar, le restaurant et le stationnement. |
+| `flights[]` | `id`, `bookingReference`, `passengers[]` (`name`, `ticketNumber`), `segments[]` (`carrierCode`, `flightNumber`, `origin` et `destination` en codes IATA, `departureAt`, `arrivalAt`, `cabin`, `fareClass`, `status`) | Tarifs, bagages, sièges et frais de modification. |
+| `rentals[]` | `id`, `agreementNumber`, `vehicle` (`class`, `make`, `model`), `pickup` et `return` (`at`, `timezone`, `location`), `distance`, `fuelLevelOut`, `fuelLevelIn`, `drivers[].name` | Jours, assurance, carburant et options. |
+| `rides[]` | `id`, `serviceLevel`, `pickup` et `dropoff` (`at`, `timezone`, `location`), `distance`, `durationSeconds` | Tarif, frais et pourboire. |
+| `fulfillments[]` | `id`, `type`, `status`, `carrier`, `service`, `trackingNumber`, `trackingUrl`, `shippedAt`, `deliveredAt`, `lineItemIds[]` | Les livraisons listent leurs lignes dans `lineItemIds`. |
+| `subscriptions[]` | `id`, `plan`, `interval` (`unit`, `count`), `currentPeriodStart`, `currentPeriodEnd`, `nextBillingDate`, `trial` (`start`, `end`), `status`, `cancellationUrl` | La facturation de l’abonnement. |
+
+Types de livraison : `SHIPMENT`, `PICKUP`, `LOCAL_DELIVERY`, `DIGITAL`. Statuts de livraison : `PENDING`, `SHIPPED`, `IN_TRANSIT`, `DELIVERED`, `PICKED_UP`, `RETURNED`, `CANCELLED`, `EXCEPTION`. Statuts d’abonnement : `TRIALING`, `ACTIVE`, `PAST_DUE`, `CANCELLED`, `EXPIRED`. Les distances sont en `KILOMETER` ou `MILE`; les intervalles en `DAY`, `WEEK`, `MONTH` ou `YEAR`.
+
+<Tabs>
+  <Tab title="Séjour à l’hôtel">
+```json
+{
+  "lineItems": [
+    { "id": "li_1", "type": "LODGING", "name": "Chambre deluxe très grand lit", "quantity": "2", "unit": "NIGHT", "price": { "amount": "189.00", "currency": "CAD" }, "total": { "amount": "378.00", "currency": "CAD" }, "relatedId": "stay_1" },
+    { "id": "li_2", "type": "SERVICE", "name": "Service aux chambres", "quantity": "1", "price": { "amount": "42.50", "currency": "CAD" }, "total": { "amount": "42.50", "currency": "CAD" }, "relatedId": "stay_1" }
+  ],
+  "stays": [
+    {
+      "id": "stay_1",
+      "propertyName": "Example Hotel Montréal",
+      "confirmationNumber": "84417203",
+      "folioNumber": "F-220391",
+      "checkInAt": "2026-11-12T15:00:00-05:00",
+      "checkOutAt": "2026-11-14T11:00:00-05:00",
+      "timezone": "America/Toronto",
+      "nights": 2,
+      "rooms": 1,
+      "roomType": "Chambre deluxe très grand lit",
+      "nightlyRate": { "amount": "189.00", "currency": "CAD" },
+      "guests": [ { "name": "Alex Martin" } ]
+    }
+  ]
+}
+```
+  </Tab>
+  <Tab title="Course">
+```json
+{ "id": "ride_1", "serviceLevel": "Standard", "pickup": { "at": "2026-11-14T22:05:00-05:00", "timezone": "America/Toronto", "location": { "city": "Montréal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" } }, "dropoff": { "at": "2026-11-14T22:24:00-05:00", "timezone": "America/Toronto", "location": { "city": "Montréal", "region": "QC", "postalCode": "H3B", "countryCode": "CA" } }, "distance": { "value": "6.4", "unit": "KILOMETER" }, "durationSeconds": 1140 }
+```
+  </Tab>
+</Tabs>
+
+### Les courses et l’usage de la demande
+
+Le `pickup` et le `dropoff` d’une course ne portent que la ville, la région et le début du code postal, sauf si `purpose` vaut `EXPENSE`. L’adresse complète peut alors être envoyée, pour les politiques de kilométrage et de déplacement. N’envoyez jamais d’adresse complète pour `CARDHOLDER_VIEW` ou `DISPUTE`. La recherche vous indique l’usage.
+
+### Expéditions
+
+Jamais d’adresse de livraison : un transporteur et un numéro de suivi suffisent.
+
+## Pas dans cette version
+
+Les reçus signés (JWS, ES256) ne font pas partie de cette version.

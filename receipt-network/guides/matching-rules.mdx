@@ -1,0 +1,149 @@
+---
+title: "Smartbills' matching rules"
+description: 'How a POS decides which sale a transaction belongs to, and how sure the match is.'
+noindex: true
+---
+
+For POS providers. Matching decides which sale a transaction belongs to. It runs inside the one merchant Smartbills routed the search to, with the same rules for every POS, so card partners get the same answer wherever the cardholder paid.
+
+## The rules
+
+The rules run most certain first. The four identifier rules come before the three evidence rules, and evidence rules run only when no identifier found a sale.
+
+| # | `match.rule` | Kind | Confidence | A sale matches when | Why it is this sure |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `NETWORK_TRANSACTION_ID` | Identifier | `CERTAIN` | `references.networkTransactionId` is equal, and the date is within 2 days. | Set by the card network, unique worldwide. |
+| 2 | `ACQUIRER_REFERENCE_NUMBER` | Identifier | `CERTAIN` | `references.acquirerReferenceNumber` is equal. | Set at clearing, unique worldwide. |
+| 3 | `MERCHANT_REFERENCE` | Identifier | `CERTAIN` | `references.merchantReference` equals the sale's folio, agreement, ticket, order or invoice number, and the date is within the stay, rental or trip, plus 2 days. | Unique within the merchant. |
+| 4 | `RETRIEVAL_REFERENCE_NUMBER` | Identifier | `CERTAIN` | `references.retrievalReferenceNumber` is equal, and the date is within 2 days. | Unique per acquirer within the period, and the identifier most POS systems keep. |
+| 5 | `AUTHORIZATION_CODE` | Evidence | `STRONG` | One of `authorizations[].code` and the card's (or wallet's) last four are equal, the date is within 2 days, and the amount fits. | Codes repeat, but not with the same card, date and amount. |
+| 6 | `CARD_FIRST6_LAST4` | Evidence | `LIKELY` | `card.first6` and `card.last4` are equal, the date is within 2 days, and the total is equal. | Card digits and the date only. |
+| 7 | `AMOUNT_DATE_LAST4` | Evidence | `LIKELY` | For `BANK` transactions only: the date is within 2 days, the total is equal, and the last four are equal when given. | A bank amount and the date only. |
+
+### Identifier rules: every identifier must agree
+
+Check every identifier the transaction carries, not only the first one present.
+
+- Each identifier must find at most one sale.
+- All the identifiers that find a sale must find the same sale.
+- Then answer `FOUND`, with the first of those rules, in the order above, as `match.rule`.
+
+Several sales for one identifier, or identifiers pointing to different sales, is a data problem: answer `MULTIPLE_FOUND` with `candidateCount`, and do not go on to the evidence rules. An identifier that finds no sale neither confirms nor blocks the others.
+
+### Evidence rules: narrow, never pick
+
+Only when no identifier found a sale, apply the evidence rules in order. One that leaves exactly one sale is the match. One that leaves several narrows the search: the next rules look only among those sales. If none narrows them to one, answer `MULTIPLE_FOUND` with `candidateCount`.
+
+### No match
+
+Never pick one of several sales. When no rule finds a sale, answer `NOT_FOUND` with a `reason`: `NO_MATCHING_SALE`, or `TOO_OLD` for a sale older than your 13 months of history. A sale that matched but is voided answers `VOIDED`; one that is not final yet answers `NOT_READY`.
+
+### Confidence
+
+You send `match.rule`; Smartbills sets `match.confidence` from it and shows it to the card partner on the lookup, in the webhook and in your searches log. You do not send it.
+
+| `match.confidence` | Rules | What card partners are advised to do |
+| --- | --- | --- |
+| `CERTAIN` | Any identifier rule | Attach the receipt automatically. |
+| `STRONG` | `AUTHORIZATION_CODE` | Attach the receipt automatically. |
+| `LIKELY` | `CARD_FIRST6_LAST4`, `AMOUNT_DATE_LAST4` | Ask the cardholder to confirm the receipt before attaching it. |
+
+## The loop
+
+```js Node.js
+const IDENTIFIER_RULES = ['NETWORK_TRANSACTION_ID', 'ACQUIRER_REFERENCE_NUMBER', 'MERCHANT_REFERENCE', 'RETRIEVAL_REFERENCE_NUMBER'];
+const EVIDENCE_RULES = ['AUTHORIZATION_CODE', 'CARD_FIRST6_LAST4', 'AMOUNT_DATE_LAST4'];
+
+export async function findSales(merchantId, tx) {
+  // Identifier rules: check every identifier the transaction carries; they must all agree.
+  let firstRule = null;
+  const hits = new Map(); // sale id -> sale
+  for (const rule of IDENTIFIER_RULES) {
+    if (!canEvaluate(rule, tx)) continue; // the transaction does not carry this identifier
+    const sales = await salesMatching(rule, merchantId, tx);
+    if (sales.length > 1) return { kind: 'many', count: sales.length }; // several sales for one identifier
+    if (sales.length === 1) {
+      hits.set(sales[0].id, sales[0]);
+      firstRule ??= rule;
+    }
+  }
+  if (hits.size > 1) return { kind: 'many', count: hits.size }; // identifiers point to different sales
+  if (hits.size === 1) return found(firstRule, [...hits.values()][0], tx);
+
+  // Evidence rules, only when no identifier found a sale: narrow, never pick.
+  let candidates = null; // null: every sale of the merchant
+  for (const rule of EVIDENCE_RULES) {
+    if (!canEvaluate(rule, tx)) continue;
+    const sales = candidates
+      ? candidates.filter(sale => saleMatches(rule, sale, tx))
+      : await salesMatching(rule, merchantId, tx);
+    if (sales.length === 1) return found(rule, sales[0], tx);
+    if (sales.length > 1) candidates = sales; // narrower, keep looking
+  }
+  if (candidates) return { kind: 'many', count: candidates.length };
+
+  return { kind: 'none', reason: olderThanHistory(tx) ? 'TOO_OLD' : 'NO_MATCHING_SALE' };
+}
+
+function found(rule, sale, tx) {
+  if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
+  if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
+  return { kind: 'one', rule, sale, paymentIndex: paymentIndexFor(sale, tx), version: sale.receiptVersion };
+}
+```
+
+The helpers stand for your own code. A later evidence rule that finds none of the candidates does not narrow them; the candidates stay as they were.
+
+## What counts as equal
+
+| Topic | Rule |
+| --- | --- |
+| Dates | Compare the sale's time with `transaction.transactedAt`, which carries its offset. |
+| Amount fits | An amount fits when it equals the sale's total, the sale's total before tip, or one of `authorizations[].amount`. |
+| Total equal | For `CARD_FIRST6_LAST4` and `AMOUNT_DATE_LAST4`, the sale's total equals `amounts.total`. Cash back is already in `amounts.total`. |
+| Last four | The card's last four match `card.last4` or `card.wallet.last4`. Wallet payments show the token's digits to the POS and the card's digits to the issuer. |
+| Choosing the store | Use `merchant.network.terminalId`, `acceptorId` or `location` to pick the store when the merchant has several. |
+
+## Special cases
+
+<AccordionGroup>
+  <Accordion title="Tips">
+    Restaurants authorize the amount before tip and settle the amount with tip. Both fit: the sale's total before tip equals the authorization, and its total equals the settled amount. If the tip is still open, answer `NOT_FOUND` with `NOT_READY` and a `retryAfterSeconds`.
+  </Accordion>
+  <Accordion title="Split payments">
+    Match the payment, return the whole receipt, and set `match.paymentIndex` to the payment that matched in `receipt.payments[]`. Smartbills checks that this payment agrees with the transaction on amount, currency, last four and date, and refuses the receipt with `PAYMENT_MISMATCH` if it does not.
+  </Accordion>
+  <Accordion title="Refund lines">
+    A transaction with `direction` `CREDIT` is a refund. Match the refund within the original sale and return the sale's receipt as it now stands, refund included in `refunds[]`.
+  </Accordion>
+  <Accordion title="Stays and rentals">
+    One folio or rental agreement can carry several authorizations: check-in, incremental ones, check-out. Match on the folio or agreement (`MERCHANT_REFERENCE`) and return it as it stands. The date window is the stay or rental plus 2 days.
+  </Accordion>
+</AccordionGroup>
+
+## Never guess
+
+A wrong receipt sent to someone else's issuer is the one failure with no remedy. Smartbills suspends a POS that returns a wrong or forbidden receipt until the cause is fixed.
+
+- When in doubt, answer `MULTIPLE_FOUND` or `NOT_FOUND`.
+- Do not stop at the first identifier: check them all, and answer `MULTIPLE_FOUND` when they disagree.
+- Do not fall back on evidence rules once an identifier found a sale, or found several.
+- Authorization codes repeat across merchants and days. Never match on one alone.
+- Do not widen the date windows or loosen amount equality to raise your match rate.
+- Search only the routed merchant, never your whole platform.
+
+## Worked examples
+
+| Transaction sent | Your sales | Answer |
+| --- | --- | --- |
+| Network transaction ID `582913374610218`, retrieval reference number `631812345678` | One sale carrying both | `FOUND`, rule `NETWORK_TRANSACTION_ID` (the first identifier that found it); confidence `CERTAIN` |
+| Network transaction ID `582913374610218`, retrieval reference number `631812345678` | Sale 1042 carries the network transaction ID; sale 1057 carries the retrieval reference number | `MULTIPLE_FOUND`, `candidateCount` `2`: the identifiers disagree, so no evidence rule runs |
+| Network transaction ID `582913374610218`, retrieval reference number `631812345678` | No sale carries the network transaction ID; sale 1042 carries the retrieval reference number | `FOUND`, rule `RETRIEVAL_REFERENCE_NUMBER`; an identifier that finds nothing does not block the others |
+| Retrieval reference number `631812345678`, auth code `A1B2C3` | Two sales carrying that retrieval reference number, only one with `A1B2C3` | `MULTIPLE_FOUND`, `candidateCount` `2`: the authorization code cannot override an identifier |
+| Auth code `A1B2C3`, last four `4242`, total `27.61`, initial authorization `23.00` | One sale with auth code `A1B2C3`, card ending `4242`, `23.00` plus `4.61` tip | `FOUND`, rule `AUTHORIZATION_CODE`; confidence `STRONG` |
+| Same, but the tip is not entered yet | One open tab with auth code `A1B2C3` | `NOT_FOUND`, reason `NOT_READY`, `retryAfterSeconds` `900` |
+| Auth code `A1B2C3`, first six `424242`, last four `4242`, `12.00` | Two sales with `A1B2C3` on a card ending `4242`; only one with first six `424242` | `FOUND`, rule `CARD_FIRST6_LAST4`, which narrowed the two candidates to one; confidence `LIKELY` |
+| First six `424242`, last four `4242`, `12.00`, no auth code | Two sales of `12.00` on that card the same day | `MULTIPLE_FOUND`, `candidateCount` `2` |
+| Folio `F-220391`, three authorizations | One folio `F-220391` with check-in, incremental and check-out authorizations | `FOUND`, rule `MERCHANT_REFERENCE`, the whole folio; confidence `CERTAIN` |
+| `direction` `CREDIT`, `4.60` | A sale with a `4.60` refund on that card | `FOUND`, the sale's receipt with `refunds[]` |
+| Retrieval reference number for a voided sale | The sale, voided | `NOT_FOUND`, reason `VOIDED` |
