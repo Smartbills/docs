@@ -32,8 +32,8 @@ info:
     only what you read (`412 PRECONDITION_FAILED` otherwise). `429` and `503` carry `Retry-After` (seconds).
 
     **Rate limits**, per client: the card partner API (`/v1/lookups`, `/v1/events`) 100 requests a second
-    with bursts of 200; the POS management API 20 a second with bursts of 40. Over the limit: `429
-    RATE_LIMITED`.
+    with bursts of 200; the POS management API 20 a second with bursts of 40. The sandbox allows a tenth of
+    that: 10 a second (bursts of 20) and 5 a second (bursts of 10). Over the limit: `429 RATE_LIMITED`.
 
     **Limits**: 100 lookups per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a POS answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its

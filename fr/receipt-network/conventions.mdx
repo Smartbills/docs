@@ -39,10 +39,12 @@ Certaines énumérations sont ouvertes, comme `LookupReason`. Rabattez-vous sur 
 
 Les limites s’appliquent par client. Au-delà, Smartbills répond `429` avec `RATE_LIMITED` et `Retry-After`.
 
-| API | Débit soutenu | Pointes |
+| API | Production | Bac à sable |
 | --- | --- | --- |
-| API des partenaires de cartes (`/v1/lookups`, `/v1/events`) | 100 requêtes par seconde | 200 |
-| API de gestion des PDV | 20 requêtes par seconde | 40 |
+| API des partenaires de cartes (`/v1/lookups`, `/v1/events`) | 100 requêtes par seconde, pointes de 200 | 10 requêtes par seconde, pointes de 20 |
+| API de gestion des PDV | 20 requêtes par seconde, pointes de 40 | 5 requêtes par seconde, pointes de 10 |
+
+Le bac à sable sert à bâtir et à certifier une intégration, pas aux tests de charge.
 
 Les recherches que Smartbills envoie à un PDV suivent le `maxRequestsPerSecond` inscrit par ce PDV.
 

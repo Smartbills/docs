@@ -39,10 +39,12 @@ Some enums are open: `LookupReason` says so. Fall back on `status` for a value y
 
 Limits apply per client. Over the limit, Smartbills answers `429` with `RATE_LIMITED` and `Retry-After`.
 
-| API | Sustained | Bursts |
+| API | Production | Sandbox |
 | --- | --- | --- |
-| Card partner API (`/v1/lookups`, `/v1/events`) | 100 requests a second | 200 |
-| POS management API | 20 requests a second | 40 |
+| Card partner API (`/v1/lookups`, `/v1/events`) | 100 requests a second, bursts of 200 | 10 requests a second, bursts of 20 |
+| POS management API | 20 requests a second, bursts of 40 | 5 requests a second, bursts of 10 |
+
+The sandbox is for building and certifying an integration, not for load tests.
 
 Searches Smartbills sends to a POS follow the `maxRequestsPerSecond` the POS registered.
 
