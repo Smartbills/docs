@@ -49,6 +49,29 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
 
 [Lancer un scénario de conformité](/fr/receipt-network/reference/run-test-search) fait envoyer par Smartbills un scénario à votre point de terminaison du bac à sable et indique si votre réponse a réussi, avec la réponse reçue, la durée et les erreurs de validation. Les scénarios qui exigent une vente prennent le `merchantId` d’un marchand de test inscrit. En production, cet appel répond `403` avec `SANDBOX_ONLY`.
 
+### Ventes de conformité
+
+Avant de lancer les scénarios, chargez ces ventes sur votre marchand de test du bac à sable, datées d’aujourd’hui dans le fuseau horaire du marchand. Smartbills les recherche comme pour une vraie transaction : votre propre code d’appariement doit les trouver.
+
+| Code d’autorisation | Total | Six premiers et quatre derniers chiffres | Vente | Scénarios |
+| --- | --- | --- | --- | --- |
+| `TST001` | 42,50 CAD | `424242`, `4242` | Une vente payée, avec son reçu | `FOUND`, `SAME_REQUEST_ID_RETRY`, `UNKNOWN_FIELDS`, `INVALID_TOKEN`, `MERCHANT_UNKNOWN` |
+| `TST002` | 18,00 CAD | `424242`, `4242` | Une addition ouverte, dont le pourboire est en attente | `NOT_READY` |
+| `TST003` | 10,00 CAD | `424242`, `4242` | Deux ventes payées distinctes avec ce code et ce montant | `MULTIPLE_FOUND` |
+| `TST999` | 99,99 CAD | `424242`, `4242` | Aucune : ne chargez rien | `NO_MATCHING_SALE` |
+
+Chaque recherche porte une transaction de même forme :
+
+- `type` `CARD`, `direction` `DEBIT` et `amounts.total` égal au total ci-dessus, en CAD.
+- Une autorisation, `type` `INITIAL`, avec le code et le total ci-dessus.
+- `transactedAt` à l’heure de la recherche, avec le décalage `-05:00`.
+- `merchant.id` égal au `merchantId` transmis, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` et `categoryCode` `5812`. `MERCHANT_UNKNOWN` envoie plutôt un identifiant de marchand que vous ne servez pas.
+- `card` avec la marque `VISA`, les six premiers chiffres `424242`, les quatre derniers `4242` et le mode d’entrée `CONTACTLESS`.
+
+Pour `FOUND`, le reçu doit passer la même validation qu’un vrai reçu : ses totaux concordent, et son paiement par carte, avec le code d’autorisation `TST001` et les quatre derniers chiffres `4242`, totalise 42,50 CAD.
+
+### Scénarios
+
 <TestScenarios />
 
 <CodeGroup>

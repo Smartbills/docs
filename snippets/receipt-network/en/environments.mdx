@@ -5,4 +5,4 @@
 | Production | `https://api.smartbills.io/receipt-network` | `https://api.smartbills.io/receipt-network` | `https://api.smartbills.io/receipt-network/.well-known/jwks.json` |
 | Sandbox | `https://sandbox-api.smartbills.io/receipt-network` | `https://sandbox-api.smartbills.io/receipt-network` | `https://sandbox-api.smartbills.io/receipt-network/.well-known/jwks.json` |
 
-Access tokens come from `https://auth.smartbills.io/connect/token`.
+Access tokens come from `https://auth.smartbills.io/connect/token`, in both environments. The `aud` of your client assertion is the issuer, `https://api.smartbills.io/auth`, not the token URL.

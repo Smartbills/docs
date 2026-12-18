@@ -424,6 +424,22 @@ paths:
       tags: [Endpoint]
       operationId: runTestSearch
       summary: Run a conformance scenario against your endpoint (sandbox only)
+      description: |
+        Smartbills sends one scenario to your registered sandbox endpoint and tells you whether your answer
+        passed. First load these conformance sales on the test merchant you pass as `merchantId`, dated today:
+
+        | Authorization code | Total | Card first six, last four | State | Used by |
+        | --- | --- | --- | --- | --- |
+        | `TST001` | 42.50 CAD | `424242`, `4242` | Paid, with its receipt | `FOUND`, `SAME_REQUEST_ID_RETRY`, `UNKNOWN_FIELDS`, `INVALID_TOKEN`, `MERCHANT_UNKNOWN` |
+        | `TST002` | 18.00 CAD | `424242`, `4242` | An open tab, not paid yet | `NOT_READY` |
+        | `TST003` | 10.00 CAD | `424242`, `4242` | Two separate sales, both paid | `MULTIPLE_FOUND` |
+        | `TST999` | 99.99 CAD | `424242`, `4242` | No sale: load nothing | `NO_MATCHING_SALE` |
+
+        Each search carries a `CARD` debit with `amounts.total` and one `INITIAL` authorization of that
+        amount and code, `transactedAt` the current time at offset `-05:00`, the descriptor
+        `SMARTBILLS CONFORMANCE`, category code `5812`, and a `VISA` card, `424242` and `4242`, `CONTACTLESS`.
+        `MERCHANT_UNKNOWN` sends a merchant ID you do not serve instead of yours. For `FOUND`, the receipt
+        must pass validation against that transaction: its card payment totals 42.50 CAD.
       security: [{ oauth2: [receipts.endpoint.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -919,10 +935,13 @@ webhooks:
         a key from Smartbills' JWKS (`https://api.smartbills.io/receipt-network/.well-known/jwks.json`; sandbox:
         `https://sandbox-api.smartbills.io/receipt-network/.well-known/jwks.json`). Check:
         - `iss`: `https://api.smartbills.io/receipt-network` (sandbox: `https://sandbox-api.smartbills.io/receipt-network`);
-        - `aud`: your registered `baseUrl`, exactly;
+        - `aud`: your registered `baseUrl`, exactly, as Smartbills stores it: without a trailing slash;
         - `iat` and `exp` (60 seconds later), allowing 60 seconds of clock skew;
         - `jti`: refuse one you already accepted within its lifetime;
-        - `htm`: the HTTP method; `htu`: the full URL called, scheme, host, path and query string included;
+        - `htm`: the HTTP method; `htu`: your registered `baseUrl` without a trailing slash, followed by the
+          path and query string called, such as `{baseUrl}/receipts/search` or
+          `{baseUrl}/receipts/{receiptId}?merchantId=...`. Build the expected value from your registered
+          `baseUrl` and the path and query you received, so a proxy in front of you does not change it;
         - `body_sha256`: base64url (no padding) of the SHA-256 of the exact body bytes received. Present only
           when there is a body (not on `GET`).
         Refuse a token that fails any check with `401`.
@@ -988,6 +1007,9 @@ webhooks:
         within 1 second: `200` for `UP` and `DEGRADED`, `503` for `DOWN`. It is for monitoring: it never takes
         you out of routing (failed searches do, briefly; see the retries above). Availability is measured from
         your real searches.
+
+        The call carries the same bearer token as a search, with `htm` `GET`, `htu` `{baseUrl}/health` and no
+        `body_sha256`. A verifier that guards every route accepts it unchanged.
       responses:
         '200':
           description: Up or degraded.
@@ -1056,7 +1078,20 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: Client credentials with `private_key_jwt` client authentication at the Smartbills authority.
+      description: |
+        Client credentials with `private_key_jwt` client authentication (RFC 7523) at the Smartbills
+        authorization server. The sandbox and production use the same server, each with its own client ID
+        and key. The client assertion is a JWT signed with the private key you registered, and the server
+        refuses it unless:
+        - header `alg` is `ES256` or `PS256`, header `typ` is `client-authentication+jwt`, and the
+          signature verifies with a key you registered (send its `kid`);
+        - `iss` and `sub` are both your client ID, which starts with `receipt-partner-`;
+        - `aud` is the server's issuer, `https://api.smartbills.io/auth`, as a single string. The token URL
+          is refused, and so is an array, even one holding only the issuer;
+        - `jti` is new for your client: each assertion is single-use;
+        - `iat` is not in the future, `exp` has not passed and `exp` is at most 5 minutes after `iat`,
+          allowing 30 seconds of clock skew.
+      x-smartbills-issuer: https://api.smartbills.io/auth
       flows:
         clientCredentials:
           tokenUrl: https://auth.smartbills.io/connect/token

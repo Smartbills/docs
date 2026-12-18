@@ -83,7 +83,7 @@ Everyone should read [Conventions](/receipt-network/conventions) for versioning,
 The sandbox has its own credentials, keys and webhook secrets. Nothing from the sandbox reaches production, and the reverse.
 
 <Note>
-Code samples in these docs use environment variables instead of URLs: `$SMARTBILLS_BASE_URL` for the base URL of your environment, `$SMARTBILLS_TOKEN_URL` for the token URL, and `SMARTBILLS_ISSUER` and `SMARTBILLS_JWKS_URL` for the token issuer and signing keys. Take their values from the table above.
+Code samples in these docs use environment variables instead of URLs: `$SMARTBILLS_BASE_URL` for the base URL of your environment, `$SMARTBILLS_TOKEN_URL` for the token URL, `SMARTBILLS_AUTH_ISSUER` for the issuer your client assertion names as `aud`, and `SMARTBILLS_ISSUER` and `SMARTBILLS_JWKS_URL` for the token issuer and signing keys. Take their values from the table above.
 </Note>
 
 ## API reference

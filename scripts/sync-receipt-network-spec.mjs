@@ -186,6 +186,10 @@ if (!prodServer || !sandboxServer) fail('The spec needs a production and a sandb
 if (!issMatch) fail('Cannot read the token issuers from the receipt search description (`iss`: `...` (sandbox: `...`)).');
 if (!jwksMatch) fail('Cannot read the JWKS URLs from the receipt search description (JWKS (`...`; sandbox: `...`)).');
 const tokenUrl = spec.components?.securitySchemes?.oauth2?.flows?.clientCredentials?.tokenUrl;
+// The authorization server's issuer: the `aud` of a client assertion (not the token URL).
+const authIssuer = spec.components?.securitySchemes?.oauth2?.['x-smartbills-issuer'];
+if (!tokenUrl) fail('The oauth2 security scheme has no tokenUrl.');
+if (!authIssuer) fail('The oauth2 security scheme has no x-smartbills-issuer.');
 const ENV = {
   production: { base: prodServer?.url, iss: issMatch?.[1], jwks: jwksMatch?.[1] },
   sandbox: { base: sandboxServer?.url, iss: issMatch?.[2], jwks: jwksMatch?.[2] },
@@ -203,7 +207,7 @@ const T = {
   en: {
     env: ['Environment', 'Base URL', 'Token issuer (`iss`)', 'Signing keys (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Sandbox' },
-    tokenLine: 'Access tokens come from',
+    tokenLine: (url, issuer) => `Access tokens come from ${url}, in both environments. The \`aud\` of your client assertion is the issuer, ${issuer}, not the token URL.`,
     scopes: ['Scope', 'Used by', 'Grants'],
     who: { card: 'Card partner', pos: 'POS' },
     http: ['Status', 'Name', 'Meaning', 'Retry'],
@@ -226,7 +230,7 @@ const T = {
   fr: {
     env: ['Environnement', 'URL de base', 'Émetteur du jeton (`iss`)', 'Clés de signature (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Bac à sable' },
-    tokenLine: 'Les jetons d’accès s’obtiennent à',
+    tokenLine: (url, issuer) => `Les jetons d’accès s’obtiennent à ${url}, dans les deux environnements. L’\`aud\` de votre assertion client est l’émetteur, ${issuer}, et non l’URL du jeton.`,
     scopes: ['Portée', 'Utilisée par', 'Permet'],
     who: { card: 'Partenaire de cartes', pos: 'PDV' },
     http: ['Statut', 'Nom', 'Signification', 'Réessayer'],
@@ -425,14 +429,14 @@ const CHECKS = {
   INVALID_TOKEN_PROBE: { en: 'A search with an invalid token was refused with 401.', fr: 'Une recherche avec un jeton invalide a été refusée avec 401.' },
 };
 const TEST_SCENARIOS = {
-  FOUND: { en: ['A search for a sale you set up on your test merchant.', '200 with FOUND and a receipt that passes validation.'], fr: ['Une recherche pour une vente préparée sur votre marchand de test.', '200 avec FOUND et un reçu qui passe la validation.'] },
-  NO_MATCHING_SALE: { en: ['A transaction that no sale fits.', 'NOT_FOUND with reason NO_MATCHING_SALE.'], fr: ['Une transaction qu’aucune vente ne correspond.', 'NOT_FOUND avec la raison NO_MATCHING_SALE.'] },
-  NOT_READY: { en: ['A sale you left open, such as a tab with the tip pending.', 'NOT_FOUND with reason NOT_READY.'], fr: ['Une vente laissée ouverte, comme une addition dont le pourboire est en attente.', 'NOT_FOUND avec la raison NOT_READY.'] },
-  MULTIPLE_FOUND: { en: ['Two sales that fit equally well.', 'MULTIPLE_FOUND with candidateCount of 2 or more, and no receipt.'], fr: ['Deux ventes qui correspondent aussi bien l’une que l’autre.', 'MULTIPLE_FOUND avec candidateCount d’au moins 2, sans reçu.'] },
-  MERCHANT_UNKNOWN: { en: ['A merchant ID you do not serve.', 'NOT_FOUND with reason MERCHANT_UNKNOWN.'], fr: ['Un identifiant de marchand que vous ne servez pas.', 'NOT_FOUND avec la raison MERCHANT_UNKNOWN.'] },
-  INVALID_TOKEN: { en: ['A search signed with a key that is not in the JWKS.', '401, and no search runs.'], fr: ['Une recherche signée avec une clé absente du JWKS.', '401, et aucune recherche n’est faite.'] },
-  SAME_REQUEST_ID_RETRY: { en: ['The same search twice, with the same requestId.', 'The same answer both times.'], fr: ['La même recherche deux fois, avec le même requestId.', 'La même réponse les deux fois.'] },
-  UNKNOWN_FIELDS: { en: ['A search with fields your code does not know.', 'The fields are ignored and the answer is normal.'], fr: ['Une recherche avec des champs que votre code ne connaît pas.', 'Les champs sont ignorés et la réponse est normale.'] },
+  FOUND: { en: ['A search for the conformance sale TST001, 42.50 CAD.', '200 with FOUND and a receipt that passes validation.'], fr: ['Une recherche pour la vente de conformité TST001, 42,50 CAD.', '200 avec FOUND et un reçu qui passe la validation.'] },
+  NO_MATCHING_SALE: { en: ['A transaction that no sale fits: TST999, 99.99 CAD.', 'NOT_FOUND with reason NO_MATCHING_SALE.'], fr: ['Une transaction à laquelle aucune vente ne correspond : TST999, 99,99 CAD.', 'NOT_FOUND avec la raison NO_MATCHING_SALE.'] },
+  NOT_READY: { en: ['The open tab TST002, 18.00 CAD, with the tip pending.', 'NOT_FOUND with reason NOT_READY.'], fr: ['L’addition ouverte TST002, 18,00 CAD, dont le pourboire est en attente.', 'NOT_FOUND avec la raison NOT_READY.'] },
+  MULTIPLE_FOUND: { en: ['TST003, 10.00 CAD, which two of your sales fit equally well.', 'MULTIPLE_FOUND with candidateCount of 2 or more, and no receipt.'], fr: ['TST003, 10,00 CAD, auquel deux de vos ventes correspondent aussi bien l’une que l’autre.', 'MULTIPLE_FOUND avec candidateCount d’au moins 2, sans reçu.'] },
+  MERCHANT_UNKNOWN: { en: ['The TST001 search, for a merchant ID you do not serve.', 'NOT_FOUND with reason MERCHANT_UNKNOWN.'], fr: ['La recherche TST001, pour un identifiant de marchand que vous ne servez pas.', 'NOT_FOUND avec la raison MERCHANT_UNKNOWN.'] },
+  INVALID_TOKEN: { en: ['The TST001 search with a bearer token that is not a valid Smartbills token.', '401, and no search runs.'], fr: ['La recherche TST001 avec un jeton porteur qui n’est pas un jeton Smartbills valide.', '401, et aucune recherche n’est faite.'] },
+  SAME_REQUEST_ID_RETRY: { en: ['The TST001 search twice, with the same requestId.', 'The same answer both times.'], fr: ['La recherche TST001 deux fois, avec le même requestId.', 'La même réponse les deux fois.'] },
+  UNKNOWN_FIELDS: { en: ['The TST001 search with fields your code does not know.', 'The fields are ignored and the answer is normal.'], fr: ['La recherche TST001 avec des champs que votre code ne connaît pas.', 'Les champs sont ignorés et la réponse est normale.'] },
 };
 const SANDBOX_FR = {
   'SBTEST *FOUND': 'FOUND en moins d’une seconde.',
@@ -516,7 +520,7 @@ function snippets(lang) {
   const pick = (entry, fallback) => (entry && entry[lang]) || fallback;
   const out = {};
   out.environments = table(t.env, ['production', 'sandbox'].map(k => [t.envNames[k], code(ENV[k].base), code(ENV[k].iss), code(ENV[k].jwks)]))
-    + `\n\n${t.tokenLine} ${code(tokenUrl)}.`;
+    + `\n\n${t.tokenLine(code(tokenUrl), code(authIssuer))}`;
   const flowScopes = spec.components.securitySchemes.oauth2.flows.clientCredentials.scopes;
   out.scopes = table(t.scopes, Object.entries(flowScopes).map(([k, v]) => [code(k), /lookups/.test(k) ? t.who.card : t.who.pos, text(lang === 'fr' ? (SCOPES_FR[k] || v) : v)]));
   const used = statusesInSpec();
@@ -614,7 +618,7 @@ for (const lang of Object.keys(LANGS)) {
   for (const o of ops) if (!all.includes(`receipt-network/reference/${o.slug})`)) fail(`${lang}: operation ${o.id} is missing from the operations list`);
 }
 // Hand-written pages: no hard-coded copy of a URL that comes from the spec, every internal link resolves.
-const specUrls = [ENV.production.base, ENV.sandbox.base, ENV.production.iss, ENV.sandbox.iss, ENV.production.jwks, ENV.sandbox.jwks, tokenUrl]
+const specUrls = [ENV.production.base, ENV.sandbox.base, ENV.production.iss, ENV.sandbox.iss, ENV.production.jwks, ENV.sandbox.jwks, tokenUrl, authIssuer]
   .filter(Boolean).map(u => u.replace(/^https?:\/\//, ''));
 for (const f of files.filter(x => /\.mdx$/.test(x) && !x.includes(`${path.sep}reference${path.sep}`) && !x.includes(`${path.sep}snippets${path.sep}`))) {
   const body = fs.readFileSync(f, 'utf8');

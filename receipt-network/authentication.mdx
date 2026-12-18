@@ -26,15 +26,27 @@ Smartbills uses the OAuth 2.0 client credentials grant with `private_key_jwt` cl
 
 <Steps>
   <Step title="Register your public key">
-    Generate a key pair and give the public key (as a JWK or JWKS) to Smartbills at onboarding. Keep the private key in your secrets manager. Use a different key for the sandbox and for production. You receive a client ID per environment.
+    Generate an EC P-256 key pair (for `ES256`) or an RSA key pair (for `PS256`) and give the public key (as a JWK or JWKS) to Smartbills at onboarding. Keep the private key in your secrets manager. Use a different key for the sandbox and for production. You receive a client ID per environment; it starts with `receipt-partner-`.
   </Step>
   <Step title="Sign a client assertion">
-    A JWT signed with your private key, with `iss` and `sub` set to your client ID, `aud` set to the token URL, a unique `jti`, `iat` now and `exp` a few minutes later.
+    A JWT signed with your private key. The authorization server refuses it unless every line of the table below holds.
   </Step>
   <Step title="Ask for a token">
     Post the assertion to the token URL with the scopes you need. Send the token as `Authorization: Bearer` followed by the token on every call, and reuse it until shortly before `expires_in` runs out.
   </Step>
 </Steps>
+
+| Part | Value |
+| --- | --- |
+| `alg` (header) | `ES256` or `PS256`. |
+| `typ` (header) | `client-authentication+jwt`. |
+| `kid` (header) | The ID of the public key you registered. |
+| `iss`, `sub` | Both your client ID. |
+| `aud` | The issuer of the authorization server, from the environments table, as a single string. Not the token URL, and not an array, even one holding only the issuer. |
+| `jti` | New for each assertion. A `jti` you already used is refused. |
+| `iat`, `exp` | `iat` now and `exp` at most 5 minutes later. The server allows 30 seconds of clock skew. |
+
+A refused assertion gets the OAuth error `invalid_client`, without the reason: check the `aud` and `typ` first.
 
 <CodeGroup>
 ```bash Shell
@@ -52,6 +64,7 @@ import { SignJWT, importPKCS8 } from 'jose';
 import crypto from 'node:crypto';
 
 const TOKEN_URL = process.env.SMARTBILLS_TOKEN_URL; // from Environments above
+const AUTH_ISSUER = process.env.SMARTBILLS_AUTH_ISSUER; // the assertion's aud, from Environments above
 const CLIENT_ID = process.env.SMARTBILLS_CLIENT_ID;
 const KEY = await importPKCS8(process.env.SMARTBILLS_PRIVATE_KEY, 'ES256');
 
@@ -60,10 +73,10 @@ let cached = { token: null, until: 0 };
 export async function smartbillsToken(scopes) {
   if (cached.token && Date.now() < cached.until) return cached.token;
   const assertion = await new SignJWT({})
-    .setProtectedHeader({ alg: 'ES256', kid: process.env.SMARTBILLS_KEY_ID })
+    .setProtectedHeader({ alg: 'ES256', typ: 'client-authentication+jwt', kid: process.env.SMARTBILLS_KEY_ID })
     .setIssuer(CLIENT_ID)
     .setSubject(CLIENT_ID)
-    .setAudience(TOKEN_URL)
+    .setAudience(AUTH_ISSUER) // the issuer, never the token URL
     .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime('2m')
@@ -107,8 +120,10 @@ Every search and receipt fetch Smartbills sends the POS carries a bearer JWT sig
 | `iat`, `exp` | `exp` is 60 seconds after `iat`. Allow 60 seconds of clock skew. |
 | `jti` | Not accepted before. Keep each `jti` until its `exp` has passed and refuse a repeat. |
 | `htm` | The HTTP method of this call, such as `POST`. |
-| `htu` | The full URL called: scheme, host, path and query string. |
+| `htu` | The full URL called: your registered `baseUrl` without a trailing slash, followed by the path and query string, such as `{baseUrl}/receipts/search`. |
 | `body_sha256` | Base64url, without padding, of the SHA-256 of the exact body bytes received. Present only when the call has a body, so never on `GET`. |
+
+Smartbills sends the same token on `GET /health`, with `htu` ending in `/health` and no `body_sha256`, so one check can guard all three routes.
 
 If any check fails, answer `401` with an RFC 9457 body and run nothing. Smartbills tests this when you register your endpoint and in the conformance scenario `INVALID_TOKEN`. The walkthrough, with code, is in [verify Smartbills' token](/receipt-network/guides/verify-smartbills-token).
 

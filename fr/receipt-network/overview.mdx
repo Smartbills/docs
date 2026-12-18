@@ -83,7 +83,7 @@ Tout le monde devrait lire les [conventions](/fr/receipt-network/conventions) : 
 Le bac à sable a ses propres identifiants, clés et secrets de webhook. Rien du bac à sable n’atteint la production, et inversement.
 
 <Note>
-Les exemples de code utilisent des variables d’environnement plutôt que des URL : `$SMARTBILLS_BASE_URL` pour l’URL de base de votre environnement, `$SMARTBILLS_TOKEN_URL` pour l’URL du jeton, et `SMARTBILLS_ISSUER` et `SMARTBILLS_JWKS_URL` pour l’émetteur du jeton et les clés de signature. Prenez leurs valeurs dans le tableau ci-dessus.
+Les exemples de code utilisent des variables d’environnement plutôt que des URL : `$SMARTBILLS_BASE_URL` pour l’URL de base de votre environnement, `$SMARTBILLS_TOKEN_URL` pour l’URL du jeton, `SMARTBILLS_AUTH_ISSUER` pour l’émetteur que votre assertion client nomme en `aud`, et `SMARTBILLS_ISSUER` et `SMARTBILLS_JWKS_URL` pour l’émetteur du jeton et les clés de signature. Prenez leurs valeurs dans le tableau ci-dessus.
 </Note>
 
 ## Référence de l’API

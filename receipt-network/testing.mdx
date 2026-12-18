@@ -49,6 +49,29 @@ What to check:
 
 [Run a conformance scenario](/receipt-network/reference/run-test-search) makes Smartbills send one scenario to your registered sandbox endpoint and tells you whether your answer passed, with the answer it got, the time it took and any validation errors. Scenarios that need a sale take the `merchantId` of a test merchant you registered. In production this call answers `403` with `SANDBOX_ONLY`.
 
+### Conformance sales
+
+Before you run the scenarios, load these sales on your sandbox test merchant, dated today in the merchant's time zone. Smartbills searches for them as it would for a real transaction, so your own matching code must find them.
+
+| Authorization code | Total | Card first six, last four | Sale | Scenarios |
+| --- | --- | --- | --- | --- |
+| `TST001` | 42.50 CAD | `424242`, `4242` | One paid sale, with its receipt | `FOUND`, `SAME_REQUEST_ID_RETRY`, `UNKNOWN_FIELDS`, `INVALID_TOKEN`, `MERCHANT_UNKNOWN` |
+| `TST002` | 18.00 CAD | `424242`, `4242` | An open tab, with the tip still pending | `NOT_READY` |
+| `TST003` | 10.00 CAD | `424242`, `4242` | Two separate paid sales with this code and amount | `MULTIPLE_FOUND` |
+| `TST999` | 99.99 CAD | `424242`, `4242` | None: load nothing | `NO_MATCHING_SALE` |
+
+Every search carries a transaction of the same shape:
+
+- `type` `CARD`, `direction` `DEBIT` and `amounts.total` the total above, in CAD.
+- One authorization, `type` `INITIAL`, with the code and the total above.
+- `transactedAt` the time of the search, at offset `-05:00`.
+- `merchant.id` the `merchantId` you pass, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` and `categoryCode` `5812`. `MERCHANT_UNKNOWN` sends a merchant ID you do not serve instead.
+- `card` with brand `VISA`, first six `424242`, last four `4242` and entry mode `CONTACTLESS`.
+
+For `FOUND`, the receipt must pass the same validation as a real one: its totals add up, and its card payment, with authorization code `TST001` and last four `4242`, totals 42.50 CAD.
+
+### Scenarios
+
 <TestScenarios />
 
 <CodeGroup>

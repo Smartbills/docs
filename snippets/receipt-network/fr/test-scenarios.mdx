@@ -2,11 +2,11 @@
 
 | Scénario | Ce que Smartbills envoie | Votre point de terminaison réussit s’il répond |
 | --- | --- | --- |
-| `FOUND` | Une recherche pour une vente préparée sur votre marchand de test. | 200 avec FOUND et un reçu qui passe la validation. |
-| `NO_MATCHING_SALE` | Une transaction qu’aucune vente ne correspond. | NOT_FOUND avec la raison NO_MATCHING_SALE. |
-| `NOT_READY` | Une vente laissée ouverte, comme une addition dont le pourboire est en attente. | NOT_FOUND avec la raison NOT_READY. |
-| `MULTIPLE_FOUND` | Deux ventes qui correspondent aussi bien l’une que l’autre. | MULTIPLE_FOUND avec candidateCount d’au moins 2, sans reçu. |
-| `MERCHANT_UNKNOWN` | Un identifiant de marchand que vous ne servez pas. | NOT_FOUND avec la raison MERCHANT_UNKNOWN. |
-| `INVALID_TOKEN` | Une recherche signée avec une clé absente du JWKS. | 401, et aucune recherche n’est faite. |
-| `SAME_REQUEST_ID_RETRY` | La même recherche deux fois, avec le même requestId. | La même réponse les deux fois. |
-| `UNKNOWN_FIELDS` | Une recherche avec des champs que votre code ne connaît pas. | Les champs sont ignorés et la réponse est normale. |
+| `FOUND` | Une recherche pour la vente de conformité TST001, 42,50 CAD. | 200 avec FOUND et un reçu qui passe la validation. |
+| `NO_MATCHING_SALE` | Une transaction à laquelle aucune vente ne correspond : TST999, 99,99 CAD. | NOT_FOUND avec la raison NO_MATCHING_SALE. |
+| `NOT_READY` | L’addition ouverte TST002, 18,00 CAD, dont le pourboire est en attente. | NOT_FOUND avec la raison NOT_READY. |
+| `MULTIPLE_FOUND` | TST003, 10,00 CAD, auquel deux de vos ventes correspondent aussi bien l’une que l’autre. | MULTIPLE_FOUND avec candidateCount d’au moins 2, sans reçu. |
+| `MERCHANT_UNKNOWN` | La recherche TST001, pour un identifiant de marchand que vous ne servez pas. | NOT_FOUND avec la raison MERCHANT_UNKNOWN. |
+| `INVALID_TOKEN` | La recherche TST001 avec un jeton porteur qui n’est pas un jeton Smartbills valide. | 401, et aucune recherche n’est faite. |
+| `SAME_REQUEST_ID_RETRY` | La recherche TST001 deux fois, avec le même requestId. | La même réponse les deux fois. |
+| `UNKNOWN_FIELDS` | La recherche TST001 avec des champs que votre code ne connaît pas. | Les champs sont ignorés et la réponse est normale. |

@@ -31,12 +31,12 @@ sequenceDiagram
 3. `iss` est l’émetteur du jeton de l’environnement et `aud`, votre `baseUrl` inscrite.
 4. `exp` tombe 60 secondes après `iat` et n’est pas dépassé, avec 60 secondes de tolérance d’horloge.
 5. `jti` n’a jamais été accepté.
-6. `htm` est la méthode de l’appel et `htu` son URL complète, chaîne de requête comprise.
+6. `htm` est la méthode de l’appel et `htu` son URL complète : votre `baseUrl` inscrite sans barre oblique finale, puis le chemin et la chaîne de requête.
 7. Quand l’appel a un corps, `body_sha256` est le SHA-256 en base64url des octets exacts reçus. Un `GET` n’a ni corps ni `body_sha256`.
 
 <Steps>
   <Step title="Garder le corps brut et l’URL complète">
-    `body_sha256` couvre les octets envoyés par Smartbills : hachez-les avant que votre cadre d’application ne décode ou ne resérialise le JSON. `htu` est l’URL complète appelée : reconstruisez-la à partir de votre `baseUrl` inscrite, du chemin et de la requête reçus, plutôt qu’à partir d’un en-tête `Host` qu’un mandataire pourrait réécrire. Sur une récupération de reçu, `htu` se termine par `?merchantId=` et l’identifiant du marchand.
+    `body_sha256` couvre les octets envoyés par Smartbills : hachez-les avant que votre cadre d’application ne décode ou ne resérialise le JSON. `htu` est l’URL complète appelée : reconstruisez-la à partir de votre `baseUrl` inscrite, du chemin et de la requête reçus, plutôt qu’à partir d’un en-tête `Host` qu’un mandataire pourrait réécrire. Sur une récupération de reçu, `htu` se termine par `?merchantId=` et l’identifiant du marchand. Smartbills envoie aussi un jeton sur `GET /health`, sans `body_sha256` : la même vérification l’accepte.
   </Step>
   <Step title="Récupérer les clés et les garder en cache">
     Récupérez le JWKS de l’environnement et gardez-le en cache jusqu’à 24 heures. Quand un jeton nomme un `kid` absent, récupérez le jeu une fois de plus, puis refusez le jeton si le `kid` manque toujours. Les clés peuvent ainsi changer sans rien modifier de votre côté.
@@ -57,7 +57,7 @@ const JWKS = createRemoteJWKSet(new URL(process.env.SMARTBILLS_JWKS_URL), {
   cacheMaxAge: 24 * 60 * 60 * 1000, // clés gardées jusqu'à 24 heures
   cooldownDuration: 30 * 1000,      // au plus une récupération par 30 s sur un kid inconnu
 });
-const BASE_URL = process.env.POS_BASE_URL; // la baseUrl inscrite, comme https://pos.example.com/smartbills
+const BASE_URL = process.env.POS_BASE_URL.replace(/\/+$/, ''); // la baseUrl inscrite, comme https://pos.example.com/smartbills
 
 const seenJti = new Map(); // Redis ou votre base de données si vous avez plusieurs instances
 

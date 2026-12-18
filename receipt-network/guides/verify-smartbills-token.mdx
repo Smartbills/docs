@@ -31,12 +31,12 @@ sequenceDiagram
 3. `iss` is the environment's token issuer and `aud` is your registered `baseUrl`.
 4. `exp` is 60 seconds after `iat` and still in the future, allowing 60 seconds of clock skew.
 5. `jti` has not been accepted before.
-6. `htm` is the method of this call and `htu` its full URL, query string included.
+6. `htm` is the method of this call and `htu` its full URL: your registered `baseUrl` without a trailing slash, then the path and query string.
 7. When the call has a body, `body_sha256` is the base64url SHA-256 of the exact bytes you received. A `GET` has no body and no `body_sha256`.
 
 <Steps>
   <Step title="Keep the raw body and the full URL">
-    `body_sha256` covers the bytes Smartbills sent: hash them before your framework parses or re-serializes the JSON. `htu` is the full URL Smartbills called, so rebuild it from your registered `baseUrl` plus the path and query you received, rather than from a `Host` header a proxy may rewrite. On a receipt fetch, `htu` ends with `?merchantId=` and the merchant ID.
+    `body_sha256` covers the bytes Smartbills sent: hash them before your framework parses or re-serializes the JSON. `htu` is the full URL Smartbills called, so rebuild it from your registered `baseUrl` plus the path and query you received, rather than from a `Host` header a proxy may rewrite. On a receipt fetch, `htu` ends with `?merchantId=` and the merchant ID. Smartbills also sends a token on `GET /health`, with no `body_sha256`: the same check passes it.
   </Step>
   <Step title="Fetch and cache the keys">
     Fetch the JWKS of the environment. Cache it for up to 24 hours. When a token names a `kid` you do not have, fetch the set again once, then refuse the token if the `kid` is still missing. Keys can then rotate without any change on your side.
@@ -57,7 +57,7 @@ const JWKS = createRemoteJWKSet(new URL(process.env.SMARTBILLS_JWKS_URL), {
   cacheMaxAge: 24 * 60 * 60 * 1000, // keep keys up to 24 hours
   cooldownDuration: 30 * 1000,      // refetch at most every 30 s on an unknown kid
 });
-const BASE_URL = process.env.POS_BASE_URL; // the baseUrl you registered, such as https://pos.example.com/smartbills
+const BASE_URL = process.env.POS_BASE_URL.replace(/\/+$/, ''); // the baseUrl you registered, such as https://pos.example.com/smartbills
 
 const seenJti = new Map(); // use Redis or your database with several instances
 
