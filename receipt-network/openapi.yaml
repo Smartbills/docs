@@ -1094,7 +1094,7 @@ components:
       x-smartbills-issuer: https://api.smartbills.io/auth
       flows:
         clientCredentials:
-          tokenUrl: https://auth.smartbills.io/connect/token
+          tokenUrl: https://api.smartbills.io/auth/connect/token
           scopes:
             receipts.lookups.write: Create, cancel and acknowledge lookups.
             receipts.lookups.read: Read lookups and receipts.
