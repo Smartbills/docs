@@ -1,11 +1,11 @@
 ---
 title: 'Réseau de reçus'
+sidebarTitle: 'Fonctionnement'
 description: 'Les reçus détaillés des transactions par carte et bancaires, directement du point de vente qui les a émis.'
 noindex: true
 ---
 
 import Environments from '/snippets/receipt-network/fr/environments.mdx';
-import Operations from '/snippets/receipt-network/fr/operations.mdx';
 
 Le réseau de reçus obtient le reçu détaillé d’une transaction par carte ou bancaire auprès du point de vente qui l’a émis, et le livre au partenaire de cartes du titulaire qui a payé.
 
@@ -32,8 +32,8 @@ sequenceDiagram
 | Rôle | Qui | Ce qu’il construit |
 | --- | --- | --- |
 | Partenaire de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Crée des demandes de reçus à partir de ses propres transactions, reçoit le reçu par webhook, le conserve, puis en confirme la réception. |
-| Smartbills | Le réseau. | Achemine chaque demande vers la source qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
-| PDV | Les fournisseurs de points de vente et toutes les autres sources de reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. Cette documentation dit PDV pour toutes ces sources. | Héberge un point de terminaison de recherche et une vérification d’état, inscrit les valeurs de routage de ses marchands, signale les modifications de reçus. |
+| Smartbills | Le réseau. | Achemine chaque demande vers le fournisseur de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
+| Fournisseur de reçus | Les fournisseurs de points de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. Cette documentation dit aussi PDV, pour faire court, pour tous ces systèmes. | Héberge un point de terminaison de recherche et une vérification d’état, inscrit les valeurs de routage de ses marchands, signale les modifications de reçus. |
 
 ## Le déroulement d’une demande
 
@@ -69,7 +69,7 @@ sequenceDiagram
   <Card title="Partenaires de cartes" icon="credit-card" href="/fr/receipt-network/getting-started">
     Lisez ensuite l’authentification, les recommandations de champs et les webhooks. Testez avec les descripteurs du bac à sable.
   </Card>
-  <Card title="Fournisseurs de PDV" icon="store" href="/fr/receipt-network/getting-started">
+  <Card title="Fournisseurs de reçus" icon="store" href="/fr/receipt-network/getting-started">
     Lisez ensuite la vérification du jeton de Smartbills, le point de terminaison de recherche, les règles d’appariement et l’inscription des marchands.
   </Card>
 </CardGroup>
@@ -88,4 +88,4 @@ Les exemples de code utilisent des variables d’environnement plutôt que des U
 
 ## Référence de l’API
 
-<Operations />
+Les URL de base, les versions, les erreurs et chaque opération sont dans la [vue d’ensemble de l’API](/fr/receipt-network/api-overview).

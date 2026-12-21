@@ -1,0 +1,32 @@
+---
+title: 'API overview'
+description: 'Base URLs, authentication, versions, errors and every operation of the receipt network API.'
+---
+
+import Environments from '/snippets/receipt-network/en/environments.mdx';
+import Scopes from '/snippets/receipt-network/en/scopes.mdx';
+import Operations from '/snippets/receipt-network/en/operations.mdx';
+
+The receipt network has two APIs. With the Transaction Enrichment API, card partners create lookups and get receipts back by webhook. With the Receipt Provider API, receipt providers register their endpoint and their merchants, then answer the searches Smartbills sends to the endpoints they host.
+
+## Base URLs
+
+<Environments />
+
+## Authentication
+
+Every call to Smartbills carries an OAuth access token, obtained with `private_key_jwt`. Smartbills signs its own calls to the endpoints you host, and the webhooks it sends. [Authentication](/receipt-network/authentication) covers all three.
+
+<Scopes />
+
+## Versions
+
+The API version is a date, sent in the `Smartbills-Version` header. The current version is `2027-01-15`. Headers, rate limits, idempotency and pagination are in [Conventions](/receipt-network/conventions).
+
+## Errors
+
+Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/receipt-network/codes-and-formats).
+
+## Operations
+
+<Operations />

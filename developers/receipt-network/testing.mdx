@@ -145,7 +145,7 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Webhook answered with `2XX` | Card partner | Before the last retry, about 65 hours after the first attempt |
 | Receipts acknowledged | Card partner | Within 72 hours of delivery |
 | Rate limit | Card partner | 100 requests a second, bursts of 200 |
-| Rate limit | POS | 20 requests a second, bursts of 40, on the POS management API |
+| Rate limit | POS | 20 requests a second, bursts of 40, on the Receipt Provider API |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |
 
 After 5 failed searches in a row, Smartbills pauses searches to that POS for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Lookups wait instead of failing. The health check is for monitoring only and never takes a source out of routing.

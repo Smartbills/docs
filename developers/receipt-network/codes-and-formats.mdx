@@ -106,7 +106,7 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | Webhook signatures never match | The body was parsed and re-serialized before hashing, or the timestamp and the dot were left out. | Sign the timestamp, a dot and the raw bytes. |
 | Events show `FAILED` in the delivery log | Your webhook endpoint did not answer `2XX` through all 8 retries. | Fix the endpoint, then [send each event again](/receipt-network/reference/redeliver-event). |
 | Receipts expire before you acknowledge them | Acknowledging only after a slow downstream step. | Store, then acknowledge. Process later. |
-| `429` with `RATE_LIMITED` from Smartbills | Over 100 requests a second on the card partner API, or 20 on the POS management API (sandbox: 10 and 5). | Wait `Retry-After`. Use the batch endpoints for bulk work. |
+| `429` with `RATE_LIMITED` from Smartbills | Over 100 requests a second on the Transaction Enrichment API, or 20 on the Receipt Provider API (sandbox: 10 and 5). | Wait `Retry-After`. Use the batch endpoints for bulk work. |
 | The POS answers `401` to every search | `aud` compared with the host instead of the full `baseUrl`, the body hash taken after parsing, or hex instead of base64url. | See [verify Smartbills' token](/receipt-network/guides/verify-smartbills-token). |
 | The POS answers `401` to every receipt fetch | `htu` compared without the query string, or a `body_sha256` required on a `GET`. | Compare `htu` with the full URL, query included. A `GET` carries no `body_sha256`. |
 | Endpoint registration fails on `PROBE_SEARCH` | The endpoint answers `FOUND` or an error for an unknown merchant. | Answer `200` with `NOT_FOUND` and `MERCHANT_UNKNOWN` for merchants you do not serve. |

@@ -1,0 +1,52 @@
+---
+title: 'SDK et projets de départ'
+description: 'Des SDK pour l’API d’enrichissement des transactions et l’API des fournisseurs de reçus en six langages, et un fournisseur de reçus de départ dans chacun.'
+---
+
+Smartbills maintient un SDK pour chaque API du réseau, et un projet de départ pour les fournisseurs de reçus. Chacun existe en Node.js, .NET, Python, Go, Java et PHP, et suit le contrat de l’API, version `2027-01-15` : objets imbriqués, montants en chaînes décimales et toutes les énumérations.
+
+<Note>
+Les SDK et les projets de départ sont pour l’instant des dépôts GitHub privés, et ne sont pas encore publiés dans les registres de paquets. Demandez l’accès à votre contact chez Smartbills, puis installez-les à partir du dépôt, à une étiquette de version. Le README de chaque dépôt donne la commande d’installation pour son langage.
+</Note>
+
+## SDK d’enrichissement des transactions
+
+Pour les partenaires de cartes, sur l’API d’enrichissement des transactions : émetteurs, processeurs et plateformes de gestion des dépenses. Créez des demandes de reçus, obtenez les reçus avec leurs articles, chaque taxe, le pourboire et le total, confirmez leur réception et vérifiez les webhooks signés qui les livrent.
+
+| Langage | Dépôt |
+| --- | --- |
+| Node.js (TypeScript) | `Smartbills/transaction-enrichment-sdk-node` |
+| .NET | `Smartbills/transaction-enrichment-sdk-dotnet` |
+| Python | `Smartbills/transaction-enrichment-sdk-python` |
+| Go | `Smartbills/transaction-enrichment-sdk-go` |
+| Java | `Smartbills/transaction-enrichment-sdk-java` |
+| PHP | `Smartbills/transaction-enrichment-sdk-php` |
+
+## SDK des fournisseurs de reçus
+
+Pour les fournisseurs de reçus, sur l’API des fournisseurs de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Il couvre les deux sens :
+
+- **Smartbills vous appelle.** Vérifiez le jeton de Smartbills à chaque recherche et à chaque récupération de reçu, et construisez des réponses conformes au contrat.
+- **Vous appelez Smartbills.** Votre point de terminaison, les recherches de test de conformité, les marchands, les importations de marchands, le journal des recherches et les modifications de reçus, avec l’authentification `private_key_jwt`.
+
+| Langage | Dépôt |
+| --- | --- |
+| Node.js (TypeScript) | `Smartbills/receipt-source-sdk-node` |
+| .NET | `Smartbills/receipt-source-sdk-dotnet` |
+| Python | `Smartbills/receipt-source-sdk-python` |
+| Go | `Smartbills/receipt-source-sdk-go` |
+| Java | `Smartbills/receipt-source-sdk-java` |
+| PHP | `Smartbills/receipt-source-sdk-php` |
+
+## Projets de départ pour les fournisseurs de reçus
+
+Un fournisseur de reçus fonctionnel à cloner et à exécuter, construit sur le SDK des fournisseurs de reçus. Elle sert les trois points de terminaison que Smartbills appelle, vérifie le jeton de Smartbills à chaque appel, répond à partir de ventes d’exemple et réussit chaque scénario de conformité. Remplacez les ventes d’exemple par les vôtres, puis [inscrivez votre point de terminaison](/fr/receipt-network/guides/search-endpoint).
+
+| Langage | Dépôt modèle |
+| --- | --- |
+| Node.js (TypeScript) | `Smartbills/receipt-source-starter-node` |
+| .NET | `Smartbills/receipt-source-starter-dotnet` |
+| Python | `Smartbills/receipt-source-starter-python` |
+| Go | `Smartbills/receipt-source-starter-go` |
+| Java | `Smartbills/receipt-source-starter-java` |
+| PHP | `Smartbills/receipt-source-starter-php` |

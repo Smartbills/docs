@@ -1,0 +1,48 @@
+---
+title: 'Introduction'
+description: 'Le réseau de reçus Smartbills livre le reçu détaillé d’une transaction par carte ou bancaire, à partir du système qui l’a émis.'
+noindex: true
+---
+
+## À propos du réseau de reçus
+
+Le réseau de reçus Smartbills obtient le reçu détaillé d’une transaction par carte ou bancaire auprès du système qui l’a émis, et le livre au partenaire de cartes du titulaire qui a payé. Chaque reçu liste ses articles, chaque taxe, le pourboire et le total.
+
+```mermaid
+flowchart LR
+    CP[Partenaire de cartes] -- "1. Demande pour une transaction" --> SB[Smartbills]
+    SB -- "2. Recherche" --> RP[Fournisseur de reçus]
+    RP -- "3. Reçu détaillé" --> SB
+    SB -- "4. Webhook signé" --> CP
+```
+
+## Pour commencer
+
+- [Demander l’accès](/fr/receipt-network/getting-started) : signez les ententes, donnez votre clé publique à Smartbills et recevez votre identifiant client du bac à sable.
+- [Intégrer le réseau de reçus](/fr/receipt-network/getting-started) : les quatre phases d’une intégration, avec une liste de vérification pour chaque côté.
+- [Tester dans le bac à sable](/fr/receipt-network/testing) : les descripteurs de test pour les partenaires de cartes, les scénarios de conformité pour les fournisseurs de reçus.
+
+## Parcourir par API
+
+<CardGroup cols={2}>
+  <Card title="API d’enrichissement des transactions" icon="credit-card" href="/fr/receipt-network/use-cases">
+    Pour les partenaires de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Créez une demande pour une transaction et recevez son reçu détaillé par webhook.
+  </Card>
+  <Card title="API des fournisseurs de reçus" icon="store" href="/fr/receipt-network/guides/search-endpoint">
+    Pour les fournisseurs de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Hébergez un point de terminaison de recherche, inscrivez vos marchands et répondez avec le reçu.
+  </Card>
+</CardGroup>
+
+## En savoir plus
+
+<CardGroup cols={3}>
+  <Card title="Fonctionnement" icon="diagram-project" href="/fr/receipt-network/overview">
+    Qui fait quoi, le déroulement d’une demande et les principes du réseau.
+  </Card>
+  <Card title="Comprendre les reçus" icon="receipt" href="/fr/receipt-network/understanding-receipts">
+    Ce que contient un reçu, et le degré de certitude de chaque correspondance.
+  </Card>
+  <Card title="Glossaire" icon="book" href="/fr/receipt-network/glossary">
+    Les termes de cette documentation.
+  </Card>
+</CardGroup>

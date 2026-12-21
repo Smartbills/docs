@@ -8,7 +8,7 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 
 <Update label="2027-01-15" description="Initial version">
 
-**Card partner API**
+**Transaction Enrichment API**
 
 - Lookups: create one or up to 100, get, list, cancel and acknowledge.
 - Purposes `EXPENSE`, `CARDHOLDER_VIEW` and `DISPUTE`.
@@ -18,7 +18,7 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 - Receipts held 72 hours for acknowledgement; updates followed for 120 days on request.
 - Receipt as a PDF with `Accept: application/pdf`, where enabled.
 
-**POS management API**
+**Receipt Provider API**
 
 - Endpoint registration with verification, the eight conformance test searches in the sandbox, and certification status.
 - Merchants: create, replace, remove, list, batch of up to 1,000, and NDJSON imports in `UPSERT` or `REPLACE` mode with confirmation of large deletions.
@@ -26,7 +26,7 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 - Receipt changes: refunds, corrections, fulfillments, subscriptions, itineraries and revocations.
 - Smartbills' public signing keys.
 
-**POS-hosted API**
+**Endpoints you host**
 
 - `POST /receipts/search`, `GET /receipts/{receiptId}` and `GET /health`, called with an ES256 bearer token.
 - Smartbills' matching rules: four identifier rules that must agree, then three evidence rules. Five routing tiers. The Smartbills receipt shape with industry blocks for stays, flights, rentals, rides, fulfillments and subscriptions.

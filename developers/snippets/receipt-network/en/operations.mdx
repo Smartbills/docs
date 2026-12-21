@@ -2,37 +2,37 @@
 
 | Operation | Endpoint | Group |
 | --- | --- | --- |
-| [List lookups](/receipt-network/reference/list-lookups) | `GET /v1/lookups` | Card partner API |
-| [Create a lookup](/receipt-network/reference/create-lookup) | `POST /v1/lookups` | Card partner API |
-| [Create up to 100 lookups](/receipt-network/reference/create-lookups-batch) | `POST /v1/lookups/batch` | Card partner API |
-| [Get a lookup](/receipt-network/reference/get-lookup) | `GET /v1/lookups/{lookupId}` | Card partner API |
-| [Cancel a pending lookup](/receipt-network/reference/cancel-lookup) | `POST /v1/lookups/{lookupId}/cancel` | Card partner API |
-| [Acknowledge the receipt](/receipt-network/reference/acknowledge-lookup) | `POST /v1/lookups/{lookupId}/acknowledge` | Card partner API |
-| [List webhook events and their delivery](/receipt-network/reference/list-events) | `GET /v1/events` | Card partner API |
-| [Send an event again](/receipt-network/reference/redeliver-event) | `POST /v1/events/{eventId}/redeliver` | Card partner API |
-| [Get your registered endpoint](/receipt-network/reference/get-endpoint) | `GET /v1/endpoint` | POS management API |
-| [Register or replace your endpoint](/receipt-network/reference/put-endpoint) | `PUT /v1/endpoint` | POS management API |
-| [Run a conformance scenario, or search for a transaction of your own, against your endpoint (sandbox only)](/receipt-network/reference/run-test-search) | `POST /v1/endpoint/test-searches` | POS management API |
-| [Your certification status (sandbox)](/receipt-network/reference/get-certification) | `GET /v1/endpoint/certification` | POS management API |
-| [List your merchants](/receipt-network/reference/list-merchants) | `GET /v1/merchants` | POS management API |
-| [Get a merchant](/receipt-network/reference/get-merchant) | `GET /v1/merchants/{merchantId}` | POS management API |
-| [Create or replace a merchant](/receipt-network/reference/put-merchant) | `PUT /v1/merchants/{merchantId}` | POS management API |
-| [Remove a merchant](/receipt-network/reference/delete-merchant) | `DELETE /v1/merchants/{merchantId}` | POS management API |
-| [Upsert or delete up to 1,000 merchants](/receipt-network/reference/batch-merchants) | `POST /v1/merchants/batch` | POS management API |
-| [List merchant imports](/receipt-network/reference/list-merchant-imports) | `GET /v1/merchants/imports` | POS management API |
-| [Start a merchant import](/receipt-network/reference/create-merchant-import) | `POST /v1/merchants/imports` | POS management API |
-| [Get a merchant import](/receipt-network/reference/get-merchant-import) | `GET /v1/merchants/imports/{importId}` | POS management API |
-| [Upload the import file](/receipt-network/reference/upload-merchant-import-file) | `PUT /v1/merchants/imports/{importId}/file` | POS management API |
-| [Start processing the uploaded file](/receipt-network/reference/start-merchant-import) | `POST /v1/merchants/imports/{importId}/start` | POS management API |
-| [Confirm a large deletion](/receipt-network/reference/confirm-merchant-import) | `POST /v1/merchants/imports/{importId}/confirm` | POS management API |
-| [Cancel an import that hasn't finished](/receipt-network/reference/cancel-merchant-import) | `POST /v1/merchants/imports/{importId}/cancel` | POS management API |
-| [List searches sent to you](/receipt-network/reference/list-searches) | `GET /v1/searches` | POS management API |
-| [Report a change to a receipt you returned](/receipt-network/reference/report-receipt-change) | `POST /v1/receipt-changes` | POS management API |
-| [Smartbills' public signing keys](/receipt-network/reference/get-jwks) | `GET /.well-known/jwks.json` | POS management API |
-| [Search for a receipt](/receipt-network/reference/pos-receipt-search) | `POST {baseUrl}/receipts/search` | POS-hosted API |
-| [Get the current version of a receipt](/receipt-network/reference/pos-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | POS-hosted API |
-| [Report health](/receipt-network/reference/pos-health) | `GET {baseUrl}/health` | POS-hosted API |
-| [receipt.lookup.completed](/receipt-network/reference/event-lookup-completed) | `receipt.lookup.completed` | Events |
-| [receipt.updated](/receipt-network/reference/event-receipt-updated) | `receipt.updated` | Events |
-| [receipt.revoked](/receipt-network/reference/event-receipt-revoked) | `receipt.revoked` | Events |
-| [receipt.expired](/receipt-network/reference/event-receipt-expired) | `receipt.expired` | Events |
+| [List lookups](/receipt-network/reference/list-lookups) | `GET /v1/lookups` | Lookups |
+| [Create a lookup](/receipt-network/reference/create-lookup) | `POST /v1/lookups` | Lookups |
+| [Create up to 100 lookups](/receipt-network/reference/create-lookups-batch) | `POST /v1/lookups/batch` | Lookups |
+| [Get a lookup](/receipt-network/reference/get-lookup) | `GET /v1/lookups/{lookupId}` | Lookups |
+| [Cancel a pending lookup](/receipt-network/reference/cancel-lookup) | `POST /v1/lookups/{lookupId}/cancel` | Lookups |
+| [Acknowledge the receipt](/receipt-network/reference/acknowledge-lookup) | `POST /v1/lookups/{lookupId}/acknowledge` | Lookups |
+| [List webhook events and their delivery](/receipt-network/reference/list-events) | `GET /v1/events` | Event deliveries |
+| [Send an event again](/receipt-network/reference/redeliver-event) | `POST /v1/events/{eventId}/redeliver` | Event deliveries |
+| [Get your registered endpoint](/receipt-network/reference/get-endpoint) | `GET /v1/endpoint` | Endpoint and certification |
+| [Register or replace your endpoint](/receipt-network/reference/put-endpoint) | `PUT /v1/endpoint` | Endpoint and certification |
+| [Run a conformance scenario, or search for a transaction of your own, against your endpoint (sandbox only)](/receipt-network/reference/run-test-search) | `POST /v1/endpoint/test-searches` | Endpoint and certification |
+| [Your certification status (sandbox)](/receipt-network/reference/get-certification) | `GET /v1/endpoint/certification` | Endpoint and certification |
+| [List your merchants](/receipt-network/reference/list-merchants) | `GET /v1/merchants` | Merchants |
+| [Get a merchant](/receipt-network/reference/get-merchant) | `GET /v1/merchants/{merchantId}` | Merchants |
+| [Create or replace a merchant](/receipt-network/reference/put-merchant) | `PUT /v1/merchants/{merchantId}` | Merchants |
+| [Remove a merchant](/receipt-network/reference/delete-merchant) | `DELETE /v1/merchants/{merchantId}` | Merchants |
+| [Upsert or delete up to 1,000 merchants](/receipt-network/reference/batch-merchants) | `POST /v1/merchants/batch` | Merchants |
+| [List merchant imports](/receipt-network/reference/list-merchant-imports) | `GET /v1/merchants/imports` | Merchant imports |
+| [Start a merchant import](/receipt-network/reference/create-merchant-import) | `POST /v1/merchants/imports` | Merchant imports |
+| [Get a merchant import](/receipt-network/reference/get-merchant-import) | `GET /v1/merchants/imports/{importId}` | Merchant imports |
+| [Upload the import file](/receipt-network/reference/upload-merchant-import-file) | `PUT /v1/merchants/imports/{importId}/file` | Merchant imports |
+| [Start processing the uploaded file](/receipt-network/reference/start-merchant-import) | `POST /v1/merchants/imports/{importId}/start` | Merchant imports |
+| [Confirm a large deletion](/receipt-network/reference/confirm-merchant-import) | `POST /v1/merchants/imports/{importId}/confirm` | Merchant imports |
+| [Cancel an import that hasn't finished](/receipt-network/reference/cancel-merchant-import) | `POST /v1/merchants/imports/{importId}/cancel` | Merchant imports |
+| [List searches sent to you](/receipt-network/reference/list-searches) | `GET /v1/searches` | Searches and receipt changes |
+| [Report a change to a receipt you returned](/receipt-network/reference/report-receipt-change) | `POST /v1/receipt-changes` | Searches and receipt changes |
+| [Smartbills' public signing keys](/receipt-network/reference/get-jwks) | `GET /.well-known/jwks.json` | Signing keys |
+| [Search for a receipt](/receipt-network/reference/pos-receipt-search) | `POST {baseUrl}/receipts/search` | Endpoints you host |
+| [Get the current version of a receipt](/receipt-network/reference/pos-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Endpoints you host |
+| [Report health](/receipt-network/reference/pos-health) | `GET {baseUrl}/health` | Endpoints you host |
+| [receipt.lookup.completed](/receipt-network/reference/event-lookup-completed) | `receipt.lookup.completed` | Webhook events |
+| [receipt.updated](/receipt-network/reference/event-receipt-updated) | `receipt.updated` | Webhook events |
+| [receipt.revoked](/receipt-network/reference/event-receipt-revoked) | `receipt.revoked` | Webhook events |
+| [receipt.expired](/receipt-network/reference/event-receipt-expired) | `receipt.expired` | Webhook events |
