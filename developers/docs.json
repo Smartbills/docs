@@ -70,40 +70,42 @@
         "language": "en",
         "tabs": [
           {
-            "tab": "Guides",
+            "tab": "Documentation",
             "icon": "book-open",
             "groups": [
               {
-                "group": "Get started",
+                "group": "Welcome",
                 "pages": [
-                  "receipt-network/overview",
-                  "receipt-network/getting-started",
-                  "receipt-network/use-cases"
+                  "receipt-network/introduction",
+                  "receipt-network/understanding-receipts",
+                  {
+                    "group": "Integrating",
+                    "pages": [
+                      "receipt-network/overview",
+                      "receipt-network/getting-started",
+                      "receipt-network/authentication",
+                      "receipt-network/conventions"
+                    ]
+                  }
                 ]
               },
               {
-                "group": "Core concepts",
+                "group": "Transaction Enrichment guides",
                 "pages": [
-                  "receipt-network/authentication",
-                  "receipt-network/conventions",
-                  "receipt-network/guides/matching-rules",
-                  "receipt-network/guides/receipt-fields",
-                  "receipt-network/guides/receipt-changes",
-                  "receipt-network/field-recommendations"
-                ]
-              },
-              {
-                "group": "Card partners",
-                "pages": [
+                  "receipt-network/use-cases",
+                  "receipt-network/field-recommendations",
                   "receipt-network/guides/webhooks-and-events"
                 ]
               },
               {
-                "group": "Receipt providers",
+                "group": "Receipt Provider guides",
                 "pages": [
                   "receipt-network/guides/search-endpoint",
                   "receipt-network/guides/verify-smartbills-token",
-                  "receipt-network/guides/register-merchants"
+                  "receipt-network/guides/matching-rules",
+                  "receipt-network/guides/receipt-fields",
+                  "receipt-network/guides/register-merchants",
+                  "receipt-network/guides/receipt-changes"
                 ]
               },
               {
@@ -113,8 +115,9 @@
                 ]
               },
               {
-                "group": "Help",
+                "group": "More",
                 "pages": [
+                  "receipt-network/glossary",
                   "receipt-network/faq"
                 ]
               }
@@ -257,40 +260,42 @@
         "language": "fr",
         "tabs": [
           {
-            "tab": "Guides",
+            "tab": "Documentation",
             "icon": "book-open",
             "groups": [
               {
-                "group": "Pour commencer",
+                "group": "Bienvenue",
                 "pages": [
-                  "fr/receipt-network/overview",
-                  "fr/receipt-network/getting-started",
-                  "fr/receipt-network/use-cases"
+                  "fr/receipt-network/introduction",
+                  "fr/receipt-network/understanding-receipts",
+                  {
+                    "group": "Intégration",
+                    "pages": [
+                      "fr/receipt-network/overview",
+                      "fr/receipt-network/getting-started",
+                      "fr/receipt-network/authentication",
+                      "fr/receipt-network/conventions"
+                    ]
+                  }
                 ]
               },
               {
-                "group": "Concepts clés",
+                "group": "Guides d’enrichissement des transactions",
                 "pages": [
-                  "fr/receipt-network/authentication",
-                  "fr/receipt-network/conventions",
-                  "fr/receipt-network/guides/matching-rules",
-                  "fr/receipt-network/guides/receipt-fields",
-                  "fr/receipt-network/guides/receipt-changes",
-                  "fr/receipt-network/field-recommendations"
-                ]
-              },
-              {
-                "group": "Partenaires de cartes",
-                "pages": [
+                  "fr/receipt-network/use-cases",
+                  "fr/receipt-network/field-recommendations",
                   "fr/receipt-network/guides/webhooks-and-events"
                 ]
               },
               {
-                "group": "Fournisseurs de reçus",
+                "group": "Guides des fournisseurs de reçus",
                 "pages": [
                   "fr/receipt-network/guides/search-endpoint",
                   "fr/receipt-network/guides/verify-smartbills-token",
-                  "fr/receipt-network/guides/register-merchants"
+                  "fr/receipt-network/guides/matching-rules",
+                  "fr/receipt-network/guides/receipt-fields",
+                  "fr/receipt-network/guides/register-merchants",
+                  "fr/receipt-network/guides/receipt-changes"
                 ]
               },
               {
@@ -300,8 +305,9 @@
                 ]
               },
               {
-                "group": "Aide",
+                "group": "Plus",
                 "pages": [
+                  "fr/receipt-network/glossary",
                   "fr/receipt-network/faq"
                 ]
               }
@@ -445,11 +451,19 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/receipt-network/overview"
+      "destination": "/receipt-network/introduction"
     },
     {
       "source": "/fr",
-      "destination": "/fr/receipt-network/overview"
+      "destination": "/fr/receipt-network/introduction"
     }
-  ]
+  ],
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude"
+    ]
+  }
 }

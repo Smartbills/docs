@@ -1,0 +1,81 @@
+---
+title: 'Glossaire'
+description: 'Les termes du réseau de reçus, de l’assertion client au webhook.'
+noindex: true
+---
+
+## Assertion client
+
+Un JWT que vous signez avec votre clé privée pour obtenir un jeton d’accès (`private_key_jwt`). [En savoir plus](/fr/receipt-network/authentication)
+
+## Bac à sable
+
+L’environnement de test, avec ses propres identifiants, clés et secrets de webhook. Rien n’en sort vers la production. [En savoir plus](/fr/receipt-network/testing)
+
+## Bloc sectoriel
+
+Des détails à côté du reçu de base pour les séjours, vols, locations, courses, expéditions et abonnements. [En savoir plus](/fr/receipt-network/guides/receipt-fields)
+
+## Certification
+
+Un fournisseur de reçus est certifié quand les huit scénarios de conformité ont réussi au cours des 30 derniers jours. L’accès à la production l’exige. [En savoir plus](/fr/receipt-network/testing)
+
+## Confirmation de réception
+
+Le partenaire de cartes confirme qu’il a conservé un reçu, et Smartbills supprime sa copie. Un reçu non confirmé est supprimé après 72 heures. [En savoir plus](/fr/receipt-network/reference/acknowledge-lookup)
+
+## Degré de certitude
+
+La certitude d’une correspondance : `CERTAIN`, `STRONG` ou `LIKELY`. Smartbills le fixe à partir de la règle d’appariement qui a trouvé la vente. [En savoir plus](/fr/receipt-network/understanding-receipts)
+
+## Demande de reçu
+
+Une demande pour le reçu d’une transaction. Elle reçoit la réponse `202` tant qu’elle est `PENDING`, et son résultat arrive par webhook. [En savoir plus](/fr/receipt-network/reference/create-lookup)
+
+## Descripteur
+
+Le nom du marchand sur le relevé de carte. Les fournisseurs de reçus inscrivent les descripteurs de leurs marchands; les partenaires de cartes envoient celui de la transaction. [En savoir plus](/fr/receipt-network/guides/register-merchants)
+
+## Descripteurs de test
+
+Les descripteurs qui commencent par `SBTEST *` et terminent une demande du bac à sable comme décrit, sans fournisseur de reçus. [En savoir plus](/fr/receipt-network/testing)
+
+## Fournisseur de reçus
+
+Un système de point de vente, d’hôtellerie, de location, de transport, de compagnie aérienne ou de commerce en ligne qui répond aux recherches par l’API des fournisseurs de reçus. Cette documentation dit aussi PDV, pour faire court.
+
+## Jeton de Smartbills
+
+Le jeton porteur ES256 que Smartbills envoie à chaque recherche et à chaque récupération de reçu. Les fournisseurs de reçus le vérifient. [En savoir plus](/fr/receipt-network/guides/verify-smartbills-token)
+
+## Partenaire de cartes
+
+Un émetteur de cartes, un processeur ou une plateforme de gestion des dépenses qui crée des demandes par l’API d’enrichissement des transactions.
+
+## Points de terminaison que vous hébergez
+
+La recherche de reçus, la récupération de reçus et la vérification d’état qu’un fournisseur de reçus héberge et que Smartbills appelle. [En savoir plus](/fr/receipt-network/guides/search-endpoint)
+
+## Règles d’appariement
+
+Les règles qu’un fournisseur de reçus applique, de la plus certaine à la moins certaine, pour trouver la vente d’une transaction. [En savoir plus](/fr/receipt-network/guides/matching-rules)
+
+## Scénarios de conformité
+
+Les huit recherches de test que Smartbills envoie au point de terminaison du bac à sable d’un fournisseur de reçus pour vérifier ses réponses. [En savoir plus](/fr/receipt-network/testing)
+
+## Suivre les mises à jour
+
+`followUpdates` sur une demande : le partenaire de cartes reçoit les remboursements, les corrections et les révocations du reçu pendant 120 jours. [En savoir plus](/fr/receipt-network/guides/receipt-changes)
+
+## Valeurs de routage
+
+Ce que le réseau de cartes montre d’un marchand : identifiants d’accepteur et de terminal, descripteurs, emplacement, code de catégorie et identifiants de facilitateur. Smartbills achemine chaque demande avec elles. [En savoir plus](/fr/receipt-network/guides/register-merchants)
+
+## Version de l’API
+
+Une date envoyée dans l’en-tête `Smartbills-Version`. La version actuelle est `2027-01-15`. [En savoir plus](/fr/receipt-network/conventions)
+
+## Webhook
+
+Un événement signé que Smartbills envoie à un partenaire de cartes : `receipt.lookup.completed`, `receipt.updated`, `receipt.revoked` ou `receipt.expired`. [En savoir plus](/fr/receipt-network/guides/webhooks-and-events)
