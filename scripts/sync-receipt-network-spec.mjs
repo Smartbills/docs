@@ -53,10 +53,11 @@ const slug = s => String(s)
   .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // Plain text that goes into MDX: no JSX braces or tags, no table breaks.
-const text = s => String(s ?? '').replace(/\s+/g, ' ').trim()
+const escaped = s => String(s ?? '').replace(/\s+/g, ' ')
   .replace(/\|/g, '\\|').replace(/\{/g, '&#123;').replace(/\}/g, '&#125;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const text = s => escaped(s).trim();
 // Spec prose keeps its `code spans`; only the text between them is escaped.
-const prose = s => String(s ?? '').replace(/\s+/g, ' ').trim().split(/(`[^`]*`)/).map((p, i) => (i % 2 ? p.replace(/\|/g, '\\|') : text(p))).join('');
+const prose = s => String(s ?? '').replace(/\s+/g, ' ').trim().split(/(`[^`]*`)/).map((p, i) => (i % 2 ? p.replace(/\|/g, '\\|') : escaped(p))).join('');
 const code = v => '`' + String(v).replace(/`/g, '') + '`';
 const codes = vs => vs.map(code).join(' ');
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
@@ -310,6 +311,7 @@ const ERRORS_FR_WHEN = {
   FORMAT_NOT_AVAILABLE: 'Le format demandé (PDF) n’est pas activé.',
   IDEMPOTENCY_KEY_REUSED: 'La clé a déjà servi avec un autre corps.',
   IDEMPOTENCY_REQUEST_IN_PROGRESS: 'La première requête avec cette clé est encore en cours.',
+  WEBHOOK_NOT_REGISTERED: 'Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client.',
   TRANSACTION_NOT_CANCELLABLE: 'La transaction a déjà atteint un statut final.',
   RECEIPT_NOT_AVAILABLE: 'La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu.',
   RECEIPT_VERSION_MISMATCH: 'La version confirmée n’est pas la version actuelle du reçu.',
@@ -342,6 +344,7 @@ const ERROR_ADVICE = {
   FORMAT_NOT_AVAILABLE: { en: 'Ask for application/json, or ask Smartbills to turn on PDF for your client.', fr: 'Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client.' },
   IDEMPOTENCY_KEY_REUSED: { en: 'Use a new key for a different request. Reuse a key only to retry the exact same request.', fr: 'Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête.' },
   IDEMPOTENCY_REQUEST_IN_PROGRESS: { en: 'Wait a moment and retry with the same key.', fr: 'Attendez un instant et réessayez avec la même clé.' },
+  WEBHOOK_NOT_REGISTERED: { en: 'Register a webhook in the developer console, then send the transaction again with a new idempotency key.', fr: 'Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence.' },
   TRANSACTION_NOT_CANCELLABLE: { en: 'The enrichment already ended. Read the transaction to see how.', fr: 'L’enrichissement est déjà terminé. Relisez la transaction pour voir comment.' },
   RECEIPT_NOT_AVAILABLE: { en: 'Only a FOUND transaction whose receipt is AVAILABLE has a receipt to read or acknowledge.', fr: 'Seule une transaction FOUND dont le reçu est AVAILABLE a un reçu à lire ou à confirmer.' },
   RECEIPT_VERSION_MISMATCH: { en: 'Read the transaction and acknowledge the version in receipt.version.', fr: 'Relisez la transaction et confirmez la version indiquée dans receipt.version.' },
@@ -491,7 +494,7 @@ const HEADERS_FR = {
   'X-Smartbills-Event-Type': 'Le type d’événement, comme `transaction.enriched`.',
 };
 const EVENTS_FR = {
-  'transaction.enriched': 'Une transaction a atteint un statut final. Si elle est FOUND, elle contient le reçu complet.',
+  'transaction.enriched': 'Une transaction `PENDING` a atteint un statut final. N’est pas envoyé quand la réponse à Enrichir une transaction l’a déjà indiqué. Si elle est FOUND, elle contient le reçu complet.',
   'receipt.updated': 'Le PDV a signalé un remboursement, une correction, une livraison ou un changement d’abonnement sur un reçu que vous suivez.',
   'receipt.revoked': 'Le PDV a révoqué un reçu. Supprimez votre copie.',
   'receipt.expired': 'Un reçu non confirmé dans les 72 heures a été supprimé.',

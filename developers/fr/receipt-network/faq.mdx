@@ -9,14 +9,14 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
 ## Partenaires de cartes
 
 <AccordionGroup>
-  <Accordion title="Pourquoi l’enrichissement d’une transaction ne renvoie-t-il jamais le reçu?">
-    C’est voulu. L’appel répond toujours `202` avec la transaction `PENDING`, et le reçu arrive dans un webhook signé `transaction.enriched`, dans un échange distinct. Même quand le PDV répond en une seconde, le reçu n’est jamais dans la réponse à la requête qui a envoyé la transaction.
+  <Accordion title="Le reçu est-il dans la réponse?">
+    Oui, quand il est prêt en environ 4 secondes : la réponse est `200` avec le reçu complet, et aucun webhook ne suit. Sinon, la réponse est `202` avec la transaction `PENDING`, et le résultat arrive dans un webhook signé `transaction.enriched`. Les transactions `CARDHOLDER_VIEW` et `DISPUTE` répondent toujours `202`, sauf si Smartbills a activé le temps réel pour vous.
   </Accordion>
   <Accordion title="Peut-on demander un reçu quand un titulaire touche une transaction?">
     Non. Envoyez vos transactions automatiquement, à partir de vos données, par exemple à la comptabilisation. Quand le titulaire touche la transaction, montrez le reçu déjà conservé. Une requête ne porte jamais de texte libre ni rien de ce que le titulaire a saisi.
   </Accordion>
   <Accordion title="Combien de temps prend l’enrichissement?">
-    La plupart se terminent en quelques secondes. Une vente pas encore finale, comme une addition de restaurant dont le pourboire est ouvert, reste `PENDING` jusqu’à ce que le PDV la déclare prête ou que le `deadlineAt` de la transaction passe : 72 heures par défaut, 7 jours au plus.
+    La plupart se terminent en quelques secondes, dans la réponse même. Une vente pas encore finale, comme une addition de restaurant dont le pourboire est ouvert, reste `PENDING` jusqu’à ce que le PDV la déclare prête ou que le `deadlineAt` de la transaction passe : 72 heures par défaut, 7 jours au plus.
   </Accordion>
   <Accordion title="Que signifie match.confidence pour nous?">
     `CERTAIN` vient d’un identifiant, `STRONG` du code d’autorisation avec les quatre derniers chiffres, la date et le montant, `LIKELY` des chiffres de la carte ou d’un montant bancaire avec la date. Rattachez automatiquement les reçus `CERTAIN` et `STRONG`, et demandez au titulaire de confirmer un reçu `LIKELY`.

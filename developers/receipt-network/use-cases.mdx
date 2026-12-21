@@ -18,6 +18,8 @@ In every case the transaction comes from the card partner's own records. It is n
 
 An employee pays a team dinner with a corporate card. The expense platform gets the itemized receipt with every tax, fills the expense line by line, claims the taxes, and never asks the employee to photograph the paper receipt.
 
+Most receipts come back in the answer. The diagram shows the other case: a restaurant bill whose tip is still open.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -26,9 +28,9 @@ sequenceDiagram
     participant POS as POS
     Note over EP: Card transaction posts
     EP->>SB: POST /v1/transactions/enrich, purpose EXPENSE
-    SB-->>EP: 202, PENDING
     SB->>POS: POST /receipts/search
     POS-->>SB: NOT_FOUND, reason NOT_READY
+    SB-->>EP: 202, PENDING
     Note over SB: Waits retryAfterSeconds, tip still open
     SB->>POS: POST /receipts/search, attempt 2
     POS-->>SB: FOUND, receipt version 1
@@ -45,7 +47,7 @@ sequenceDiagram
     Set `purpose` to `EXPENSE` and `followUpdates` to `true`, so refunds reach you for 120 days. Send everything you have about the transaction; see [field recommendations](/receipt-network/field-recommendations).
   </Step>
   <Step title="Use the receipt">
-    On `transaction.enriched` with `FOUND`, map `lineItems`, `taxes` and `payments` into the expense, then acknowledge. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
+    When the answer or the `transaction.enriched` webhook says `FOUND`, map `lineItems`, `taxes` and `payments` into the expense, then acknowledge. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
   </Step>
   <Step title="Follow changes">
     On `receipt.updated`, replace the stored receipt with the new version and acknowledge again.

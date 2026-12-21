@@ -18,6 +18,8 @@ Dans tous les cas, la transaction vient des données du partenaire de cartes. El
 
 Une employée paie un souper d’équipe avec une carte d’entreprise. La plateforme de dépenses obtient le reçu détaillé avec chaque taxe, remplit la dépense ligne par ligne, réclame les taxes, et ne demande jamais de photographier le reçu papier.
 
+La plupart des reçus arrivent dans la réponse. Le diagramme montre l’autre cas : une addition de restaurant dont le pourboire est encore ouvert.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -26,9 +28,9 @@ sequenceDiagram
     participant POS as PDV
     Note over EP: La transaction par carte est comptabilisée
     EP->>SB: POST /v1/transactions/enrich, purpose EXPENSE
-    SB-->>EP: 202, PENDING
     SB->>POS: POST /receipts/search
     POS-->>SB: NOT_FOUND, raison NOT_READY
+    SB-->>EP: 202, PENDING
     Note over SB: Attend retryAfterSeconds, pourboire en attente
     SB->>POS: POST /receipts/search, tentative 2
     POS-->>SB: FOUND, version 1 du reçu
@@ -45,7 +47,7 @@ sequenceDiagram
     Mettez `purpose` à `EXPENSE` et `followUpdates` à `true` pour recevoir les remboursements pendant 120 jours. Envoyez tout ce que vous savez de la transaction; voir les [recommandations de champs](/fr/receipt-network/field-recommendations).
   </Step>
   <Step title="Utiliser le reçu">
-    Sur `transaction.enriched` avec `FOUND`, reportez `lineItems`, `taxes` et `payments` dans la dépense, puis confirmez la réception. Rattachez automatiquement les appariements `CERTAIN` et `STRONG`; demandez à l’employé de confirmer un appariement `LIKELY`.
+    Quand la réponse ou le webhook `transaction.enriched` indique `FOUND`, reportez `lineItems`, `taxes` et `payments` dans la dépense, puis confirmez la réception. Rattachez automatiquement les appariements `CERTAIN` et `STRONG`; demandez à l’employé de confirmer un appariement `LIKELY`.
   </Step>
   <Step title="Suivre les modifications">
     Sur `receipt.updated`, remplacez le reçu conservé par la nouvelle version et confirmez de nouveau.

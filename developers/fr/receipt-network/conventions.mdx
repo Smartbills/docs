@@ -62,7 +62,7 @@ Les recherches que Smartbills envoie à un PDV suivent le `maxRequestsPerSecond`
 Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
 
 - Smartbills garde chaque clé 24 heures.
-- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois.
+- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois. Pour [Enrichir une transaction](/fr/receipt-network/reference/enrich-transaction), elle renvoie la transaction telle qu’elle est maintenant : utile quand la connexion tombe.
 - La même clé avec un autre corps répond `409` avec `IDEMPOTENCY_KEY_REUSED`.
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.

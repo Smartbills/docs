@@ -9,14 +9,14 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
 ## Card partners
 
 <AccordionGroup>
-  <Accordion title="Why does enriching a transaction never return the receipt?">
-    By design. The call always answers `202` with the transaction `PENDING`, and the receipt arrives in a signed `transaction.enriched` webhook, in its own exchange. Even when the POS answers in a second, the receipt is never in the answer to the request that sent the transaction.
+  <Accordion title="Do I get the receipt in the answer?">
+    Yes, when it is ready within about 4 seconds: the answer is `200` with the full receipt, and no webhook follows. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed `transaction.enriched` webhook. `CARDHOLDER_VIEW` and `DISPUTE` transactions always answer `202`, unless Smartbills turned real time on for you.
   </Accordion>
   <Accordion title="Can we look up a receipt when a cardholder taps a transaction?">
     No. Send transactions automatically from your own records, for example when the transaction posts. When the cardholder taps it, show the receipt you already stored. A request never carries free text or anything the cardholder typed.
   </Accordion>
   <Accordion title="How long does enrichment take?">
-    Most end within seconds. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the POS says it is ready or the transaction's `deadlineAt` passes: 72 hours by default, at most 7 days.
+    Most end within seconds, in the answer itself. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the POS says it is ready or the transaction's `deadlineAt` passes: 72 hours by default, at most 7 days.
   </Accordion>
   <Accordion title="What does match.confidence mean for us?">
     `CERTAIN` comes from an identifier, `STRONG` from the authorization code with the card's last four, date and amount, `LIKELY` from card digits or a bank amount with the date. Attach `CERTAIN` and `STRONG` receipts automatically, and ask the cardholder to confirm a `LIKELY` one.

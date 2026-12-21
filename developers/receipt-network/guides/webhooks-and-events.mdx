@@ -7,7 +7,13 @@ noindex: true
 import EventTypes from '/snippets/receipt-network/en/event-types.mdx';
 import ReceiptStatuses from '/snippets/receipt-network/en/receipt-statuses.mdx';
 
-For card partners. Enriching a transaction answers `202` at once; the result reaches you later, in a signed webhook.
+For card partners. [Enriching a transaction](/receipt-network/reference/enrich-transaction) answers `200` with the result when it is ready within about 4 seconds. Webhooks carry everything else:
+
+- the result of a transaction answered `202`, `PENDING`;
+- the result of every transaction in a batch, and of `CARDHOLDER_VIEW` and `DISPUTE` transactions unless Smartbills turned real time on for you;
+- refunds, corrections and revocations of receipts you follow.
+
+A result comes once: in the answer or by webhook. You need a webhook before you send anything: without one, the answer is `409` with `WEBHOOK_NOT_REGISTERED`.
 
 <EventTypes />
 
@@ -92,7 +98,7 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
 
 ## Act on the result
 
-Every event carries the whole transaction in `data`. When it is `FOUND`, the full receipt is in `data.receipt.content`, so no further call is needed.
+The answer and every event carry the same transaction: the answer is the transaction itself, an event has it in `data`. Handle both with the same code. When an event is `FOUND`, the full receipt is in `data.receipt.content`, so no further call is needed.
 
 | `data.status` | What to do |
 | --- | --- |

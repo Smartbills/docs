@@ -13,7 +13,7 @@ flowchart LR
     CP[Card partner] -- "1. Transaction to enrich" --> SB[Smartbills]
     SB -- "2. Search" --> RP[Receipt provider]
     RP -- "3. Itemized receipt" --> SB
-    SB -- "4. Signed webhook" --> CP
+    SB -- "4. Answer, or signed webhook" --> CP
 ```
 
 ## Getting started
@@ -26,7 +26,7 @@ flowchart LR
 
 <CardGroup cols={2}>
   <Card title="Transaction Enrichment API" icon="credit-card" href="/receipt-network/use-cases">
-    For card partners: issuers, processors and expense platforms. Send a transaction and get its itemized receipt by webhook.
+    For card partners: issuers, processors and expense platforms. Send a transaction and get its itemized receipt, in real time or by webhook.
   </Card>
   <Card title="Receipt Provider API" icon="store" href="/receipt-network/guides/search-endpoint">
     For receipt providers: point-of-sale, hotel, rental, ride and e-commerce systems. Host one search endpoint, register your merchants and answer with the receipt.

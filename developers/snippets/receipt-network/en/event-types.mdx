@@ -2,7 +2,7 @@
 
 | Event | When |
 | --- | --- |
-| [`transaction.enriched`](/receipt-network/reference/event-transaction-enriched) | A transaction reached a final status. When`FOUND`, it carries the full receipt, so no further call is needed. |
+| [`transaction.enriched`](/receipt-network/reference/event-transaction-enriched) | A `PENDING` transaction reached a final status. Not sent when the answer to Enrich a transaction already said so. When `FOUND`, it carries the full receipt, so no further call is needed. |
 | [`receipt.updated`](/receipt-network/reference/event-receipt-updated) | The POS reported a refund, correction, fulfillment or subscription change on a receipt you follow. The transaction carries the new receipt version. |
 | [`receipt.revoked`](/receipt-network/reference/event-receipt-revoked) | The POS revoked a receipt (wrong match, merchant request, opt-out). Delete your copy. |
 | [`receipt.expired`](/receipt-network/reference/event-receipt-expired) | A receipt was not acknowledged within 72 hours and was deleted. Send the transaction again to get it. |

@@ -17,6 +17,7 @@
 | `FORMAT_NOT_AVAILABLE` | 406 | Le format demandé (PDF) n’est pas activé. | Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | La clé a déjà servi avec un autre corps. | Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | La première requête avec cette clé est encore en cours. | Attendez un instant et réessayez avec la même clé. |
+| `WEBHOOK_NOT_REGISTERED` | 409 | Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client. | Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence. |
 | `TRANSACTION_NOT_CANCELLABLE` | 409 | La transaction a déjà atteint un statut final. | L’enrichissement est déjà terminé. Relisez la transaction pour voir comment. |
 | `RECEIPT_NOT_AVAILABLE` | 409 | La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu. | Seule une transaction FOUND dont le reçu est AVAILABLE a un reçu à lire ou à confirmer. |
 | `RECEIPT_VERSION_MISMATCH` | 409 | La version confirmée n’est pas la version actuelle du reçu. | Relisez la transaction et confirmez la version indiquée dans receipt.version. |

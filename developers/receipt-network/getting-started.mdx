@@ -45,8 +45,9 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
 <Tabs>
   <Tab title="Card partner">
     - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.transactions.write` and `receipts.transactions.read`. See [authentication](/receipt-network/authentication).
+    - [ ] Handle both answers: `200` with the result, and `202`, `PENDING`, whose result comes by webhook. Allow at least 10 seconds before you time out.
     - [ ] Send [Enrich a transaction](/receipt-network/reference/enrich-transaction) from your transaction pipeline, with an `Idempotency-Key` per transaction. Use [Enrich up to 100 transactions](/receipt-network/reference/enrich-transactions-batch) for backfills.
-    - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (Receipt network, Webhook). Keep the signing secret it shows once.
+    - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (Receipt network, Webhook) before you send transactions. Keep the signing secret it shows once.
     - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on `X-Smartbills-Event-Id`. See [webhooks and events](/receipt-network/guides/webhooks-and-events).
     - [ ] Store the receipt, then [acknowledge](/receipt-network/reference/acknowledge-receipt) its version within 72 hours. Use `match.confidence` to decide how to attach it.
     - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/receipt-network/codes-and-formats#transaction-reasons).

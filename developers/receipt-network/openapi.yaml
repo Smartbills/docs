@@ -8,14 +8,13 @@ info:
     **receipt providers** (point-of-sale providers, hotel and rental systems, ride apps, airlines and
     online shops; called "POS" throughout).
 
-    1. A card partner sends a transaction to `POST /v1/transactions/enrich`. The answer is always `202`
-       with the transaction `PENDING`.
+    1. A card partner sends a transaction to `POST /v1/transactions/enrich`.
     2. Smartbills finds the merchant in the routing table the POS registered and calls the POS's own
        `POST /receipts/search`.
     3. The POS matches the sale with the published rules and returns the full itemized receipt.
-    4. Smartbills validates the receipt and delivers it to the card partner in a signed
-       `transaction.enriched` webhook, in its own exchange. `GET /v1/transactions/{transactionId}` returns
-       the same transaction for reconciliation.
+    4. Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds
+       or less. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed
+       `transaction.enriched` webhook. `GET /v1/transactions/{transactionId}` returns the same transaction.
     5. The card partner acknowledges; Smartbills deletes its copy.
 
     Transactions are sent automatically from the card partner's own transaction records (for example when a
@@ -98,9 +97,20 @@ paths:
       operationId: enrichTransaction
       summary: Enrich a transaction
       description: |
-        Sends one card or bank transaction and asks for its receipt. Always answers `202` with the
-        transaction `PENDING`; the result arrives in a `transaction.enriched` webhook. Send transactions
-        automatically from your own records, never in reaction to a cardholder's question.
+        Sends one card or bank transaction and returns its itemized receipt, in real time when it can.
+
+        - `200`: the transaction reached a final status within about 4 seconds. When `FOUND`, the full receipt
+          is in `receipt.content`. No webhook follows.
+        - `202`: it is still `PENDING`, because the sale isn't final yet or its source is slow. The result
+          arrives in a `transaction.enriched` webhook.
+
+        Register a webhook first: without one the answer is `409 WEBHOOK_NOT_REGISTERED`. `EXPENSE`
+        transactions are answered in real time. `CARDHOLDER_VIEW` and `DISPUTE` transactions answer `202`
+        unless Smartbills turned real time on for you.
+
+        If the connection drops, send the same request with the same `Idempotency-Key`: you get the
+        transaction as it is now. Send transactions automatically from your own records, never in reaction to
+        a cardholder's question.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -114,8 +124,17 @@ paths:
               card:
                 $ref: '#/components/examples/EnrichCardTransaction'
       responses:
+        '200':
+          description: The transaction reached a final status. When `FOUND`, it carries the receipt.
+          headers:
+            Location: { schema: { type: string }, description: "URL of the transaction." }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrichedTransaction' }
+              examples:
+                found: { $ref: '#/components/examples/EnrichedTransactionFound' }
         '202':
-          description: The transaction was accepted and is being enriched.
+          description: The transaction is `PENDING`. Its result arrives by webhook.
           headers:
             Location: { schema: { type: string }, description: "URL of the transaction." }
           content:
@@ -137,7 +156,9 @@ paths:
       tags: [Transactions]
       operationId: enrichTransactionsBatch
       summary: Enrich up to 100 transactions
-      description: Not atomic. Each item is answered on its own, in request order.
+      description: |
+        Not atomic. Each item is answered on its own, in request order, always `PENDING`: every result
+        arrives in a `transaction.enriched` webhook. Needs a registered webhook.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -1064,7 +1085,7 @@ webhooks:
       tags: [Events]
       operationId: eventTransactionEnriched
       summary: transaction.enriched
-      description: A transaction reached a final status. When `FOUND`, it carries the full receipt, so no further call is needed.
+      description: A `PENDING` transaction reached a final status. Not sent when the answer to Enrich a transaction already said so. When `FOUND`, it carries the full receipt, so no further call is needed.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
@@ -1237,7 +1258,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     IdempotencyConflict:
-      description: The idempotency key was reused with another body, or its first request is still running.
+      description: The idempotency key was reused with another body, or its first request is still running; or, when enriching, no webhook is registered.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -2091,7 +2112,7 @@ components:
         receiptStatus: { $ref: '#/components/schemas/ReceiptStatus' }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, TRANSACTION_NOT_CANCELLABLE, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, WEBHOOK_NOT_REGISTERED, TRANSACTION_NOT_CANCELLABLE, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
     EnrichCardTransaction:
@@ -2286,6 +2307,7 @@ x-smartbills-error-codes:
   - { code: FORMAT_NOT_AVAILABLE, status: 406, when: "The requested format (PDF) isn't enabled." }
   - { code: IDEMPOTENCY_KEY_REUSED, status: 409, when: "The key was used with a different body." }
   - { code: IDEMPOTENCY_REQUEST_IN_PROGRESS, status: 409, when: "The first request with this key is still running." }
+  - { code: WEBHOOK_NOT_REGISTERED, status: 409, when: "Enriching a transaction before a webhook is registered for this client." }
   - { code: TRANSACTION_NOT_CANCELLABLE, status: 409, when: "The transaction already reached a final status." }
   - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The transaction has no receipt: it is still pending, or ended without one." }
   - { code: RECEIPT_VERSION_MISMATCH, status: 409, when: "Acknowledging a receipt version that isn't the current one." }
