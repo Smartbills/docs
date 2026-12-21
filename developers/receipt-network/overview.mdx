@@ -1,0 +1,91 @@
+---
+title: 'Receipt network'
+description: 'Itemized receipts for card and bank transactions, straight from the point of sale that issued them.'
+noindex: true
+---
+
+import Environments from '/snippets/receipt-network/en/environments.mdx';
+import Operations from '/snippets/receipt-network/en/operations.mdx';
+
+The receipt network gets the itemized receipt of a card or bank transaction from the point of sale that issued it, and delivers it to the card partner of the cardholder who paid.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Card partner
+    participant SB as Smartbills
+    participant POS as POS
+    CP->>SB: POST /v1/lookups
+    SB-->>CP: 202, status PENDING
+    Note over SB: Find the merchant in the routing table
+    SB->>POS: POST /receipts/search
+    Note over POS: Match the sale with Smartbills' matching rules
+    POS-->>SB: 200, FOUND with the full receipt
+    Note over SB: Validate the receipt
+    SB->>CP: receipt.lookup.completed webhook
+    CP->>SB: POST /v1/lookups/lookupId/acknowledge
+    Note over SB: Delete its copy of the receipt
+```
+
+## Who does what
+
+| Role | Who they are | What they build |
+| --- | --- | --- |
+| Card partner | Card issuers, processors and expense platforms. | Create lookups from their own transaction records, receive the receipt by webhook, store it, then acknowledge it. |
+| Smartbills | The network. | Routes each lookup to the receipt source that registered the merchant, checks the receipt, delivers it and deletes its copy. |
+| POS | Point-of-sale providers, and every other receipt source: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. These docs say POS for all of them. | Host one search endpoint and a health check, register their merchants' routing values, report later changes to receipts. |
+
+## How a lookup works
+
+<Steps>
+  <Step title="The card partner creates a lookup">
+    It sends one transaction to [Create a lookup](/receipt-network/reference/create-lookup). The answer is always `202` with the lookup `PENDING`.
+  </Step>
+  <Step title="Smartbills routes it">
+    Smartbills finds the merchant in the routing table that the POS registered, and calls that POS's own [search endpoint](/receipt-network/reference/pos-receipt-search).
+  </Step>
+  <Step title="The POS matches the sale">
+    The POS applies [Smartbills' matching rules](/receipt-network/guides/matching-rules) and answers with the full itemized receipt, or says why it can't.
+  </Step>
+  <Step title="Smartbills delivers the receipt">
+    Smartbills validates the receipt and delivers it in a signed [`receipt.lookup.completed`](/receipt-network/reference/event-lookup-completed) webhook, in an exchange of its own. [Get a lookup](/receipt-network/reference/get-lookup) returns the same lookup for reconciliation.
+  </Step>
+  <Step title="The card partner acknowledges">
+    The card partner [acknowledges](/receipt-network/reference/acknowledge-lookup) the receipt and Smartbills deletes its copy. Unacknowledged receipts are deleted after 72 hours.
+  </Step>
+</Steps>
+
+## Principles
+
+- **The receipt never travels in the lookup request or its answer.** Creating a lookup always answers `202` with no receipt. The receipt goes to the card partner in a separate, signed webhook.
+- **Lookups are automatic.** Card partners send them from their own transaction records, for example when a transaction posts. A lookup never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
+- **Smartbills keeps as little as it can.** All sales data stays in the POS. Smartbills holds only the routing values each POS registers, deletes each receipt once it is acknowledged or after 72 hours, and keeps a delivery reference for 120 days only when the card partner follows updates.
+- **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
+- **Card partners never learn which POS served a merchant**, the POS's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.
+
+## Where to start
+
+<CardGroup cols={2}>
+  <Card title="Card partners" icon="credit-card" href="/receipt-network/getting-started">
+    Then read authentication, field recommendations and webhooks and events. Test with the sandbox descriptors.
+  </Card>
+  <Card title="POS providers" icon="store" href="/receipt-network/getting-started">
+    Then read verify Smartbills' token, build the search endpoint, matching rules and register merchants.
+  </Card>
+</CardGroup>
+
+Everyone should read [Conventions](/receipt-network/conventions) for versioning, idempotency, pagination, money and IDs. [Codes and formats](/receipt-network/codes-and-formats) lists every status, error code and enum.
+
+## Environments
+
+<Environments />
+
+The sandbox has its own credentials, keys and webhook secrets. Nothing from the sandbox reaches production, and the reverse.
+
+<Note>
+Code samples in these docs use environment variables instead of URLs: `$SMARTBILLS_BASE_URL` for the base URL of your environment, `$SMARTBILLS_TOKEN_URL` for the token URL, `SMARTBILLS_AUTH_ISSUER` for the issuer your client assertion names as `aud`, and `SMARTBILLS_ISSUER` and `SMARTBILLS_JWKS_URL` for the token issuer and signing keys. Take their values from the table above.
+</Note>
+
+## API reference
+
+<Operations />

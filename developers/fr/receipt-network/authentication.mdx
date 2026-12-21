@@ -1,0 +1,162 @@
+---
+title: 'Authentification'
+description: 'OAuth avec private_key_jwt pour appeler Smartbills, jetons de Smartbills vers le PDV et webhooks signés vers le partenaire de cartes.'
+noindex: true
+---
+
+import Environments from '/snippets/receipt-network/fr/environments.mdx';
+import Scopes from '/snippets/receipt-network/fr/scopes.mdx';
+import WebhookHeaders from '/snippets/receipt-network/fr/webhook-headers.mdx';
+
+Les appels vont dans trois sens, et chaque sens a sa propre preuve d’identité.
+
+| Sens | Qui appelle | Preuve | Qui vérifie |
+| --- | --- | --- | --- |
+| Vers Smartbills | Partenaires de cartes et fournisseurs de PDV | Jeton d’accès OAuth 2.0, obtenu avec `private_key_jwt` | Smartbills |
+| Vers le PDV | Smartbills, pour les recherches et les récupérations de reçus | JWT porteur ES256 signé par Smartbills | Le PDV |
+| Vers le partenaire de cartes | Smartbills, pour les webhooks | `X-Smartbills-Signature-V2`, une signature HMAC-SHA256 | Le partenaire de cartes |
+
+Aucun secret partagé ne voyage dans une requête. Le bac à sable et la production ont des identifiants, des clés et des secrets distincts.
+
+<Environments />
+
+## Appeler Smartbills
+
+Smartbills utilise l’octroi OAuth 2.0 par identifiants client, avec l’authentification client `private_key_jwt` (RFC 7523). Vous détenez une clé privée; Smartbills détient votre clé publique. Vous prouvez votre identité en signant une assertion client de courte durée, échangée contre un jeton d’accès.
+
+<Steps>
+  <Step title="Inscrire votre clé publique">
+    Générez une paire de clés EC P-256 (pour `ES256`) ou RSA (pour `PS256`) et donnez la clé publique (en JWK ou JWKS) à Smartbills à l’intégration. Gardez la clé privée dans votre gestionnaire de secrets. Utilisez une clé différente pour le bac à sable et pour la production. Vous recevez un identifiant client par environnement; il commence par `receipt-partner-`.
+  </Step>
+  <Step title="Signer une assertion client">
+    Un JWT signé avec votre clé privée. Le serveur d’autorisation le refuse si une seule ligne du tableau ci-dessous n’est pas respectée.
+  </Step>
+  <Step title="Demander un jeton">
+    Envoyez l’assertion à l’URL du jeton avec les portées requises. Envoyez le jeton dans `Authorization: Bearer` à chaque appel, et réutilisez-le jusqu’à peu avant l’échéance de `expires_in`.
+  </Step>
+</Steps>
+
+| Élément | Valeur |
+| --- | --- |
+| `alg` (en-tête) | `ES256` ou `PS256`. |
+| `typ` (en-tête) | `client-authentication+jwt`. |
+| `kid` (en-tête) | L’identifiant de la clé publique inscrite. |
+| `iss`, `sub` | Tous deux votre identifiant client. |
+| `aud` | L’émetteur du serveur d’autorisation, tiré du tableau des environnements, en une seule chaîne. Pas l’URL du jeton, ni un tableau, même s’il ne contient que l’émetteur. |
+| `jti` | Nouveau pour chaque assertion. Un `jti` déjà utilisé est refusé. |
+| `iat`, `exp` | `iat` à maintenant et `exp` au plus 5 minutes plus tard. Le serveur tolère 30 secondes d’écart d’horloge. |
+
+Une assertion refusée reçoit l’erreur OAuth `invalid_client`, sans la raison : vérifiez d’abord `aud` et `typ`.
+
+<CodeGroup>
+```bash Shell
+curl -X POST "$SMARTBILLS_TOKEN_URL" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "grant_type=client_credentials" \
+  --data-urlencode "client_id=$SMARTBILLS_CLIENT_ID" \
+  --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
+  --data-urlencode "client_assertion=$CLIENT_ASSERTION" \
+  --data-urlencode "scope=receipts.lookups.write receipts.lookups.read"
+```
+
+```js Node.js
+import { SignJWT, importPKCS8 } from 'jose';
+import crypto from 'node:crypto';
+
+const TOKEN_URL = process.env.SMARTBILLS_TOKEN_URL; // tableau des environnements ci-dessus
+const AUTH_ISSUER = process.env.SMARTBILLS_AUTH_ISSUER; // l’aud de l’assertion, tableau des environnements ci-dessus
+const CLIENT_ID = process.env.SMARTBILLS_CLIENT_ID;
+const KEY = await importPKCS8(process.env.SMARTBILLS_PRIVATE_KEY, 'ES256');
+
+let cached = { token: null, until: 0 };
+
+export async function smartbillsToken(scopes) {
+  if (cached.token && Date.now() < cached.until) return cached.token;
+  const assertion = await new SignJWT({})
+    .setProtectedHeader({ alg: 'ES256', typ: 'client-authentication+jwt', kid: process.env.SMARTBILLS_KEY_ID })
+    .setIssuer(CLIENT_ID)
+    .setSubject(CLIENT_ID)
+    .setAudience(AUTH_ISSUER) // l’émetteur, jamais l’URL du jeton
+    .setJti(crypto.randomUUID())
+    .setIssuedAt()
+    .setExpirationTime('2m')
+    .sign(KEY);
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: CLIENT_ID,
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: assertion,
+      scope: scopes.join(' '),
+    }),
+  });
+  if (!res.ok) throw new Error(`Token request failed: ${res.status}`);
+  const body = await res.json();
+  cached = { token: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 };
+  return cached.token;
+}
+```
+</CodeGroup>
+
+### Portées
+
+Ne demandez que les portées nécessaires. Un appel sans la bonne portée répond `403` avec `FORBIDDEN`.
+
+<Scopes />
+
+## Smartbills appelle le PDV
+
+Chaque recherche et chaque récupération de reçu que Smartbills envoie au PDV porte un JWT signé par Smartbills en ES256. Chaque environnement a son propre émetteur et ses propres clés de signature, listés dans le tableau ci-dessus et publiés par [les clés publiques de signature de Smartbills](/fr/receipt-network/reference/get-jwks). Gardez les clés en cache jusqu’à 24 heures et récupérez-les de nouveau quand vous voyez un `kid` inconnu.
+
+| Revendication | Vérification |
+| --- | --- |
+| `alg` (en-tête) | Exactement `ES256`. Refusez tout le reste, y compris `none`. |
+| `typ` (en-tête) | `JWT`. |
+| `kid` (en-tête) | Une clé du JWKS de l’environnement. |
+| `iss` | L’émetteur du jeton de l’environnement. |
+| `aud` | Votre `baseUrl` inscrite, exactement. |
+| `iat`, `exp` | `exp` tombe 60 secondes après `iat`. Tolérez 60 secondes d’écart d’horloge. |
+| `jti` | Jamais accepté auparavant. Gardez chaque `jti` jusqu’à son `exp` et refusez une répétition. |
+| `htm` | La méthode HTTP de l’appel, comme `POST`. |
+| `htu` | L’URL complète appelée : votre `baseUrl` inscrite sans barre oblique finale, suivie du chemin et de la chaîne de requête, comme `{baseUrl}/receipts/search`. |
+| `body_sha256` | Le SHA-256 des octets exacts du corps reçu, en base64url sans remplissage. Présent seulement quand l’appel a un corps, donc jamais sur un `GET`. |
+
+Smartbills envoie le même jeton sur `GET /health`, avec un `htu` qui se termine par `/health` et sans `body_sha256` : une seule vérification protège les trois routes.
+
+Si une vérification échoue, répondez `401` avec un corps RFC 9457 et ne faites rien. Smartbills le vérifie à l’inscription de votre point de terminaison et dans le scénario de conformité `INVALID_TOKEN`. Le pas-à-pas, avec du code, est dans [vérifier le jeton de Smartbills](/fr/receipt-network/guides/verify-smartbills-token).
+
+<Tip>
+Vous pouvez aussi n’autoriser que les adresses IP sortantes publiées par Smartbills. Le jeton reste la preuve; la liste d’autorisation est une seconde couche.
+</Tip>
+
+## Smartbills appelle le partenaire de cartes
+
+Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), sous Réseau de reçus, Webhook. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL; copiez-le dans votre gestionnaire de secrets. Vous pouvez le renouveler au même endroit. Chaque livraison porte quatre en-têtes :
+
+<WebhookHeaders />
+
+Pour vérifier une livraison :
+
+1. Lisez le corps brut en octets, avant tout décodage JSON.
+2. Refusez la livraison si `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
+3. Calculez le HMAC-SHA256 de l’horodatage, d’un point et du corps brut avec votre secret de signature, puis encodez-le en base64.
+4. Comparez-le à `X-Smartbills-Signature-V2` en temps constant. Refusez la livraison s’ils diffèrent.
+5. Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`.
+
+```js Node.js
+import crypto from 'node:crypto';
+
+export function verifyWebhook(headers, rawBody, secret) {
+  const ts = headers['x-smartbills-timestamp'];
+  const sig = headers['x-smartbills-signature-v2'] || '';
+  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+```
+
+Le traitement complet est dans [webhooks et événements](/fr/receipt-network/guides/webhooks-and-events).

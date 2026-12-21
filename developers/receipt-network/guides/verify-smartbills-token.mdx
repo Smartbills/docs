@@ -1,0 +1,185 @@
+---
+title: "Verify Smartbills' token"
+description: 'Check the ES256 bearer token on every search and receipt fetch Smartbills sends your endpoint.'
+noindex: true
+---
+
+import Environments from '/snippets/receipt-network/en/environments.mdx';
+
+For POS providers. Every search and receipt fetch Smartbills sends to your endpoint carries an ES256 bearer token. Verify it on every call, before you search anything. If any check fails, answer `401` with an RFC 9457 body, run nothing and log the reason.
+
+<Environments />
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SB as Smartbills
+    participant POS as POS
+    participant K as Smartbills JWKS
+    SB->>POS: POST /receipts/search, Bearer JWT
+    Note over POS: Read kid from the token header
+    POS->>K: GET the JWKS, if kid is unknown
+    K-->>POS: Public keys, cache up to 24 hours
+    Note over POS: Verify signature, iss, aud, exp, jti, htm, htu, body_sha256
+    POS-->>SB: 200 with a status, or 401
+```
+
+## What you check
+
+1. The header says `alg` `ES256`, `typ` `JWT`, and a `kid` you can find in the JWKS of the environment.
+2. The signature verifies with that key.
+3. `iss` is the environment's token issuer and `aud` is your registered `baseUrl`.
+4. `exp` is 60 seconds after `iat` and still in the future, allowing 60 seconds of clock skew.
+5. `jti` has not been accepted before.
+6. `htm` is the method of this call and `htu` its full URL: your registered `baseUrl` without a trailing slash, then the path and query string.
+7. When the call has a body, `body_sha256` is the base64url SHA-256 of the exact bytes you received. A `GET` has no body and no `body_sha256`.
+
+<Steps>
+  <Step title="Keep the raw body and the full URL">
+    `body_sha256` covers the bytes Smartbills sent: hash them before your framework parses or re-serializes the JSON. `htu` is the full URL Smartbills called, so rebuild it from your registered `baseUrl` plus the path and query you received, rather than from a `Host` header a proxy may rewrite. On a receipt fetch, `htu` ends with `?merchantId=` and the merchant ID. Smartbills also sends a token on `GET /health`, with no `body_sha256`: the same check passes it.
+  </Step>
+  <Step title="Fetch and cache the keys">
+    Fetch the JWKS of the environment. Cache it for up to 24 hours. When a token names a `kid` you do not have, fetch the set again once, then refuse the token if the `kid` is still missing. Keys can then rotate without any change on your side.
+  </Step>
+  <Step title="Verify">
+    Use a maintained JWT library and check every claim, as in the samples below.
+  </Step>
+</Steps>
+
+<CodeGroup>
+```js Node.js
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import crypto from 'node:crypto';
+
+// From the environments table: the token issuer and JWKS of the environment you run in.
+const ISSUER = process.env.SMARTBILLS_ISSUER;
+const JWKS = createRemoteJWKSet(new URL(process.env.SMARTBILLS_JWKS_URL), {
+  cacheMaxAge: 24 * 60 * 60 * 1000, // keep keys up to 24 hours
+  cooldownDuration: 30 * 1000,      // refetch at most every 30 s on an unknown kid
+});
+const BASE_URL = process.env.POS_BASE_URL.replace(/\/+$/, ''); // the baseUrl you registered, such as https://pos.example.com/smartbills
+
+const seenJti = new Map(); // use Redis or your database with several instances
+
+export class Unauthorized extends Error {}
+
+// pathAndQuery: '/receipts/search' or '/receipts/rcpt_8f41c2?merchantId=MLX0Z8K4QH'
+// rawBody: Buffer of the exact bytes received, or null for a GET
+export async function verifySmartbillsCall({ authorization, method, pathAndQuery, rawBody }) {
+  const token = /^Bearer (.+)$/.exec(authorization || '')?.[1];
+  if (!token) throw new Unauthorized('No bearer token');
+
+  let payload;
+  try {
+    ({ payload } = await jwtVerify(token, JWKS, {
+      issuer: ISSUER,
+      audience: BASE_URL,
+      algorithms: ['ES256'],
+      typ: 'JWT',
+      clockTolerance: 60,
+      requiredClaims: ['iat', 'exp', 'jti', 'htm', 'htu'],
+    }));
+  } catch (err) {
+    throw new Unauthorized(`Token refused: ${err.code || err.message}`);
+  }
+
+  if (payload.htm !== method) throw new Unauthorized('htm does not match');
+  if (payload.htu !== BASE_URL + pathAndQuery) throw new Unauthorized('htu does not match');
+
+  if (rawBody && rawBody.length > 0) {
+    const hash = crypto.createHash('sha256').update(rawBody).digest('base64url'); // no padding
+    if (payload.body_sha256 !== hash) throw new Unauthorized('body_sha256 does not match');
+  } else if (payload.body_sha256 !== undefined) {
+    throw new Unauthorized('body_sha256 on a call without a body');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  for (const [jti, exp] of seenJti) if (exp + 60 < now) seenJti.delete(jti);
+  if (seenJti.has(payload.jti)) throw new Unauthorized('jti replayed');
+  seenJti.set(payload.jti, payload.exp);
+  return payload;
+}
+```
+
+```csharp C#
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+// issuer and jwksUrl: from the environments table. baseUrl: the baseUrl you registered.
+public sealed class SmartbillsTokenVerifier(HttpClient http, string issuer, string jwksUrl, string baseUrl)
+{
+    readonly JsonWebTokenHandler _handler = new();
+    readonly ConcurrentDictionary<string, long> _seenJti = new(); // use a shared store with several instances
+    JsonWebKeySet? _keys;
+    DateTimeOffset _keysAt;
+
+    async Task<JsonWebKeySet> KeysAsync(bool refresh)
+    {
+        if (_keys is null || refresh || DateTimeOffset.UtcNow - _keysAt > TimeSpan.FromHours(24))
+        {
+            _keys = new JsonWebKeySet(await http.GetStringAsync(jwksUrl));
+            _keysAt = DateTimeOffset.UtcNow;
+        }
+        return _keys;
+    }
+
+    // Returns null when the call is genuine, or the reason to answer 401.
+    public async Task<string?> VerifyAsync(string? authorization, string method, string pathAndQuery, byte[] rawBody)
+    {
+        if (authorization is null || !authorization.StartsWith("Bearer ")) return "No bearer token";
+        var token = authorization["Bearer ".Length..];
+        var kid = new JsonWebToken(token).Kid;
+        var keys = await KeysAsync(refresh: false);
+        if (!keys.Keys.Any(k => k.Kid == kid)) keys = await KeysAsync(refresh: true);
+
+        var result = await _handler.ValidateTokenAsync(token, new TokenValidationParameters
+        {
+            ValidIssuer = issuer,
+            ValidAudience = baseUrl,
+            ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
+            ValidTypes = ["JWT"],
+            IssuerSigningKeys = keys.GetSigningKeys(),
+            ClockSkew = TimeSpan.FromSeconds(60),
+            RequireExpirationTime = true,
+        });
+        if (!result.IsValid) return $"Token refused: {result.Exception?.Message}";
+
+        var jwt = (JsonWebToken)result.SecurityToken;
+        if (jwt.GetClaim("htm").Value != method) return "htm does not match";
+        if (jwt.GetClaim("htu").Value != baseUrl + pathAndQuery) return "htu does not match";
+        var hasHash = jwt.TryGetPayloadValue<string>("body_sha256", out var bodyHash);
+        if (rawBody.Length > 0)
+        {
+            if (!hasHash || bodyHash != Base64UrlEncoder.Encode(SHA256.HashData(rawBody))) return "body_sha256 does not match";
+        }
+        else if (hasHash) return "body_sha256 on a call without a body";
+        if (!_seenJti.TryAdd(jwt.Id, new DateTimeOffset(jwt.ValidTo).ToUnixTimeSeconds())) return "jti replayed";
+        return null;
+    }
+}
+```
+</CodeGroup>
+
+## Answer 401 the right way
+
+```json
+{ "type": "https://api.smartbills.io/problems/unauthorized", "title": "Unauthorized", "status": 401, "code": "UNAUTHORIZED", "detail": "Token refused." }
+```
+
+Do not say which check failed in the response; log it on your side. Smartbills tests the refusal when you [register your endpoint](/receipt-network/reference/put-endpoint) (`INVALID_TOKEN_PROBE`) and in the conformance scenario `INVALID_TOKEN`.
+
+## Common mistakes
+
+| Mistake | What happens | Fix |
+| --- | --- | --- |
+| Hashing the parsed and re-serialized JSON | `body_sha256` never matches | Hash the raw bytes. |
+| Using hex or padded base64 for the hash | `body_sha256` never matches | Base64url, no padding. |
+| Dropping the query string from `htu` | Every receipt fetch is refused | Compare with the full URL, query string included. |
+| Comparing `aud` with your host only | Every token is refused | Compare with the full `baseUrl` you registered. |
+| Production issuer and keys in the sandbox | Every sandbox token is refused | Use the sandbox issuer and JWKS there. |
+| No clock skew allowance | Some tokens refused at random | Allow 60 seconds and keep your clock in sync. `/health` reports your clock so Smartbills can flag a skew over 30 seconds. |
+| Fetching the JWKS on every call | Slow searches, timeouts | Cache up to 24 hours, refetch only on an unknown `kid`. |
+| Keeping `jti` in memory on several instances | Replays slip through | Use a shared store with expiry. |
+| Accepting `alg` from the token | Downgrade attacks | Allow `ES256` only. |

@@ -1,0 +1,177 @@
+---
+title: 'Conventions'
+description: 'Versioning, headers, rate limits, retries, idempotency, pagination, errors, money, dates, IDs and limits.'
+noindex: true
+---
+
+The conventions every endpoint shares.
+
+## Versioning
+
+The API version is a date, sent in the `Smartbills-Version` header, not in the path. The current version is `2027-01-15`.
+
+- Your client is pinned to a version at onboarding. Leave the header out to use it, or send it to be explicit.
+- Every response echoes the version that served it.
+- Within one version, Smartbills only adds: new optional fields, new enum values, new endpoints. Ignore what you do not know.
+- Breaking changes come in a new dated version. When a version is deprecated, you have 6 months to move.
+- Smartbills sends its version to the POS in the same header. A POS that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
+
+Some enums are open: `LookupReason` says so. Fall back on `status` for a value you do not know.
+
+## Headers
+
+| Header | Direction | Use |
+| --- | --- | --- |
+| `Authorization` | Request | `Bearer` and a token: an OAuth token to Smartbills, Smartbills' ES256 JWT to the POS. |
+| `Smartbills-Version` | Both | The dated API version. Every response from Smartbills carries it. |
+| `Smartbills-Request-Id` | Response, and request to the POS | On every response from Smartbills: quote it to support. On a search sent to the POS: the `requestId` of the search. |
+| `Idempotency-Key` | Request | Required on every `POST` to Smartbills. 8 to 255 characters. |
+| `Idempotent-Replayed` | Response | `true` when the answer replays an earlier request with the same key. |
+| `ETag` | Response | On `GET` and `PUT` of `/v1/endpoint` and `/v1/merchants/{merchantId}`: the version you read. |
+| `If-Match` | Request | The `ETag` you read, on `PUT` and `DELETE` of those resources. A mismatch answers `412` with `PRECONDITION_FAILED`. |
+| `Location` | Response | The URL of a new lookup. |
+| `Retry-After` | Response | Seconds to wait, on `429` and `503`. |
+| `Content-Type` | Both | `application/json`; `application/problem+json` for errors; `application/x-ndjson` or `application/gzip` for an import file. |
+| `Accept` | Request | `application/pdf` on [Get a lookup](/receipt-network/reference/get-lookup) for the receipt as a PDF. |
+| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/receipt-network/authentication#smartbills-calling-the-card-partner). |
+
+## Rate limits
+
+Limits apply per client. Over the limit, Smartbills answers `429` with `RATE_LIMITED` and `Retry-After`.
+
+| API | Production | Sandbox |
+| --- | --- | --- |
+| Card partner API (`/v1/lookups`, `/v1/events`) | 100 requests a second, bursts of 200 | 10 requests a second, bursts of 20 |
+| POS management API | 20 requests a second, bursts of 40 | 5 requests a second, bursts of 10 |
+
+The sandbox is for building and certifying an integration, not for load tests.
+
+Searches Smartbills sends to a POS follow the `maxRequestsPerSecond` the POS registered.
+
+## Retries Smartbills makes
+
+| What | When Smartbills tries again |
+| --- | --- |
+| A search answered `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds`, 60 to 86,400; 900 when absent. |
+| A search that failed: timeout, connection failure, `429`, `5xx` or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the lookup's `deadlineAt`. Every retry reuses the `requestId`. |
+| A receipt source with 5 failed searches in a row | Paused for 30 seconds. One probe search then decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt. |
+| A webhook not answered with `2XX` | After 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and 24 hours, then the event is marked `FAILED`. |
+
+## Idempotency
+
+Every `POST` to Smartbills needs an `Idempotency-Key` header. Use one key per operation you mean to do once, such as one key per transaction for a lookup.
+
+- Smartbills keeps each key for 24 hours.
+- A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice.
+- The same key with a different body answers `409` with `IDEMPOTENCY_KEY_REUSED`.
+- A retry while the first request still runs answers `409` with `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Wait and retry with the same key.
+- A missing key answers `400` with `IDEMPOTENCY_KEY_REQUIRED`.
+
+`PUT` and `DELETE` are idempotent by nature. The POS answers searches the same way: a retry carries the same `requestId` and must get the same answer.
+
+## Pagination
+
+List endpoints return a page of results, newest first, and a cursor.
+
+```json
+{ "data": [ { "id": "lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F", "status": "FOUND" } ], "nextCursor": "eyJiZWZvcmUiOiJsa3BfMDFKRjNaSzhRMiJ9" }
+```
+
+- `limit` sets the page size, from 1 to 200, default 50.
+- Pass `nextCursor` as `cursor` to get the next page. Keep the same filters.
+- `nextCursor` is `null` on the last page. Treat cursors as opaque.
+
+## Errors
+
+Errors follow RFC 9457 (`application/problem+json`) in both directions: from Smartbills to you, and from the POS to Smartbills.
+
+```json
+{
+  "type": "https://api.smartbills.io/problems/validation-failed",
+  "title": "Validation failed",
+  "status": 422,
+  "code": "VALIDATION_FAILED",
+  "detail": "2 fields are invalid.",
+  "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "errors": [
+    { "field": "/transaction/amounts/total/currency", "code": "REQUIRED_FIELD", "message": "currency is required." },
+    { "field": "/transaction/card/last4", "code": "INVALID_FORMAT", "message": "Must be 4 digits." }
+  ]
+}
+```
+
+- Branch on `code`. It is stable. `title` and `detail` are for people and may change.
+- `errors` lists each invalid field: `field` is a JSON Pointer into your request, `code` a [field error code](/receipt-network/codes-and-formats#field-error-codes).
+- `checks` lists the verification checks on `ENDPOINT_VERIFICATION_FAILED`, and `receiptStatus` says why on `RECEIPT_GONE`.
+
+Every code is listed in [codes and formats](/receipt-network/codes-and-formats).
+
+## Money
+
+Money is always an object with a decimal string and a currency, in requests and in receipts: `{ "amount": "27.61", "currency": "CAD" }`.
+
+- `amount` is a string, never a JSON number: many JSON parsers read numbers as binary floats and round them.
+- Totals use exactly the currency's minor digits: `"27.61"` for CAD, `"1500"` for JPY, `"12.345"` for KWD.
+- Unit prices and quantities may use up to 6 decimals, such as `"1.689"` per litre of fuel.
+- `currency` is an uppercase ISO 4217 code. Every amount in a receipt is in the currency of its `total`.
+
+## Dates and times
+
+- Fields ending in `At` are RFC 3339 timestamps with an offset: `2026-11-14T19:42:00-05:00`.
+- Fields ending in `Date` are calendar dates: `2026-11-16`.
+- Send the offset you have; do not convert local times to UTC and drop the offset.
+
+## IDs
+
+| Prefix | What | Example |
+| --- | --- | --- |
+| `lkp_` | A lookup | `lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
+| `req_` | A search sent to a POS, and the request ID of an error | `req_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
+| `imp_` | A merchant import | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
+| `evt_` | A webhook event | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
+
+Smartbills IDs are the prefix and a 26-character ULID, so they sort by creation time. Your own IDs travel as they are: `clientReference` (up to 64 characters, filterable, not unique), the POS's merchant ID (up to 128 characters, case-sensitive, URL-encoded in paths; `batch` and `imports` are reserved) and the POS's `receiptId` (up to 64 characters).
+
+## Nested objects
+
+Related values are grouped in nested objects rather than spread over prefixed fields:
+
+| Object | Groups |
+| --- | --- |
+| `transaction.amounts` | `total`, `cardholder` and `cashback`. |
+| `transaction.merchant.network` | How the card network identifies the merchant: acceptor, terminal, descriptor, location, category, facilitator. |
+| `transaction.card` and `card.wallet` | Brand, first six, last four, entry mode; the wallet type and the token's last four. |
+| `transaction.references` | Network transaction ID, acquirer reference number, merchant reference, retrieval reference number. |
+| `receipt.payments[].card` | Authorization code, entry method, brand and last four, EMV application. |
+
+The transaction object is the same in both directions: card partners send it to Smartbills, and the POS receives it in each search with `merchant.id` added after routing.
+
+## Unknown and absent fields
+
+- A field you do not have may be absent or `null`. Do not send empty strings or placeholders such as `"0000"`.
+- Writes refuse fields the schema does not define, with `UNKNOWN_FIELD`.
+- Reads may gain fields within a version. Ignore fields you do not know.
+- The POS must ignore unknown fields in a search; the conformance scenario `UNKNOWN_FIELDS` tests it.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Lookups per batch | 100 |
+| Merchant batch | 1,000 operations and 5 MB |
+| Import file | 2 GB and 5,000,000 lines |
+| Acceptors per merchant | 50 |
+| Terminal IDs per acceptor | 200 |
+| Descriptors per acceptor | 20 |
+| Line items per receipt | 1,000 |
+| Search answer, receipt included | 1 MB |
+| Lookup deadline | 72 hours by default, at most 7 days |
+| Receipt held for acknowledgement | 72 hours |
+| Updates followed | 120 days |
+| Receipt changes accepted | For receipts returned in the last 180 days |
+| Searches log | 30 days |
+| Webhook delivery log | 13 months, metadata only |
+| Search timeout | 2.5 seconds |
+| Health check answer | 1 second |
+| JWKS cache | Up to 24 hours |
+| Idempotency keys kept | 24 hours |

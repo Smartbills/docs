@@ -1,0 +1,303 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Smartbills developers",
+  "description": "Build on Smartbills: the receipt network API for card partners and receipt sources, with guides, references and sandbox testing.",
+  "logo": {
+    "dark": "/logo/dark.svg",
+    "light": "/logo/light.svg",
+    "href": "https://developers.smartbills.io"
+  },
+  "favicon": "/favicon.ico",
+  "colors": {
+    "primary": "#171717",
+    "light": "#FAFAFA",
+    "dark": "#171717"
+  },
+  "theme": "mint",
+  "appearance": {
+    "default": "dark"
+  },
+  "seo": {
+    "indexing": "all",
+    "metatags": {
+      "og:site_name": "Smartbills developers",
+      "og:type": "website",
+      "og:locale": "en_CA",
+      "og:image": "https://cdn.smartbills.io/public/assets/icons/512x512.png",
+      "twitter:card": "summary_large_image",
+      "twitter:image": "https://cdn.smartbills.io/public/assets/icons/512x512.png",
+      "twitter:site": "@smartbills",
+      "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    },
+    "organization": {
+      "name": "Smartbills",
+      "legalName": "Smartbills Inc.",
+      "url": "https://smartbills.io",
+      "logo": "https://cdn.smartbills.io/public/assets/icons/512x512.png",
+      "sameAs": [
+        "https://www.linkedin.com/company/smartbills",
+        "https://x.com/smartbills"
+      ]
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Help center",
+        "href": "https://docs.smartbills.io"
+      },
+      {
+        "label": "Support",
+        "href": "mailto:support@smartbills.ca"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Console",
+      "href": "https://developers.smartbills.io"
+    }
+  },
+  "footer": {
+    "socials": {
+      "x": "https://x.com/smartbills",
+      "github": "https://github.com/smartbills",
+      "linkedin": "https://www.linkedin.com/company/smartbills"
+    }
+  },
+  "navigation": {
+    "languages": [
+      {
+        "language": "en",
+        "tabs": [
+          {
+            "tab": "Receipt network",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "receipt-network/overview",
+                  "receipt-network/getting-started",
+                  "receipt-network/use-cases"
+                ]
+              },
+              {
+                "group": "API basics",
+                "pages": [
+                  "receipt-network/authentication",
+                  "receipt-network/conventions",
+                  "receipt-network/field-recommendations"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "receipt-network/guides/verify-smartbills-token",
+                  "receipt-network/guides/search-endpoint",
+                  "receipt-network/guides/matching-rules",
+                  "receipt-network/guides/register-merchants",
+                  "receipt-network/guides/receipt-fields",
+                  "receipt-network/guides/receipt-changes",
+                  "receipt-network/guides/webhooks-and-events"
+                ]
+              },
+              {
+                "group": "Testing",
+                "pages": [
+                  "receipt-network/testing"
+                ]
+              },
+              {
+                "group": "Card partner API",
+                "pages": [
+                  "receipt-network/reference/list-lookups",
+                  "receipt-network/reference/create-lookup",
+                  "receipt-network/reference/create-lookups-batch",
+                  "receipt-network/reference/get-lookup",
+                  "receipt-network/reference/cancel-lookup",
+                  "receipt-network/reference/acknowledge-lookup",
+                  "receipt-network/reference/list-events",
+                  "receipt-network/reference/redeliver-event"
+                ]
+              },
+              {
+                "group": "POS management API",
+                "pages": [
+                  "receipt-network/reference/get-endpoint",
+                  "receipt-network/reference/put-endpoint",
+                  "receipt-network/reference/run-test-search",
+                  "receipt-network/reference/get-certification",
+                  "receipt-network/reference/list-merchants",
+                  "receipt-network/reference/get-merchant",
+                  "receipt-network/reference/put-merchant",
+                  "receipt-network/reference/delete-merchant",
+                  "receipt-network/reference/batch-merchants",
+                  "receipt-network/reference/list-merchant-imports",
+                  "receipt-network/reference/create-merchant-import",
+                  "receipt-network/reference/get-merchant-import",
+                  "receipt-network/reference/upload-merchant-import-file",
+                  "receipt-network/reference/start-merchant-import",
+                  "receipt-network/reference/confirm-merchant-import",
+                  "receipt-network/reference/cancel-merchant-import",
+                  "receipt-network/reference/list-searches",
+                  "receipt-network/reference/report-receipt-change",
+                  "receipt-network/reference/get-jwks"
+                ]
+              },
+              {
+                "group": "POS-hosted API",
+                "pages": [
+                  "receipt-network/reference/pos-receipt-search",
+                  "receipt-network/reference/pos-get-receipt",
+                  "receipt-network/reference/pos-health"
+                ]
+              },
+              {
+                "group": "Events",
+                "pages": [
+                  "receipt-network/reference/event-lookup-completed",
+                  "receipt-network/reference/event-receipt-updated",
+                  "receipt-network/reference/event-receipt-revoked",
+                  "receipt-network/reference/event-receipt-expired"
+                ]
+              },
+              {
+                "group": "Codes and formats",
+                "pages": [
+                  "receipt-network/codes-and-formats"
+                ]
+              },
+              {
+                "group": "Support",
+                "pages": [
+                  "receipt-network/faq",
+                  "receipt-network/release-history"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "language": "fr",
+        "tabs": [
+          {
+            "tab": "Réseau de reçus",
+            "groups": [
+              {
+                "group": "Pour commencer",
+                "pages": [
+                  "fr/receipt-network/overview",
+                  "fr/receipt-network/getting-started",
+                  "fr/receipt-network/use-cases"
+                ]
+              },
+              {
+                "group": "Notions de base de l’API",
+                "pages": [
+                  "fr/receipt-network/authentication",
+                  "fr/receipt-network/conventions",
+                  "fr/receipt-network/field-recommendations"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "fr/receipt-network/guides/verify-smartbills-token",
+                  "fr/receipt-network/guides/search-endpoint",
+                  "fr/receipt-network/guides/matching-rules",
+                  "fr/receipt-network/guides/register-merchants",
+                  "fr/receipt-network/guides/receipt-fields",
+                  "fr/receipt-network/guides/receipt-changes",
+                  "fr/receipt-network/guides/webhooks-and-events"
+                ]
+              },
+              {
+                "group": "Tests",
+                "pages": [
+                  "fr/receipt-network/testing"
+                ]
+              },
+              {
+                "group": "API des partenaires de cartes",
+                "pages": [
+                  "fr/receipt-network/reference/list-lookups",
+                  "fr/receipt-network/reference/create-lookup",
+                  "fr/receipt-network/reference/create-lookups-batch",
+                  "fr/receipt-network/reference/get-lookup",
+                  "fr/receipt-network/reference/cancel-lookup",
+                  "fr/receipt-network/reference/acknowledge-lookup",
+                  "fr/receipt-network/reference/list-events",
+                  "fr/receipt-network/reference/redeliver-event"
+                ]
+              },
+              {
+                "group": "API de gestion des PDV",
+                "pages": [
+                  "fr/receipt-network/reference/get-endpoint",
+                  "fr/receipt-network/reference/put-endpoint",
+                  "fr/receipt-network/reference/run-test-search",
+                  "fr/receipt-network/reference/get-certification",
+                  "fr/receipt-network/reference/list-merchants",
+                  "fr/receipt-network/reference/get-merchant",
+                  "fr/receipt-network/reference/put-merchant",
+                  "fr/receipt-network/reference/delete-merchant",
+                  "fr/receipt-network/reference/batch-merchants",
+                  "fr/receipt-network/reference/list-merchant-imports",
+                  "fr/receipt-network/reference/create-merchant-import",
+                  "fr/receipt-network/reference/get-merchant-import",
+                  "fr/receipt-network/reference/upload-merchant-import-file",
+                  "fr/receipt-network/reference/start-merchant-import",
+                  "fr/receipt-network/reference/confirm-merchant-import",
+                  "fr/receipt-network/reference/cancel-merchant-import",
+                  "fr/receipt-network/reference/list-searches",
+                  "fr/receipt-network/reference/report-receipt-change",
+                  "fr/receipt-network/reference/get-jwks"
+                ]
+              },
+              {
+                "group": "API hébergée par le PDV",
+                "pages": [
+                  "fr/receipt-network/reference/pos-receipt-search",
+                  "fr/receipt-network/reference/pos-get-receipt",
+                  "fr/receipt-network/reference/pos-health"
+                ]
+              },
+              {
+                "group": "Événements",
+                "pages": [
+                  "fr/receipt-network/reference/event-lookup-completed",
+                  "fr/receipt-network/reference/event-receipt-updated",
+                  "fr/receipt-network/reference/event-receipt-revoked",
+                  "fr/receipt-network/reference/event-receipt-expired"
+                ]
+              },
+              {
+                "group": "Codes et formats",
+                "pages": [
+                  "fr/receipt-network/codes-and-formats"
+                ]
+              },
+              {
+                "group": "Soutien",
+                "pages": [
+                  "fr/receipt-network/faq",
+                  "fr/receipt-network/release-history"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/receipt-network/overview"
+    },
+    {
+      "source": "/fr",
+      "destination": "/fr/receipt-network/overview"
+    }
+  ]
+}

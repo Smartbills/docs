@@ -1,0 +1,198 @@
+---
+title: 'Build the search endpoint'
+description: 'Host the receipt search, the receipt fetch and the health check, then register them with Smartbills.'
+noindex: true
+---
+
+import SearchStatuses from '/snippets/receipt-network/en/search-statuses.mdx';
+import VerificationChecks from '/snippets/receipt-network/en/verification-checks.mdx';
+
+For POS providers. You host three endpoints under one HTTPS base URL, register that URL with Smartbills, and answer each search within 2.5 seconds.
+
+| Endpoint | Required | Purpose | Timeout |
+| --- | --- | --- | --- |
+| [`POST {baseUrl}/receipts/search`](/receipt-network/reference/pos-receipt-search) | Must | Smartbills asks for the receipt of one transaction, already routed to one of your merchants. | 2.5 s |
+| [`GET {baseUrl}/health`](/receipt-network/reference/pos-health) | Must | Answers `UP`, `DEGRADED` or `DOWN` with your clock. For monitoring only. | 1 s |
+| [`GET {baseUrl}/receipts/{receiptId}`](/receipt-network/reference/pos-get-receipt) | Should | Smartbills fetches the current version of a receipt after you report a change. | 2.5 s |
+
+Searches and receipt fetches carry a token to [verify](/receipt-network/guides/verify-smartbills-token). All three endpoints must ignore fields they do not know.
+
+## Receive the search
+
+Smartbills sends one transaction per search, already routed to one merchant, so you search that merchant's sales only. The headers carry the token, `Smartbills-Version` and `Smartbills-Request-Id` (the same value as `requestId`).
+
+```json A search request
+{
+  "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "attempt": 1,
+  "purpose": "EXPENSE",
+  "locale": "fr-CA",
+  "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
+  "transaction": {
+    "type": "CARD",
+    "direction": "DEBIT",
+    "amounts": { "total": { "amount": "27.61", "currency": "CAD" }, "cardholder": null, "cashback": null },
+    "transactedAt": "2026-11-14T19:42:00-05:00",
+    "settledDate": "2026-11-16",
+    "authorizations": [
+      { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" }, "authorizedAt": "2026-11-14T19:42:00-05:00" }
+    ],
+    "merchant": {
+      "id": "MLX0Z8K4QH",
+      "network": { "acceptorId": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" }
+    },
+    "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
+    "references": { "retrievalReferenceNumber": "631812345678" }
+  }
+}
+```
+
+- `transaction.merchant.id` is your own merchant ID, always present.
+- `requester` gives the card partner's type and a stable pseudonymous ID, never its name unless the card partner allows it.
+- Any field except `requestId`, `purpose`, `requester`, `transaction.type`, `transaction.amounts.total` and `transaction.merchant.id` may be `null` or absent.
+
+## Make retries safe
+
+A retry carries the same `requestId` and a higher `attempt`. Return the same answer: store your answer by `requestId` until the lookup's deadline (72 hours by default, at most 7 days) and replay it.
+
+| Your answer | Next attempt |
+| --- | --- |
+| `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds` (60 to 86,400; 900 when you leave it out). |
+| A failure: a timeout over 2.5 seconds, a connection failure, `429`, `5xx`, or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the lookup's `deadlineAt`. |
+| Anything else | No retry. The answer is final. |
+
+After 5 failed searches in a row, Smartbills pauses searches to you for 30 seconds. One probe search then decides: an answer resumes routing, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt.
+
+## Match the sale
+
+Apply [Smartbills' matching rules](/receipt-network/guides/matching-rules) within the routed merchant.
+
+## Answer
+
+Answer every search you could evaluate with HTTP `200`, a `status` and the `requestId` you received, within 2.5 seconds and in at most 1 MB, receipt included. HTTP errors are for failures only.
+
+<CodeGroup>
+```json FOUND
+{
+  "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "status": "FOUND",
+  "match": { "rule": "AUTHORIZATION_CODE", "paymentIndex": 0 },
+  "receiptVersion": 1,
+  "receipt": { "receiptId": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
+}
+```
+
+```json NOT_FOUND
+{ "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 900 }
+```
+
+```json MULTIPLE_FOUND
+{ "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "MULTIPLE_FOUND", "candidateCount": 2 }
+```
+</CodeGroup>
+
+The `FOUND` receipt above is cut short; a real one carries the full receipt. See the [receipt fields guide](/receipt-network/guides/receipt-fields). You send `match.rule`; Smartbills sets `match.confidence` from it.
+
+<SearchStatuses />
+
+A refunded sale still has a receipt: return it as it now stands, refund included. Only a voided sale answers `NOT_FOUND` with `VOIDED`.
+
+When the search cannot run, answer an error with an RFC 9457 body:
+
+| HTTP | `code` | When |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | The request is malformed. |
+| 400 | `UNSUPPORTED_VERSION` | You do not serve that `Smartbills-Version`. |
+| 401 | `UNAUTHORIZED` | Smartbills' token failed verification. |
+| 429 | `RATE_LIMITED` | You are over capacity. Include `Retry-After`. |
+| 500, 503 | `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE` | You failed or are down. Smartbills retries with the same `requestId`. |
+
+## A handler, end to end
+
+```js Node.js, Express
+import express from 'express';
+import { verifySmartbillsCall, Unauthorized } from './verify.js';
+import { findSales, buildReceipt, answers } from './sales.js';
+
+const app = express();
+app.use('/smartbills', express.raw({ type: 'application/json', limit: '256kb' }));
+
+const problem = (res, status, code, title) =>
+  res.status(status).type('application/problem+json')
+    .json({ type: `https://api.smartbills.io/problems/${code.toLowerCase().replace(/_/g, '-')}`, title, status, code });
+
+app.post('/smartbills/receipts/search', async (req, res) => {
+  try {
+    // req.url is the path and query under /smartbills, such as /receipts/search
+    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.url, rawBody: req.body });
+  } catch (e) {
+    if (e instanceof Unauthorized) return problem(res, 401, 'UNAUTHORIZED', 'Unauthorized');
+    throw e;
+  }
+  if (req.get('smartbills-version') !== '2027-01-15') return problem(res, 400, 'UNSUPPORTED_VERSION', 'Unsupported version');
+
+  let search;
+  try { search = JSON.parse(req.body.toString('utf8')); } catch { return problem(res, 400, 'BAD_REQUEST', 'Bad request'); }
+
+  const previous = await answers.get(search.requestId); // same requestId, same answer
+  if (previous) return res.json(previous);
+
+  const merchantId = search.transaction.merchant.id;
+  if (!(await isServed(merchantId))) return res.json(await answers.save({ requestId: search.requestId, status: 'NOT_FOUND', reason: 'MERCHANT_UNKNOWN' }));
+  if (await isOptedOut(merchantId)) return res.json(await answers.save({ requestId: search.requestId, status: 'NOT_FOUND', reason: 'MERCHANT_OPTED_OUT' }));
+
+  const result = await findSales(merchantId, search.transaction); // Smartbills' matching rules
+  let answer;
+  if (result.kind === 'one') {
+    answer = { requestId: search.requestId, status: 'FOUND', match: { rule: result.rule, paymentIndex: result.paymentIndex }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
+  } else if (result.kind === 'many') {
+    answer = { requestId: search.requestId, status: 'MULTIPLE_FOUND', candidateCount: result.count };
+  } else {
+    answer = { requestId: search.requestId, status: 'NOT_FOUND', reason: result.reason, ...(result.reason === 'NOT_READY' ? { retryAfterSeconds: 900 } : {}) };
+  }
+  res.json(await answers.save(answer));
+});
+
+app.get('/smartbills/health', (req, res) => {
+  const status = currentHealth(); // 'UP', 'DEGRADED' or 'DOWN'
+  res.status(status === 'DOWN' ? 503 : 200).json({ status, version: '2027-01-15', checkedAt: new Date().toISOString() });
+});
+```
+
+`isServed`, `isOptedOut`, `findSales`, `buildReceipt`, `currentHealth` and the `answers` store stand for your own code.
+
+## Report health
+
+`GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of more than 30 seconds.
+
+Smartbills calls it every 30 minutes, when you register your endpoint, and when someone checks your endpoint in the console. It is for monitoring only: it never takes you out of routing. Only failed searches do, briefly. Your availability is measured from real searches.
+
+## Register the endpoint
+
+Call [Register or replace your endpoint](/receipt-network/reference/put-endpoint) with your `baseUrl`, the `version` you serve and `maxRequestsPerSecond`, the capacity agreed at onboarding.
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/endpoint" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "baseUrl": "https://pos.example.com/smartbills", "version": "2027-01-15", "maxRequestsPerSecond": 50 }'
+```
+
+Smartbills verifies the endpoint before accepting it. If a check fails, the call answers `422` with `ENDPOINT_VERIFICATION_FAILED`, lists each check, and your previous endpoint stays live.
+
+<VerificationChecks />
+
+`baseUrl` is also the `aud` of every token Smartbills sends you. Replace it with the same call; send `If-Match` with the `ETag` you read to avoid overwriting a colleague's change.
+
+## Targets
+
+| Target | Value |
+| --- | --- |
+| Latency | p95 under 1 second at full volume. Smartbills times out at 2.5 seconds. |
+| Answer size | At most 1 MB, receipt included. |
+| Availability | 99.9% per month, measured from real searches. |
+| Overload | Answer `429` with `Retry-After` rather than slowing down. |
+| Freshness | A sale is searchable within 60 seconds of payment. |
+| History | 13 months of sales are searchable. |
+
+Serve Smartbills from capacity separate from checkout, so a burst of searches never slows a sale. Keep the transaction data Smartbills sends no longer than 30 days, for logging and troubleshooting only.

@@ -212,26 +212,6 @@
                   "guides/mobile/receipt-forwarding",
                   "guides/mobile/notifications"
                 ]
-              },
-              {
-                "group": "Receipts API reference",
-                "hidden": true,
-                "pages": [
-                  "receipts/reference/card-transaction-receipt",
-                  "receipts/reference/get-card-transaction-receipt",
-                  "receipts/reference/bank-transaction-receipt",
-                  "receipts/reference/get-bank-transaction-receipt",
-                  "receipts/reference/webhook-lookup-completed",
-                  "receipts/reference/list-coverage",
-                  "receipts/reference/put-coverage",
-                  "receipts/reference/delete-coverage",
-                  "receipts/reference/send-index-entries",
-                  "receipts/reference/delete-index-entries",
-                  "receipts/reference/get-index-key",
-                  "receipts/reference/blind-import-parameters",
-                  "receipts/reference/import-blind-key",
-                  "receipts/reference/jwks"
-                ]
               }
             ]
           },
@@ -796,11 +776,6 @@
     ]
   },
   "redirects": [
-    { "source": "/receipts/charges", "destination": "/receipts/transactions" },
-    { "source": "/receipts/reference/send-charge", "destination": "/receipts/reference/card-transaction-receipt" },
-    { "source": "/receipts/reference/get-charge", "destination": "/receipts/reference/get-card-transaction-receipt" },
-    { "source": "/receipts/reference/webhook-charge-matched", "destination": "/receipts/reference/webhook-lookup-completed" },
-    { "source": "/receipts/reference/webhook-charge-closed", "destination": "/receipts/reference/webhook-lookup-completed" },
     {
       "source": "/",
       "destination": "/introduction"

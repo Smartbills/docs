@@ -1,0 +1,126 @@
+---
+title: 'Use cases'
+description: 'Expense platforms, banking apps and dispute files: what each one sends, receives and builds.'
+noindex: true
+---
+
+Three uses drive the network. Each one sets `purpose` on the lookup, which decides what the receipt may contain and lets merchants opt out per purpose later.
+
+| Use case | Who | `purpose` | When the lookup is created |
+| --- | --- | --- | --- |
+| Expense platform | Expense and spend management platforms, corporate card programs | `EXPENSE` | When the card transaction posts in the platform. |
+| Banking app | Card issuers showing receipts in their app | `CARDHOLDER_VIEW` | When the transaction posts. Stored and shown later. |
+| Dispute file | Card issuers and processors | `DISPUTE` | When the transaction posts. Kept for the dispute file. |
+
+In every case the lookup comes from the card partner's own transaction records. A lookup is never created because a cardholder asked about a transaction or opened it in an app.
+
+## Expense platform
+
+An employee pays a team dinner with a corporate card. The expense platform gets the itemized receipt with every tax, fills the expense line by line, claims the taxes, and never asks the employee to photograph the paper receipt.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant EP as Expense platform
+    participant SB as Smartbills
+    participant POS as POS
+    Note over EP: Card transaction posts
+    EP->>SB: POST /v1/lookups, purpose EXPENSE
+    SB-->>EP: 202, PENDING
+    SB->>POS: POST /receipts/search
+    POS-->>SB: NOT_FOUND, reason NOT_READY
+    Note over SB: Waits retryAfterSeconds, tip still open
+    SB->>POS: POST /receipts/search, attempt 2
+    POS-->>SB: FOUND, receipt version 1
+    SB->>EP: receipt.lookup.completed
+    EP->>SB: Acknowledge version 1
+    Note over POS: Refunds one item two days later
+    POS->>SB: POST /v1/receipt-changes, REFUND
+    SB->>POS: GET /receipts/receiptId
+    SB->>EP: receipt.updated, version 2
+```
+
+<Steps>
+  <Step title="Create the lookup">
+    Set `purpose` to `EXPENSE` and `followUpdates` to `true`, so refunds reach you for 120 days. Send everything you have about the transaction; see [field recommendations](/receipt-network/field-recommendations).
+  </Step>
+  <Step title="Use the receipt">
+    On `receipt.lookup.completed` with `FOUND`, map `lineItems`, `taxes` and `payments` into the expense, then acknowledge. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
+  </Step>
+  <Step title="Follow changes">
+    On `receipt.updated`, replace the stored receipt with the new version and acknowledge again.
+  </Step>
+</Steps>
+
+With `EXPENSE`, a ride receipt may carry the full pickup and drop-off addresses, for mileage and travel policies. Names appear only where expense policies need them: hotel guests, airline passengers and rental drivers.
+
+## Banking app
+
+A cardholder opens a transaction in their bank's app and sees the itemized receipt right away. The bank asked for it when the transaction posted, stored it, and shows its own copy.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant IS as Issuer
+    participant SB as Smartbills
+    participant POS as POS
+    Note over IS: Transaction posts
+    IS->>SB: POST /v1/lookups, purpose CARDHOLDER_VIEW
+    SB-->>IS: 202, PENDING
+    SB->>POS: POST /receipts/search
+    POS-->>SB: FOUND
+    SB->>IS: receipt.lookup.completed
+    Note over IS: Store the receipt with the transaction
+    IS->>SB: Acknowledge
+    Note over IS: Later, the cardholder opens the transaction
+    Note over IS: Show the stored receipt, no call to Smartbills
+```
+
+<Steps>
+  <Step title="Create the lookup at posting">
+    Never when the cardholder taps the transaction. The tap reads your own storage.
+  </Step>
+  <Step title="Store, then acknowledge">
+    Store the receipt next to the transaction, then acknowledge it. Smartbills deletes its copy.
+  </Step>
+  <Step title="Show what you stored">
+    When the lookup ended without a receipt, show the transaction as usual, with no error. Show a `LIKELY` receipt only once the cardholder confirms it.
+  </Step>
+</Steps>
+
+With `CARDHOLDER_VIEW`, a ride receipt carries only the city, region and postal prefix of the pickup and drop-off, never full addresses.
+
+## Dispute file
+
+An issuer keeps receipts so that a dispute case already has the merchant's itemized receipt when it opens. The lookup carries no dispute data: no reason, no case number, nothing the cardholder said.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant IS as Issuer
+    participant SB as Smartbills
+    participant POS as POS
+    Note over IS: Transaction posts
+    IS->>SB: POST /v1/lookups, purpose DISPUTE
+    SB-->>IS: 202, PENDING
+    SB->>POS: POST /receipts/search
+    POS-->>SB: FOUND
+    SB->>IS: receipt.lookup.completed
+    Note over IS: Keep the receipt in the dispute archive
+    IS->>SB: Acknowledge
+    Note over IS: A dispute opens later, attach the kept receipt
+```
+
+<Steps>
+  <Step title="Create lookups at posting">
+    Create `DISPUTE` lookups automatically from your transaction records, at posting, for the transactions your dispute policy covers.
+  </Step>
+  <Step title="Keep the receipt">
+    Keep it with your dispute records under your retention rules, then acknowledge. Follow updates: a refund or revocation after the fact matters in a dispute.
+  </Step>
+  <Step title="Attach it when a dispute opens">
+    Attach the receipt you already hold. Do not create a lookup in reaction to the dispute.
+  </Step>
+</Steps>
+
+With `DISPUTE`, a ride receipt carries only the city, region and postal prefix of the pickup and drop-off.

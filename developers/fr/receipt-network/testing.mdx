@@ -1,0 +1,156 @@
+---
+title: 'Tests et certification'
+description: 'Descripteurs du bac à sable pour les partenaires de cartes, scénarios de conformité et certification pour les PDV, et les cibles.'
+noindex: true
+---
+
+import SandboxScenarios from '/snippets/receipt-network/fr/sandbox-scenarios.mdx';
+import TestScenarios from '/snippets/receipt-network/fr/test-scenarios.mdx';
+
+Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secret de webhook. Les partenaires de cartes provoquent les résultats avec des descripteurs de test; les fournisseurs de PDV lancent les huit recherches de conformité sur leur propre point de terminaison, ce qui les certifie.
+
+## Bac à sable pour les partenaires de cartes
+
+Nul besoin d’un vrai PDV pour tester. Créez une demande dont `transaction.merchant.network.descriptor` est une des valeurs ci-dessous : elle saute le routage et se termine comme indiqué, avec les webhooks correspondants.
+
+<SandboxScenarios />
+
+```bash Une demande FOUND dans le bac à sable
+curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: test-found-0001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientReference": "test-found-0001",
+    "purpose": "EXPENSE",
+    "followUpdates": true,
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "authorizations": [ { "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
+      "merchant": { "network": { "descriptor": "SBTEST *FOUND" } },
+      "card": { "last4": "4242" }
+    }
+  }'
+```
+
+À vérifier :
+
+- [ ] Votre système aboutit au bon état pour chaque descripteur : reçu conservé, ou transaction montrée sans reçu.
+- [ ] Chaque `FOUND` est confirmé, y compris la deuxième version de `SBTEST *UPDATED`.
+- [ ] `SBTEST *REVOKED` supprime votre reçu conservé.
+- [ ] `SBTEST *NOT READY` et `SBTEST *FOUND SLOW` restent `PENDING` dans votre système, sans erreur ni délai dépassé.
+- [ ] `SBTEST *HOTEL` et `SBTEST *RIDE` affichent correctement leurs blocs sectoriels.
+- [ ] Une demande non confirmée se termine par `receipt.expired` après 72 heures.
+
+## Scénarios de conformité pour les PDV
+
+[Lancer un scénario de conformité](/fr/receipt-network/reference/run-test-search) fait envoyer par Smartbills un scénario à votre point de terminaison du bac à sable et indique si votre réponse a réussi, avec la réponse reçue, la durée et les erreurs de validation. Les scénarios recherchent le marchand `sbtest-conformance`, qui n’a pas à être inscrit, sauf si vous transmettez un autre `merchantId`. En production, cet appel répond `403` avec `SANDBOX_ONLY`.
+
+### Ventes de conformité
+
+Avant de lancer les scénarios, chargez ces ventes sur le marchand que la recherche nomme (`sbtest-conformance` par défaut), datées d’aujourd’hui dans le fuseau horaire du marchand. Smartbills les recherche comme pour une vraie transaction : votre propre code d’appariement doit les trouver.
+
+| Code d’autorisation | Total | Six premiers et quatre derniers chiffres | Vente | Scénarios |
+| --- | --- | --- | --- | --- |
+| `TST001` | 42,50 CAD | `424242`, `4242` | Une vente payée, avec son reçu | `FOUND`, `SAME_REQUEST_ID_RETRY`, `UNKNOWN_FIELDS`, `INVALID_TOKEN`, `MERCHANT_UNKNOWN` |
+| `TST002` | 18,00 CAD | `424242`, `4242` | Une addition ouverte, dont le pourboire est en attente | `NOT_READY` |
+| `TST003` | 10,00 CAD | `424242`, `4242` | Deux ventes payées distinctes avec ce code et ce montant | `MULTIPLE_FOUND` |
+| `TST999` | 99,99 CAD | `424242`, `4242` | Aucune : ne chargez rien | `NO_MATCHING_SALE` |
+
+Chaque recherche porte une transaction de même forme :
+
+- `type` `CARD`, `direction` `DEBIT` et `amounts.total` égal au total ci-dessus, en CAD.
+- Une autorisation, `type` `INITIAL`, avec le code et le total ci-dessus.
+- `transactedAt` à l’heure de la recherche, avec le décalage `-05:00`.
+- `merchant.id` égal à `sbtest-conformance` ou au `merchantId` transmis, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` et `categoryCode` `5812`. `MERCHANT_UNKNOWN` envoie plutôt un identifiant de marchand que vous ne servez pas.
+- `card` avec la marque `VISA`, les six premiers chiffres `424242`, les quatre derniers `4242` et le mode d’entrée `CONTACTLESS`.
+
+Pour `FOUND`, le reçu doit passer la même validation qu’un vrai reçu : ses totaux concordent, et son paiement par carte, avec le code d’autorisation `TST001` et les quatre derniers chiffres `4242`, totalise 42,50 CAD.
+
+### Scénarios
+
+<TestScenarios />
+
+<CodeGroup>
+```bash Requête
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: conformance-found-0001" \
+  -H "Content-Type: application/json" \
+  -d '{ "scenario": "FOUND" }'
+```
+
+```json Réponse
+{ "scenario": "FOUND", "passed": true, "durationMs": 412, "httpStatus": 200, "response": { "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" }, "errors": [] }
+```
+</CodeGroup>
+
+### Rechercher une de vos propres ventes
+
+Omettez `scenario` et envoyez plutôt `transaction` pour voir ce que répond votre point de terminaison pour une vente à vous, comme une vraie vente de test dans votre bac à sable. Décrivez la transaction comme une plateforme de cartes l’enverrait, sans `merchant.id`, et indiquez dans `merchantId` le marchand à rechercher. `purpose` vaut `EXPENSE`, sauf si vous envoyez `CARDHOLDER_VIEW` ou `DISPUTE`.
+
+Smartbills vérifie seulement que la réponse respecte le contrat : son statut et sa raison, la validation du reçu par rapport à votre transaction et la durée. `passed` indique si la réponse respecte le contrat, peu importe ce qu’elle a trouvé, et le résultat porte `scenario` `TRANSACTION`. Cette recherche ne compte pas pour la certification. La console des développeurs envoie la même recherche depuis ses outils de test.
+
+<CodeGroup>
+```bash Requête
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: my-sale-0001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "merchantId": "MLX0Z8K4QH",
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "authorizations": [{ "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } }],
+      "merchant": { "network": { "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" } },
+      "card": { "brand": "VISA", "last4": "4242" }
+    }
+  }'
+```
+
+```json Réponse
+{ "scenario": "TRANSACTION", "passed": true, "durationMs": 388, "httpStatus": 200, "response": { "requestId": "req_01JCM9A2D4F6H8K0M2P4R6T8V0", "status": "FOUND" }, "errors": [] }
+```
+</CodeGroup>
+
+## Certification
+
+Une source est certifiée quand les huit scénarios de conformité ont réussi dans les 30 derniers jours. [L’état de votre certification](/fr/receipt-network/reference/get-certification) donne le dernier passage de chaque scénario, `PASSED`, `FAILED` ou `NOT_RUN`, indique si vous êtes certifié (`certified`), et `certifiedUntil`, le moment où le plus vieux passage réussi expire. L’accès en production n’est approuvé que pour une source certifiée.
+
+Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez votre point de terminaison du bac à sable actif après la mise en production, avec des données de test seulement, pour les tests de non-régression.
+
+## Cibles
+
+| Cible | Qui | Valeur |
+| --- | --- | --- |
+| Scénarios de conformité | PDV | Les huit réussis en 30 jours |
+| Reçus erronés | PDV | Aucun. Un reçu erroné ou interdit suspend la source jusqu’à la correction de la cause. |
+| Latence des recherches | PDV | p95 sous 1 seconde à pleine charge; délai de 2,5 secondes |
+| Taille d’une réponse de recherche | PDV | 1 Mo au plus, reçu compris |
+| Latence de la vérification d’état | PDV | Moins de 1 seconde |
+| Disponibilité | PDV | 99,9 % par mois, mesurée à partir des vraies recherches |
+| Fraîcheur | PDV | Une vente est consultable dans les 60 secondes suivant le paiement |
+| Historique | PDV | 13 mois de ventes consultables |
+| Retraits appliqués | PDV | Dans les 24 heures |
+| Écart d’horloge | PDV | Moins de 30 secondes, selon `/health` |
+| Préavis d’arrêt planifié | PDV | 72 heures |
+| Signalement d’incident à l’équipe de garde de Smartbills | PDV | Dans l’heure |
+| Réponse `2XX` au webhook | Partenaire de cartes | Avant la dernière tentative, environ 65 heures après la première |
+| Confirmation des reçus | Partenaire de cartes | Dans les 72 heures suivant la livraison |
+| Limite de débit | Partenaire de cartes | 100 requêtes par seconde, pointes de 200 |
+| Limite de débit | PDV | 20 requêtes par seconde, pointes de 40, sur l’API de gestion des PDV |
+| Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
+
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce PDV pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les demandes attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais une source du routage.
+
+## Journaux utiles
+
+- Les fournisseurs de PDV lisent [Lister les recherches qui vous ont été envoyées](/fr/receipt-network/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
+- Les partenaires de cartes lisent [Lister les demandes de reçus](/fr/receipt-network/reference/list-lookups), filtrées par `status`, `receiptStatus` ou `clientReference`, et [Lister les événements webhook](/fr/receipt-network/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.

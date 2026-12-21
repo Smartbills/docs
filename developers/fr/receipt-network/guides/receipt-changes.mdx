@@ -1,0 +1,79 @@
+---
+title: 'Modifications de reçus'
+description: 'Comment un PDV signale remboursements, corrections et révocations, et comment les partenaires de cartes qui suivent un reçu les reçoivent.'
+noindex: true
+---
+
+Les reçus changent après la vente : un remboursement, une ligne corrigée, une expédition livrée, un abonnement renouvelé, un vol modifié. Parfois, un reçu doit être retiré. Le PDV signale la modification; les partenaires de cartes qui suivent le reçu reçoivent la nouvelle version.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Partenaire de cartes
+    participant SB as Smartbills
+    participant POS as PDV
+    Note over POS: Le magasin rembourse un article
+    POS->>SB: POST /v1/receipt-changes, UPDATED, REFUND, version 2
+    SB-->>POS: 202
+    SB->>POS: GET /receipts/receiptId?merchantId=...
+    POS-->>SB: receiptVersion 2 avec les remboursements
+    Note over SB: Valide la version 2
+    SB->>CP: receipt.updated, version 2
+    CP->>SB: Confirme la version 2
+```
+
+## Pour les fournisseurs de PDV : signaler une modification
+
+Appelez [Signaler une modification d’un reçu](/fr/receipt-network/reference/report-receipt-change) pour tout reçu renvoyé comme `FOUND` dans les 180 derniers jours. L’appel répond toujours `202`; les modifications des reçus que personne ne suit sont ignorées, vous n’avez donc pas à savoir qui suit quoi.
+
+<Tabs>
+  <Tab title="Mise à jour">
+```json
+{ "merchantId": "MLX0Z8K4QH", "receiptId": "rcpt_8f41c2", "type": "UPDATED", "change": "REFUND", "receiptVersion": 2 }
+```
+
+| `change` | Quand |
+| --- | --- |
+| `REFUND` | Tout ou partie de la vente a été remboursé. La nouvelle version l’indique dans `refunds[]`. |
+| `CORRECTION` | Une ligne, une taxe ou un total a été corrigé. |
+| `FULFILLMENT` | Une livraison a avancé, par exemple expédiée ou livrée. |
+| `SUBSCRIPTION` | Un abonnement a été renouvelé, a changé de forfait ou a été résilié. |
+| `ITINERARY` | Un vol, un séjour ou une location a changé. |
+
+`receiptVersion` est la nouvelle version, 2 ou plus, soit un de plus que la dernière renvoyée. Smartbills la récupère ensuite à [`GET {baseUrl}/receipts/{receiptId}`](/fr/receipt-network/reference/pos-get-receipt), la valide et la livre.
+  </Tab>
+  <Tab title="Révocation">
+```json
+{ "merchantId": "MLX0Z8K4QH", "receiptId": "rcpt_8f41c2", "type": "REVOKED", "reason": "WRONG_MATCH" }
+```
+
+| `reason` | Quand |
+| --- | --- |
+| `WRONG_MATCH` | Le reçu a été rattaché à la mauvaise transaction. Signalez-le dès que vous le savez. |
+| `MERCHANT_REQUEST` | Le marchand a demandé son retrait. |
+| `MERCHANT_OPTED_OUT` | Le marchand s’est retiré et a demandé le retrait de ses reçus. |
+
+Les partenaires de cartes qui suivent le reçu reçoivent `receipt.revoked` et doivent supprimer leur copie.
+  </Tab>
+</Tabs>
+
+### Servir la version actuelle
+
+`GET {baseUrl}/receipts/{receiptId}?merchantId=` suivi de l’identifiant du marchand répond avec le reçu tel qu’il est maintenant :
+
+```json
+{ "receiptVersion": 2, "receipt": { "receiptId": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "refunds": [ { "id": "rf_20931", "refundedAt": "2026-11-18T10:04:51-05:00", "total": { "amount": "4.60", "currency": "CAD" }, "paymentIndex": 0 } ], "total": { "amount": "27.61", "currency": "CAD" } } }
+```
+
+Le reçu ci-dessus est abrégé. Répondez `404` si vous ne connaissez pas le reçu, et `410` s’il n’existe plus parce qu’il a été supprimé ou révoqué : Smartbills le révoque alors pour les partenaires de cartes qui le suivent. Vérifiez le jeton comme pour les recherches; c’est un `GET`, donc le jeton n’a pas de `body_sha256` et `htu` comprend la requête `merchantId`.
+
+## Pour les partenaires de cartes : suivre les mises à jour
+
+Mettez `followUpdates` à `true` à la création de la demande. Pendant 120 jours après l’émission du reçu (`followedUntilAt`), Smartbills garde une référence de livraison (demande, marchand et identifiant de reçu) et vous envoie :
+
+| Événement | Que faire |
+| --- | --- |
+| [`receipt.updated`](/fr/receipt-network/reference/event-receipt-updated) | Remplacez votre reçu conservé par `data.receipt.content`, puis confirmez la nouvelle `receipt.version`. |
+| [`receipt.revoked`](/fr/receipt-network/reference/event-receipt-revoked) | Supprimez votre reçu conservé. Ne le montrez plus. |
+
+Sans `followUpdates`, vous recevez le reçu tel qu’il était au moment de la demande, et rien ensuite.
