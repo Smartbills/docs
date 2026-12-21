@@ -47,11 +47,11 @@ What to check:
 
 ## Conformance scenarios for POS providers
 
-[Run a conformance scenario](/receipt-network/reference/run-test-search) makes Smartbills send one scenario to your registered sandbox endpoint and tells you whether your answer passed, with the answer it got, the time it took and any validation errors. Scenarios that need a sale take the `merchantId` of a test merchant you registered. In production this call answers `403` with `SANDBOX_ONLY`.
+[Run a conformance scenario](/receipt-network/reference/run-test-search) makes Smartbills send one scenario to your registered sandbox endpoint and tells you whether your answer passed, with the answer it got, the time it took and any validation errors. Scenarios search the merchant `sbtest-conformance`, which needs no registering, unless you pass another `merchantId`. In production this call answers `403` with `SANDBOX_ONLY`.
 
 ### Conformance sales
 
-Before you run the scenarios, load these sales on your sandbox test merchant, dated today in the merchant's time zone. Smartbills searches for them as it would for a real transaction, so your own matching code must find them.
+Before you run the scenarios, load these sales on the merchant the search names (`sbtest-conformance` by default), dated today in the merchant's time zone. Smartbills searches for them as it would for a real transaction, so your own matching code must find them.
 
 | Authorization code | Total | Card first six, last four | Sale | Scenarios |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Every search carries a transaction of the same shape:
 - `type` `CARD`, `direction` `DEBIT` and `amounts.total` the total above, in CAD.
 - One authorization, `type` `INITIAL`, with the code and the total above.
 - `transactedAt` the time of the search, at offset `-05:00`.
-- `merchant.id` the `merchantId` you pass, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` and `categoryCode` `5812`. `MERCHANT_UNKNOWN` sends a merchant ID you do not serve instead.
+- `merchant.id` `sbtest-conformance`, or the `merchantId` you pass, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` and `categoryCode` `5812`. `MERCHANT_UNKNOWN` sends a merchant ID you do not serve instead.
 - `card` with brand `VISA`, first six `424242`, last four `4242` and entry mode `CONTACTLESS`.
 
 For `FOUND`, the receipt must pass the same validation as a real one: its totals add up, and its card payment, with authorization code `TST001` and last four `4242`, totals 42.50 CAD.
@@ -81,11 +81,42 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
   -H "Smartbills-Version: 2027-01-15" \
   -H "Idempotency-Key: conformance-found-0001" \
   -H "Content-Type: application/json" \
-  -d '{ "scenario": "FOUND", "merchantId": "TEST-MERCHANT-1" }'
+  -d '{ "scenario": "FOUND" }'
 ```
 
 ```json Response
 { "scenario": "FOUND", "passed": true, "durationMs": 412, "httpStatus": 200, "response": { "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" }, "errors": [] }
+```
+</CodeGroup>
+
+### Search for one of your own sales
+
+Leave `scenario` out and send `transaction` instead to see what your endpoint answers for a sale of your own, such as a real test sale in your sandbox. Describe the transaction as a card partner would send it, without `merchant.id`, and pass the merchant it should search with `merchantId`. `purpose` is `EXPENSE` unless you send `CARDHOLDER_VIEW` or `DISPUTE`.
+
+Smartbills checks the answer against the contract only: its status and reason, the receipt's validation against your transaction, and the time it took. `passed` says whether the answer followed the contract, whatever it found, and the result has `scenario` `TRANSACTION`. It doesn't count toward certification. The developer console sends the same search from its test tools.
+
+<CodeGroup>
+```bash Request
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: my-sale-0001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "merchantId": "MLX0Z8K4QH",
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "authorizations": [{ "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } }],
+      "merchant": { "network": { "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" } },
+      "card": { "brand": "VISA", "last4": "4242" }
+    }
+  }'
+```
+
+```json Response
+{ "scenario": "TRANSACTION", "passed": true, "durationMs": 388, "httpStatus": 200, "response": { "requestId": "req_01JCM9A2D4F6H8K0M2P4R6T8V0", "status": "FOUND" }, "errors": [] }
 ```
 </CodeGroup>
 

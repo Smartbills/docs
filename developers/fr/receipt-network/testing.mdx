@@ -47,11 +47,11 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
 
 ## Scénarios de conformité pour les PDV
 
-[Lancer un scénario de conformité](/fr/receipt-network/reference/run-test-search) fait envoyer par Smartbills un scénario à votre point de terminaison du bac à sable et indique si votre réponse a réussi, avec la réponse reçue, la durée et les erreurs de validation. Les scénarios qui exigent une vente prennent le `merchantId` d’un marchand de test inscrit. En production, cet appel répond `403` avec `SANDBOX_ONLY`.
+[Lancer un scénario de conformité](/fr/receipt-network/reference/run-test-search) fait envoyer par Smartbills un scénario à votre point de terminaison du bac à sable et indique si votre réponse a réussi, avec la réponse reçue, la durée et les erreurs de validation. Les scénarios recherchent le marchand `sbtest-conformance`, qui n’a pas à être inscrit, sauf si vous transmettez un autre `merchantId`. En production, cet appel répond `403` avec `SANDBOX_ONLY`.
 
 ### Ventes de conformité
 
-Avant de lancer les scénarios, chargez ces ventes sur votre marchand de test du bac à sable, datées d’aujourd’hui dans le fuseau horaire du marchand. Smartbills les recherche comme pour une vraie transaction : votre propre code d’appariement doit les trouver.
+Avant de lancer les scénarios, chargez ces ventes sur le marchand que la recherche nomme (`sbtest-conformance` par défaut), datées d’aujourd’hui dans le fuseau horaire du marchand. Smartbills les recherche comme pour une vraie transaction : votre propre code d’appariement doit les trouver.
 
 | Code d’autorisation | Total | Six premiers et quatre derniers chiffres | Vente | Scénarios |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Chaque recherche porte une transaction de même forme :
 - `type` `CARD`, `direction` `DEBIT` et `amounts.total` égal au total ci-dessus, en CAD.
 - Une autorisation, `type` `INITIAL`, avec le code et le total ci-dessus.
 - `transactedAt` à l’heure de la recherche, avec le décalage `-05:00`.
-- `merchant.id` égal au `merchantId` transmis, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` et `categoryCode` `5812`. `MERCHANT_UNKNOWN` envoie plutôt un identifiant de marchand que vous ne servez pas.
+- `merchant.id` égal à `sbtest-conformance` ou au `merchantId` transmis, `merchant.network.descriptor` `SMARTBILLS CONFORMANCE` et `categoryCode` `5812`. `MERCHANT_UNKNOWN` envoie plutôt un identifiant de marchand que vous ne servez pas.
 - `card` avec la marque `VISA`, les six premiers chiffres `424242`, les quatre derniers `4242` et le mode d’entrée `CONTACTLESS`.
 
 Pour `FOUND`, le reçu doit passer la même validation qu’un vrai reçu : ses totaux concordent, et son paiement par carte, avec le code d’autorisation `TST001` et les quatre derniers chiffres `4242`, totalise 42,50 CAD.
@@ -81,11 +81,42 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
   -H "Smartbills-Version: 2027-01-15" \
   -H "Idempotency-Key: conformance-found-0001" \
   -H "Content-Type: application/json" \
-  -d '{ "scenario": "FOUND", "merchantId": "TEST-MERCHANT-1" }'
+  -d '{ "scenario": "FOUND" }'
 ```
 
 ```json Réponse
 { "scenario": "FOUND", "passed": true, "durationMs": 412, "httpStatus": 200, "response": { "requestId": "req_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" }, "errors": [] }
+```
+</CodeGroup>
+
+### Rechercher une de vos propres ventes
+
+Omettez `scenario` et envoyez plutôt `transaction` pour voir ce que répond votre point de terminaison pour une vente à vous, comme une vraie vente de test dans votre bac à sable. Décrivez la transaction comme une plateforme de cartes l’enverrait, sans `merchant.id`, et indiquez dans `merchantId` le marchand à rechercher. `purpose` vaut `EXPENSE`, sauf si vous envoyez `CARDHOLDER_VIEW` ou `DISPUTE`.
+
+Smartbills vérifie seulement que la réponse respecte le contrat : son statut et sa raison, la validation du reçu par rapport à votre transaction et la durée. `passed` indique si la réponse respecte le contrat, peu importe ce qu’elle a trouvé, et le résultat porte `scenario` `TRANSACTION`. Cette recherche ne compte pas pour la certification. La console des développeurs envoie la même recherche depuis ses outils de test.
+
+<CodeGroup>
+```bash Requête
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: my-sale-0001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "merchantId": "MLX0Z8K4QH",
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "authorizations": [{ "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } }],
+      "merchant": { "network": { "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" } },
+      "card": { "brand": "VISA", "last4": "4242" }
+    }
+  }'
+```
+
+```json Réponse
+{ "scenario": "TRANSACTION", "passed": true, "durationMs": 388, "httpStatus": 200, "response": { "requestId": "req_01JCM9A2D4F6H8K0M2P4R6T8V0", "status": "FOUND" }, "errors": [] }
 ```
 </CodeGroup>
 

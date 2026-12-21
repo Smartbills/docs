@@ -423,10 +423,15 @@ paths:
     post:
       tags: [Endpoint]
       operationId: runTestSearch
-      summary: Run a conformance scenario against your endpoint (sandbox only)
+      summary: Run a conformance scenario, or search for a transaction of your own, against your endpoint (sandbox only)
       description: |
-        Smartbills sends one scenario to your registered sandbox endpoint and tells you whether your answer
-        passed. First load these conformance sales on the test merchant you pass as `merchantId`, dated today:
+        Send `scenario` to run one of the eight conformance scenarios; its result counts toward certification.
+        Or leave `scenario` out and send `transaction`, described as a card partner would send it (no merchant ID),
+        to see what your endpoint answers for one of your own sandbox sales. That answer is checked against the
+        contract only (status, reason, receipt and timing), whatever it says, and doesn't count toward certification.
+
+        For the scenarios, first load these conformance sales, dated today, on the merchant the search names
+        (`sbtest-conformance` unless you pass `merchantId`):
 
         | Authorization code | Total | Card first six, last four | State | Used by |
         | --- | --- | --- | --- | --- |
@@ -450,10 +455,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [scenario]
               properties:
                 scenario: { $ref: '#/components/schemas/TestScenario' }
-                merchantId: { type: string, description: "A test merchant you registered, for scenarios that need one." }
+                merchantId: { type: string, description: "The merchant the search names. Leave it out to use sbtest-conformance, the merchant the conformance sales are filed under; nothing needs registering. Ignored for MERCHANT_UNKNOWN." }
+                transaction:
+                  $ref: '#/components/schemas/Transaction'
+                  description: Instead of a scenario, a transaction to search for. No merchant.id; send merchantId.
+                purpose:
+                  type: string
+                  enum: [EXPENSE, CARDHOLDER_VIEW, DISPUTE]
+                  description: For a transaction search. Defaults to EXPENSE.
       responses:
         '200':
           description: What your endpoint answered and whether it passed.
@@ -1512,10 +1523,13 @@ components:
       type: object
       required: [scenario, passed]
       properties:
-        scenario: { $ref: '#/components/schemas/TestScenario' }
+        scenario:
+          type: string
+          description: The conformance scenario run, or TRANSACTION for a search for a transaction you described.
         passed: { type: boolean }
         durationMs: { type: integer }
         httpStatus: { type: integer }
+        search: { description: "The search Smartbills sent your endpoint." }
         response: { description: "What your endpoint answered, as received." }
         errors:
           type: array

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Copies the receipt network OpenAPI spec into the docs, then regenerates everything built from it:
-// - receipt-network/openapi.yaml (the copy Mintlify reads)
+// - developers/receipt-network/openapi.yaml (the copy Mintlify reads)
 // - one API reference page per operation and webhook, in English and French
-// - the reference groups of the Receipt network tabs in docs.json
-// - the snippets in snippets/receipt-network/{en,fr}: environments, scopes, codes, enums, sandbox scenarios
+// - the reference groups of the Receipt network tabs in developers/docs.json
+// - the snippets in developers/snippets/receipt-network/{en,fr}: environments, scopes, codes, enums, sandbox scenarios
 // and checks the result. It exits with code 1 when a check fails.
 //
 //   node scripts/sync-receipt-network-spec.mjs <path/to/receipt-network.yaml>   copy, regenerate, check
@@ -16,7 +16,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The developer docs are their own Mintlify project, served at developers.smartbills.io/docs.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'developers');
 const SPEC_COPY = path.join(ROOT, 'receipt-network', 'openapi.yaml');
 const SPEC_URL_PATH = '/receipt-network/openapi.yaml';
 const args = process.argv.slice(2);

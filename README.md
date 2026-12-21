@@ -11,6 +11,19 @@ Smartbills is on a mission to help developers build the best financial tools. If
 
 Welcome to the official Smartbills API documentation. Here you will find comprehensive guides and documentation to help you start working with Smartbills as quickly as possible, as well as support if you get stuck. 
 
+## Two sites
+
+This repository builds two Mintlify sites:
+
+| Site | Folder | Content |
+| --- | --- | --- |
+| [docs.smartbills.io](https://docs.smartbills.io/) | the repository root (`docs.json`) | Guides, SDKs, integrations and the help center |
+| [developers.smartbills.io/docs](https://developers.smartbills.io/docs) | `developers/` (`developers/docs.json`) | The receipt network: guides, API reference and testing |
+
+`.mintignore` keeps `developers/` out of the root site. Run `mint dev` from the folder of the site you're editing.
+
+The receipt network's API reference, code tables and snippets are generated from its OpenAPI spec: `yarn receipt-network:sync <path/to/receipt-network.yaml>` copies the spec into `developers/receipt-network/openapi.yaml`, regenerates them and checks the result.
+
 ## Contribute
 Please help us maintaing a high quality API documentation by contributing to the repository.
 
