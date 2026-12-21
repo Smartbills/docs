@@ -111,8 +111,8 @@ const FR_TITLES = {
   reportReceiptChange: 'Signaler une modification d’un reçu',
   getJwks: 'Clés publiques de signature de Smartbills',
 };
-// Who calls an operation: card partners, receipt sources (calling Smartbills), Smartbills calling a
-// receipt source's endpoints, or Smartbills sending a webhook to a card partner.
+// Who calls an operation: card partners (Transaction Enrichment API), receipt providers (Receipt Provider
+// API), Smartbills calling a receipt provider's endpoints, or Smartbills sending a webhook to a card partner.
 const POS_TAGS = ['Endpoint', 'Merchants', 'Merchant imports', 'Searches', 'Receipt changes', 'Keys'];
 // The operation groups of the API reference tab. Each one is a group of docs.json, found by name in the
 // tab, whose pages this script writes; the groups around them and their order are set in docs.json.
@@ -226,7 +226,7 @@ const T = {
     envNames: { production: 'Production', sandbox: 'Sandbox' },
     tokenLine: (url, issuer) => `Access tokens come from ${url}, in both environments. The \`aud\` of your client assertion is the issuer, ${issuer}, not the token URL.`,
     scopes: ['Scope', 'Used by', 'Grants'],
-    who: { card: 'Card partner', pos: 'Receipt source' },
+    who: { card: 'Card partner', pos: 'Receipt provider' },
     http: ['Status', 'Name', 'Meaning', 'Retry'],
     errors: ['Code', 'HTTP', 'When', 'What to do'],
     fields: ['Code', 'When', 'How to fix it'],
@@ -249,7 +249,7 @@ const T = {
     envNames: { production: 'Production', sandbox: 'Bac à sable' },
     tokenLine: (url, issuer) => `Les jetons d’accès s’obtiennent à ${url}, dans les deux environnements. L’\`aud\` de votre assertion client est l’émetteur, ${issuer}, et non l’URL du jeton.`,
     scopes: ['Portée', 'Utilisée par', 'Permet'],
-    who: { card: 'Partenaire de cartes', pos: 'Source de reçus' },
+    who: { card: 'Partenaire de cartes', pos: 'Fournisseur de reçus' },
     http: ['Statut', 'Nom', 'Signification', 'Réessayer'],
     errors: ['Code', 'HTTP', 'Quand', 'Que faire'],
     fields: ['Code', 'Quand', 'Comment corriger'],
@@ -405,13 +405,13 @@ const LOOKUP_STATUS = {
   NOT_FOUND: { final: true, en: 'No receipt. reason says why.', fr: 'Aucun reçu. reason indique pourquoi.' },
   MULTIPLE_FOUND: { final: true, en: 'Several sales fit and nobody guesses. candidateCount says how many. No receipt.', fr: 'Plusieurs ventes correspondent et personne ne devine. candidateCount indique combien. Aucun reçu.' },
   CANCELLED: { final: true, en: 'You cancelled it while it was PENDING.', fr: 'Vous l’avez annulée pendant qu’elle était PENDING.' },
-  FAILED: { final: true, en: 'Smartbills could not finish: the receipt source stayed down, or its receipt failed validation.', fr: 'Smartbills n’a pas pu terminer : la source est restée indisponible ou son reçu a échoué à la validation.' },
+  FAILED: { final: true, en: 'Smartbills could not finish: the receipt provider stayed down, or its receipt failed validation.', fr: 'Smartbills n’a pas pu terminer : le fournisseur de reçus est resté indisponible ou son reçu a échoué à la validation.' },
 };
 const LOOKUP_REASON = {
   NOT_READY: { with: 'PENDING, NOT_FOUND', en: ['The sale exists but is not final yet. Smartbills keeps trying until deadlineAt.', 'Wait for the webhook.'], fr: ['La vente existe, mais n’est pas encore finale. Smartbills réessaie jusqu’à deadlineAt.', 'Attendez le webhook.'] },
-  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Create a new lookup later.'], fr: ['La source est restée indisponible jusqu’à l’échéance.', 'Créez une nouvelle demande plus tard.'] },
-  NOT_ROUTABLE: { with: 'NOT_FOUND', en: ['No receipt source covers this merchant, or the merchant opted out. You are never told which.', 'Do not retry for the same transaction.'], fr: ['Aucune source ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel.', 'Ne réessayez pas pour la même transaction.'] },
-  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations.'], fr: ['La source n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs.'] },
+  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt provider stayed unavailable until the deadline.', 'Create a new lookup later.'], fr: ['Le fournisseur de reçus est resté indisponible jusqu’à l’échéance.', 'Créez une nouvelle demande plus tard.'] },
+  NOT_ROUTABLE: { with: 'NOT_FOUND', en: ['No receipt provider covers this merchant, or the merchant opted out. You are never told which.', 'Do not retry for the same transaction.'], fr: ['Aucun fournisseur de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel.', 'Ne réessayez pas pour la même transaction.'] },
+  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt provider has no sale that fits the transaction.', 'Check what you sent against the field recommendations.'], fr: ['Le fournisseur de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs.'] },
   TOO_OLD: { with: 'NOT_FOUND', en: ['The sale is older than the 13 months a source keeps searchable.', 'None.'], fr: ['La vente date de plus de 13 mois, la période que la source garde consultable.', 'Rien.'] },
   VOIDED: { with: 'NOT_FOUND', en: ['The sale was voided, so there is no receipt.', 'None.'], fr: ['La vente a été annulée; il n’y a donc pas de reçu.', 'Rien.'] },
   RECEIPT_INVALID: { with: 'FAILED', en: ['The source returned a receipt that failed Smartbills’ validation.', 'None. Smartbills follows up with the source.'], fr: ['La source a renvoyé un reçu qui a échoué à la validation de Smartbills.', 'Rien. Smartbills fait le suivi avec la source.'] },
@@ -438,7 +438,7 @@ const RECEIPT_STATUS = {
   AVAILABLE: { en: 'Smartbills holds the receipt and content is filled. Acknowledge it within 72 hours.', fr: 'Smartbills détient le reçu et content est rempli. Confirmez-le dans les 72 heures.' },
   ACKNOWLEDGED: { en: 'You confirmed you stored it. Smartbills deleted its copy; content is null.', fr: 'Vous avez confirmé l’avoir conservé. Smartbills a supprimé sa copie; content est nul.' },
   EXPIRED: { en: 'Not acknowledged within 72 hours, so Smartbills deleted it and sent receipt.expired.', fr: 'Non confirmé dans les 72 heures : Smartbills l’a supprimé et a envoyé receipt.expired.' },
-  REVOKED: { en: 'The receipt source withdrew it. Delete your copy.', fr: 'La source l’a retiré. Supprimez votre copie.' },
+  REVOKED: { en: 'The receipt provider withdrew it. Delete your copy.', fr: 'Le fournisseur de reçus l’a retiré. Supprimez votre copie.' },
 };
 const CHECKS = {
   HEALTH: { en: 'GET {baseUrl}/health answered UP within 1 second.', fr: 'GET {baseUrl}/health a répondu UP en moins d’une seconde.' },

@@ -31,8 +31,8 @@ sequenceDiagram
 | Role | Who they are | What they build |
 | --- | --- | --- |
 | Card partner | Card issuers, processors and expense platforms. | Create lookups from their own transaction records, receive the receipt by webhook, store it, then acknowledge it. |
-| Smartbills | The network. | Routes each lookup to the receipt source that registered the merchant, checks the receipt, delivers it and deletes its copy. |
-| POS | Point-of-sale providers, and every other receipt source: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. These docs say POS for all of them. | Host one search endpoint and a health check, register their merchants' routing values, report later changes to receipts. |
+| Smartbills | The network. | Routes each lookup to the receipt provider that registered the merchant, checks the receipt, delivers it and deletes its copy. |
+| Receipt provider | Point-of-sale providers, and every other system that issues receipts: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. These docs also say POS, for short, for all of them. | Host one search endpoint and a health check, register their merchants' routing values, report later changes to receipts. |
 
 ## How a lookup works
 

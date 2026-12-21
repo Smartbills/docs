@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Smartbills developers",
-  "description": "Build on Smartbills: the receipt network API for card partners and receipt sources, with guides, references and sandbox testing.",
+  "description": "Build on the Smartbills receipt network: the Transaction Enrichment API for card partners and the Receipt Provider API for receipt providers, with guides, references and sandbox testing.",
   "logo": {
     "dark": "/logo/dark.svg",
     "light": "/logo/light.svg",
@@ -99,7 +99,7 @@
                 ]
               },
               {
-                "group": "Receipt sources",
+                "group": "Receipt providers",
                 "pages": [
                   "receipt-network/guides/search-endpoint",
                   "receipt-network/guides/verify-smartbills-token",
@@ -131,7 +131,7 @@
                 ]
               },
               {
-                "group": "Card partners",
+                "group": "Transaction Enrichment API",
                 "pages": [
                   {
                     "group": "Lookups",
@@ -154,7 +154,7 @@
                 ]
               },
               {
-                "group": "Receipt sources",
+                "group": "Receipt Provider API",
                 "pages": [
                   {
                     "group": "Endpoint and certification",
@@ -286,7 +286,7 @@
                 ]
               },
               {
-                "group": "Sources de reçus",
+                "group": "Fournisseurs de reçus",
                 "pages": [
                   "fr/receipt-network/guides/search-endpoint",
                   "fr/receipt-network/guides/verify-smartbills-token",
@@ -318,7 +318,7 @@
                 ]
               },
               {
-                "group": "Partenaires de cartes",
+                "group": "API d’enrichissement des transactions",
                 "pages": [
                   {
                     "group": "Demandes de reçus",
@@ -341,7 +341,7 @@
                 ]
               },
               {
-                "group": "Sources de reçus",
+                "group": "API des fournisseurs de reçus",
                 "pages": [
                   {
                     "group": "Point de terminaison et certification",

@@ -145,7 +145,7 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Réponse `2XX` au webhook | Partenaire de cartes | Avant la dernière tentative, environ 65 heures après la première |
 | Confirmation des reçus | Partenaire de cartes | Dans les 72 heures suivant la livraison |
 | Limite de débit | Partenaire de cartes | 100 requêtes par seconde, pointes de 200 |
-| Limite de débit | PDV | 20 requêtes par seconde, pointes de 40, sur l’API des sources de reçus |
+| Limite de débit | PDV | 20 requêtes par seconde, pointes de 40, sur l’API des fournisseurs de reçus |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
 
 Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce PDV pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les demandes attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais une source du routage.

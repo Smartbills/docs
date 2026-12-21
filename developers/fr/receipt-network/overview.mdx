@@ -31,8 +31,8 @@ sequenceDiagram
 | Rôle | Qui | Ce qu’il construit |
 | --- | --- | --- |
 | Partenaire de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Crée des demandes de reçus à partir de ses propres transactions, reçoit le reçu par webhook, le conserve, puis en confirme la réception. |
-| Smartbills | Le réseau. | Achemine chaque demande vers la source qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
-| PDV | Les fournisseurs de points de vente et toutes les autres sources de reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. Cette documentation dit PDV pour toutes ces sources. | Héberge un point de terminaison de recherche et une vérification d’état, inscrit les valeurs de routage de ses marchands, signale les modifications de reçus. |
+| Smartbills | Le réseau. | Achemine chaque demande vers le fournisseur de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
+| Fournisseur de reçus | Les fournisseurs de points de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. Cette documentation dit aussi PDV, pour faire court, pour tous ces systèmes. | Héberge un point de terminaison de recherche et une vérification d’état, inscrit les valeurs de routage de ses marchands, signale les modifications de reçus. |
 
 ## Le déroulement d’une demande
 

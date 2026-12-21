@@ -1,17 +1,17 @@
 ---
 title: 'SDKs and starters'
-description: 'Libraries for card partners and receipt sources in six languages, and a starter receipt source in each.'
+description: 'SDKs for the Transaction Enrichment API and the Receipt Provider API in six languages, and a starter receipt provider in each.'
 ---
 
-Smartbills maintains two SDKs, one for each side of the network, and a starter project for receipt sources. Each comes in Node.js, .NET, Python, Go, Java and PHP, and follows the API contract, version `2027-01-15`: nested objects, money as decimal strings and every enum.
+Smartbills maintains an SDK for each API of the network, and a starter project for receipt providers. Each comes in Node.js, .NET, Python, Go, Java and PHP, and follows the API contract, version `2027-01-15`: nested objects, money as decimal strings and every enum.
 
 <Note>
 The SDKs and starters are private GitHub repositories for now, and are not on package registries yet. Ask your Smartbills contact for access, then install from the repository at a release tag. Each README has the install command for its language.
 </Note>
 
-## Transaction enrichment SDK
+## Transaction Enrichment SDK
 
-For card partners: issuers, processors and expense platforms. Create lookups, get receipts with their line items, every tax, the tip and the total, acknowledge them, and verify the signed webhooks that deliver them.
+For card partners on the Transaction Enrichment API: issuers, processors and expense platforms. Create lookups, get receipts with their line items, every tax, the tip and the total, acknowledge them, and verify the signed webhooks that deliver them.
 
 | Language | Repository |
 | --- | --- |
@@ -22,9 +22,9 @@ For card partners: issuers, processors and expense platforms. Create lookups, ge
 | Java | `Smartbills/transaction-enrichment-sdk-java` |
 | PHP | `Smartbills/transaction-enrichment-sdk-php` |
 
-## Receipt source SDK
+## Receipt Provider SDK
 
-For receipt sources: point-of-sale, hotel, rental, ride and e-commerce systems. It covers both directions:
+For receipt providers on the Receipt Provider API: point-of-sale, hotel, rental, ride and e-commerce systems. It covers both directions:
 
 - **Smartbills calling you.** Check Smartbills' token on every search and receipt fetch, and build answers that follow the contract.
 - **You calling Smartbills.** Your endpoint, conformance test searches, merchants, merchant imports, the searches log and receipt changes, with `private_key_jwt` authentication.
@@ -38,9 +38,9 @@ For receipt sources: point-of-sale, hotel, rental, ride and e-commerce systems. 
 | Java | `Smartbills/receipt-source-sdk-java` |
 | PHP | `Smartbills/receipt-source-sdk-php` |
 
-## Receipt source starters
+## Receipt provider starters
 
-A working receipt source to clone and run, built on the receipt source SDK. It serves the three endpoints Smartbills calls, checks Smartbills' token on every call, answers from sample sales and passes every conformance scenario. Replace the sample sales with your own, then [register your endpoint](/receipt-network/guides/search-endpoint).
+A working receipt provider to clone and run, built on the Receipt Provider SDK. It serves the three endpoints Smartbills calls, checks Smartbills' token on every call, answers from sample sales and passes every conformance scenario. Replace the sample sales with your own, then [register your endpoint](/receipt-network/guides/search-endpoint).
 
 | Language | Template repository |
 | --- | --- |
