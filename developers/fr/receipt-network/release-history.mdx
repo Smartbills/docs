@@ -18,7 +18,7 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 - Reçus gardés 72 heures en attente de confirmation; mises à jour suivies 120 jours sur demande.
 - Reçu en PDF avec `Accept: application/pdf`, si activé.
 
-**API de gestion des PDV**
+**API des sources de reçus**
 
 - Inscription du point de terminaison avec vérification, les huit recherches de conformité en bac à sable, et état de la certification.
 - Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON en mode `UPSERT` ou `REPLACE` avec confirmation des suppressions importantes.
@@ -26,7 +26,7 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 - Modifications de reçus : remboursements, corrections, livraisons, abonnements, itinéraires et révocations.
 - Clés publiques de signature de Smartbills.
 
-**API hébergée par le PDV**
+**Points de terminaison que vous hébergez**
 
 - `POST /receipts/search`, `GET /receipts/{receiptId}` et `GET /health`, appelés avec un jeton porteur ES256.
 - Règles d’appariement de Smartbills : quatre règles d’identifiant qui doivent concorder, puis trois règles d’indices. Cinq niveaux de routage. Le format de reçu Smartbills avec blocs sectoriels pour les séjours, vols, locations, courses, livraisons et abonnements.

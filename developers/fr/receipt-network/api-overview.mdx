@@ -1,0 +1,32 @@
+---
+title: 'Vue d’ensemble de l’API'
+description: 'URL de base, authentification, versions, erreurs et chaque opération de l’API du réseau de reçus.'
+---
+
+import Environments from '/snippets/receipt-network/fr/environments.mdx';
+import Scopes from '/snippets/receipt-network/fr/scopes.mdx';
+import Operations from '/snippets/receipt-network/fr/operations.mdx';
+
+L’API du réseau de reçus a deux côtés. Les partenaires de cartes créent des demandes de reçus et reçoivent les reçus par webhook. Les sources de reçus inscrivent leur point de terminaison et leurs marchands, puis répondent aux recherches que Smartbills envoie aux points de terminaison qu’elles hébergent.
+
+## URL de base
+
+<Environments />
+
+## Authentification
+
+Chaque appel à Smartbills porte un jeton d’accès OAuth, obtenu avec `private_key_jwt`. Smartbills signe ses propres appels aux points de terminaison que vous hébergez, ainsi que les webhooks qu’il envoie. La page [Authentification](/fr/receipt-network/authentication) couvre les trois.
+
+<Scopes />
+
+## Versions
+
+La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Version`. La version actuelle est `2027-01-15`. Les en-têtes, les limites de débit, l’idempotence et la pagination sont dans [Conventions](/fr/receipt-network/conventions).
+
+## Erreurs
+
+Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/receipt-network/codes-and-formats).
+
+## Opérations
+
+<Operations />

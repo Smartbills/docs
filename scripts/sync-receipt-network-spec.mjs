@@ -2,7 +2,7 @@
 // Copies the receipt network OpenAPI spec into the docs, then regenerates everything built from it:
 // - developers/receipt-network/openapi.yaml (the copy Mintlify reads)
 // - one API reference page per operation and webhook, in English and French
-// - the reference groups of the Receipt network tabs in developers/docs.json
+// - the operation groups of the API reference tabs in developers/docs.json
 // - the snippets in developers/snippets/receipt-network/{en,fr}: environments, scopes, codes, enums, sandbox scenarios
 // and checks the result. It exits with code 1 when a check fails.
 //
@@ -111,13 +111,22 @@ const FR_TITLES = {
   reportReceiptChange: 'Signaler une modification d’un reçu',
   getJwks: 'Clés publiques de signature de Smartbills',
 };
-const GROUPS = {
-  card: { en: 'Card partner API', fr: 'API des partenaires de cartes' },
-  pos: { en: 'POS management API', fr: 'API de gestion des PDV' },
-  hosted: { en: 'POS-hosted API', fr: 'API hébergée par le PDV' },
-  events: { en: 'Events', fr: 'Événements' },
-};
+// Who calls an operation: card partners, receipt sources (calling Smartbills), Smartbills calling a
+// receipt source's endpoints, or Smartbills sending a webhook to a card partner.
 const POS_TAGS = ['Endpoint', 'Merchants', 'Merchant imports', 'Searches', 'Receipt changes', 'Keys'];
+// The operation groups of the API reference tab. Each one is a group of docs.json, found by name in the
+// tab, whose pages this script writes; the groups around them and their order are set in docs.json.
+const LEAVES = [
+  { key: 'lookups', en: 'Lookups', fr: 'Demandes de reçus', has: o => o.tag === 'Lookups' },
+  { key: 'card-events', en: 'Event deliveries', fr: 'Livraison des événements', has: o => o.tag === 'Events' && o.kind === 'path' },
+  { key: 'endpoint', en: 'Endpoint and certification', fr: 'Point de terminaison et certification', has: o => o.tag === 'Endpoint' },
+  { key: 'merchants', en: 'Merchants', fr: 'Marchands', has: o => o.tag === 'Merchants' },
+  { key: 'imports', en: 'Merchant imports', fr: 'Importations de marchands', has: o => o.tag === 'Merchant imports' },
+  { key: 'searches', en: 'Searches and receipt changes', fr: 'Recherches et modifications de reçus', has: o => o.tag === 'Searches' || o.tag === 'Receipt changes' },
+  { key: 'keys', en: 'Signing keys', fr: 'Clés de signature', has: o => o.tag === 'Keys' },
+  { key: 'hosted', en: 'Endpoints you host', fr: 'Points de terminaison que vous hébergez', has: o => o.tag === 'POS-hosted' },
+  { key: 'events', en: 'Webhook events', fr: 'Événements webhook', has: o => o.tag === 'Events' && o.kind === 'webhook' },
+];
 for (const o of ops) {
   o.id = o.op.operationId;
   if (!o.id) fail(`${o.method.toUpperCase()} ${o.key} has no operationId`);
@@ -128,6 +137,9 @@ for (const o of ops) {
   else if (o.tag === 'POS-hosted') o.group = 'hosted';
   else if (o.tag === 'Events' && o.kind === 'webhook') o.group = 'events';
   else fail(`${o.id}: tag "${o.tag}" belongs to no reference group`);
+  const leaves = LEAVES.filter(l => l.has(o));
+  if (leaves.length !== 1) fail(`${o.id}: tag "${o.tag}" matches ${leaves.length} operation groups of the API reference`);
+  o.leaf = leaves[0] || LEAVES[0];
   if (o.kind === 'webhook' && o.tag === 'POS-hosted') {
     const m = /^POS hosts:\s*(GET|POST|PUT|DELETE)\s+\{baseUrl\}(\S+)/.exec(o.op.summary || '');
     if (!m) fail(`Cannot read the method and path in the summary of ${o.id}`);
@@ -142,8 +154,8 @@ for (const o of ops) {
   if (!o.title.fr) { warn(`No French title for ${o.id}; using the English summary.`); o.title.fr = o.op.summary; }
 }
 const LANGS = {
-  en: { prefix: '', tab: 'Receipt network' },
-  fr: { prefix: 'fr/', tab: 'Réseau de reçus' },
+  en: { prefix: '', tab: 'API reference' },
+  fr: { prefix: 'fr/', tab: 'Référence de l’API' },
 };
 const refPage = (lang, o) => `${LANGS[lang].prefix}receipt-network/reference/${o.slug}`;
 
@@ -160,17 +172,21 @@ for (const lang of Object.keys(LANGS)) {
   }
 }
 
-// ---------- 3. docs.json reference groups ----------
+// ---------- 3. docs.json operation groups ----------
 const docsPath = path.join(ROOT, 'docs.json');
 const docs = JSON.parse(fs.readFileSync(docsPath, 'utf8'));
+// Every group of a tab, nested ones included.
+const groupsIn = node => (node.groups || node.pages || []).flatMap(g => (typeof g === 'object' && g.group ? [g, ...groupsIn(g)] : []));
+// Every page of a tab, nested groups included.
+const pagesIn = node => (node.groups || node.pages || []).flatMap(g => (typeof g === 'string' ? [g] : pagesIn(g)));
 for (const lang of Object.keys(LANGS)) {
   const block = docs.navigation.languages.find(l => l.language === lang);
   const tab = block?.tabs.find(t => t.tab === LANGS[lang].tab);
   if (!tab) { fail(`docs.json has no "${LANGS[lang].tab}" tab for ${lang}`); continue; }
-  for (const [key, names] of Object.entries(GROUPS)) {
-    const group = tab.groups.find(g => g.group === names[lang]);
-    if (!group) { fail(`The ${lang} tab has no "${names[lang]}" group`); continue; }
-    group.pages = ops.filter(o => o.group === key).map(o => refPage(lang, o));
+  for (const leaf of LEAVES) {
+    const found = groupsIn(tab).filter(g => g.group === leaf[lang]);
+    if (found.length !== 1) { fail(`The ${lang} "${LANGS[lang].tab}" tab has ${found.length} "${leaf[lang]}" groups, not 1`); continue; }
+    found[0].pages = ops.filter(o => o.leaf === leaf).map(o => refPage(lang, o));
   }
 }
 const docsText = JSON.stringify(docs, null, 2) + '\n';
@@ -210,7 +226,7 @@ const T = {
     envNames: { production: 'Production', sandbox: 'Sandbox' },
     tokenLine: (url, issuer) => `Access tokens come from ${url}, in both environments. The \`aud\` of your client assertion is the issuer, ${issuer}, not the token URL.`,
     scopes: ['Scope', 'Used by', 'Grants'],
-    who: { card: 'Card partner', pos: 'POS' },
+    who: { card: 'Card partner', pos: 'Receipt source' },
     http: ['Status', 'Name', 'Meaning', 'Retry'],
     errors: ['Code', 'HTTP', 'When', 'What to do'],
     fields: ['Code', 'When', 'How to fix it'],
@@ -233,7 +249,7 @@ const T = {
     envNames: { production: 'Production', sandbox: 'Bac à sable' },
     tokenLine: (url, issuer) => `Les jetons d’accès s’obtiennent à ${url}, dans les deux environnements. L’\`aud\` de votre assertion client est l’émetteur, ${issuer}, et non l’URL du jeton.`,
     scopes: ['Portée', 'Utilisée par', 'Permet'],
-    who: { card: 'Partenaire de cartes', pos: 'PDV' },
+    who: { card: 'Partenaire de cartes', pos: 'Source de reçus' },
     http: ['Statut', 'Nom', 'Signification', 'Réessayer'],
     errors: ['Code', 'HTTP', 'Quand', 'Que faire'],
     fields: ['Code', 'Quand', 'Comment corriger'],
@@ -260,7 +276,7 @@ const HTTP = {
   '204': { en: ['No content', 'The request worked and there is no body.', 'No need'], fr: ['Aucun contenu', 'La requête a réussi et la réponse n’a pas de corps.', 'Inutile'] },
   '2XX': { en: ['Any success', 'Webhooks only: answer any 2xx to confirm you received the event.', 'No need'], fr: ['Tout succès', 'Webhooks seulement : répondez par n’importe quel 2xx pour confirmer la réception.', 'Inutile'] },
   '400': { en: ['Bad request', 'The request cannot be read: invalid JSON, a malformed header, an unknown version or a missing idempotency key.', 'No, fix it first'], fr: ['Requête invalide', 'La requête est illisible : JSON invalide, en-tête mal formé, version inconnue ou clé d’idempotence manquante.', 'Non, corrigez d’abord'] },
-  '401': { en: ['Unauthorized', 'The access token is missing, expired or invalid. On POS-hosted endpoints: Smartbills’ token was refused.', 'Once, with a new token'], fr: ['Non autorisé', 'Le jeton d’accès est absent, expiré ou invalide. Sur les points de terminaison du PDV : le jeton de Smartbills a été refusé.', 'Une fois, avec un nouveau jeton'] },
+  '401': { en: ['Unauthorized', 'The access token is missing, expired or invalid. On the endpoints you host: Smartbills’ token was refused.', 'Once, with a new token'], fr: ['Non autorisé', 'Le jeton d’accès est absent, expiré ou invalide. Sur les points de terminaison que vous hébergez : le jeton de Smartbills a été refusé.', 'Une fois, avec un nouveau jeton'] },
   '403': { en: ['Forbidden', 'The token lacks the scope, the client has the wrong role, production access is not approved, or the operation is sandbox only.', 'No'], fr: ['Interdit', 'Le jeton n’a pas la portée, le client n’a pas le bon rôle, l’accès en production n’est pas approuvé ou l’opération n’existe qu’en bac à sable.', 'Non'] },
   '404': { en: ['Not found', 'No such resource for this client, or no such path.', 'No'], fr: ['Introuvable', 'Cette ressource n’existe pas pour ce client, ou ce chemin n’existe pas.', 'Non'] },
   '406': { en: ['Not acceptable', 'The format asked for in Accept is not available.', 'No'], fr: ['Non acceptable', 'Le format demandé dans Accept n’est pas offert.', 'Non'] },
@@ -565,7 +581,7 @@ function snippets(lang) {
   out['event-types'] = table(t.events, ops.filter(o => o.group === 'events').map(o => [`[${code(o.op.summary)}](${prefix}receipt-network/reference/${o.slug})`, lang === 'fr' ? text(EVENTS_FR[o.op.summary] || o.op.description) : prose(o.op.description)]));
   const headerNames = ['WebhookTimestamp', 'WebhookSignature', 'WebhookEventId', 'WebhookEventType'].map(n => spec.components.parameters[n]).filter(Boolean);
   out['webhook-headers'] = table(t.headers, headerNames.map(p => [code(p.name), p.required ? t.yes : t.no, lang === 'fr' ? prose(HEADERS_FR[p.name] || p.description || '') : prose(p.description || '')]));
-  out.operations = table(t.ops, ops.map(o => [`[${text(o.title[lang])}](${prefix}receipt-network/reference/${o.slug})`, code(o.display), text(GROUPS[o.group][lang])]));
+  out.operations = table(t.ops, ops.map(o => [`[${text(o.title[lang])}](${prefix}receipt-network/reference/${o.slug})`, code(o.display), text(o.leaf[lang])]));
   return out;
 }
 
@@ -634,15 +650,15 @@ for (const f of files.filter(x => /\.mdx$/.test(x) && !x.includes(`${path.sep}re
 // Every page in the tabs exists, and every receipt network page is in a tab.
 const navPages = new Set();
 for (const lang of Object.keys(LANGS)) {
-  const tab = docs.navigation.languages.find(l => l.language === lang)?.tabs.find(x => x.tab === LANGS[lang].tab);
-  for (const g of tab?.groups || []) for (const p of g.pages || []) {
+  for (const tab of docs.navigation.languages.find(l => l.language === lang)?.tabs || []) for (const p of pagesIn(tab)) {
+    if (navPages.has(p)) fail(`docs.json lists ${p} more than once`);
     navPages.add(p);
     if (!fs.existsSync(path.join(ROOT, `${p}.mdx`))) fail(`docs.json lists ${p}, which does not exist`);
   }
 }
 for (const f of files.filter(x => /\.mdx$/.test(x) && !x.includes(`${path.sep}snippets${path.sep}`))) {
   const page = path.relative(ROOT, f).replace(/\\/g, '/').replace(/\.mdx$/, '');
-  if (!navPages.has(page)) fail(`${page} is in no Receipt network tab`);
+  if (!navPages.has(page)) fail(`${page} is in no tab`);
 }
 
 for (const w of warnings) console.log(`warning: ${w}`);
