@@ -4,19 +4,19 @@ description: 'Answers to the questions card partners and POS providers ask most 
 noindex: true
 ---
 
-For anything else, write to Smartbills developers at developers@smartbills.io with the `Smartbills-Request-Id`, request ID or lookup ID involved.
+For anything else, write to Smartbills developers at developers@smartbills.io with the `Smartbills-Request-Id`, request ID or transaction ID involved.
 
 ## Card partners
 
 <AccordionGroup>
-  <Accordion title="Why does creating a lookup never return the receipt?">
-    By design. A lookup always answers `202` with the lookup `PENDING`, and the receipt arrives in a signed `receipt.lookup.completed` webhook, in its own exchange. Even when the POS answers in a second, the receipt is never in the answer to the request that created the lookup.
+  <Accordion title="Why does enriching a transaction never return the receipt?">
+    By design. The call always answers `202` with the transaction `PENDING`, and the receipt arrives in a signed `transaction.enriched` webhook, in its own exchange. Even when the POS answers in a second, the receipt is never in the answer to the request that sent the transaction.
   </Accordion>
   <Accordion title="Can we look up a receipt when a cardholder taps a transaction?">
-    No. Lookups are created automatically from your transaction records, for example when the transaction posts. When the cardholder taps it, show the receipt you already stored. Lookups never carry free text or anything the cardholder typed.
+    No. Send transactions automatically from your own records, for example when the transaction posts. When the cardholder taps it, show the receipt you already stored. A request never carries free text or anything the cardholder typed.
   </Accordion>
-  <Accordion title="How long does a lookup take?">
-    Most end within seconds. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the POS says it is ready or the lookup's `deadlineAt` passes: 72 hours by default, at most 7 days.
+  <Accordion title="How long does enrichment take?">
+    Most end within seconds. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the POS says it is ready or the transaction's `deadlineAt` passes: 72 hours by default, at most 7 days.
   </Accordion>
   <Accordion title="What does match.confidence mean for us?">
     `CERTAIN` comes from an identifier, `STRONG` from the authorization code with the card's last four, date and amount, `LIKELY` from card digits or a bank amount with the date. Attach `CERTAIN` and `STRONG` receipts automatically, and ask the cardholder to confirm a `LIKELY` one.
@@ -34,7 +34,7 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
     In the [developer console](https://developers.smartbills.io), under Receipt network, Webhook, for each application. The signing secret is shown once, when you first save the URL, and you can rotate it there.
   </Accordion>
   <Accordion title="Can we get a PDF?">
-    [Get a lookup](/receipt-network/reference/get-lookup) with `Accept: application/pdf` returns the receipt rendered as a PDF while it is `AVAILABLE`, if PDF is enabled for your client. Otherwise it answers `406` with `FORMAT_NOT_AVAILABLE`.
+    [Get the receipt of a transaction](/receipt-network/reference/get-transaction-receipt) with `Accept: application/pdf` returns the receipt rendered as a PDF while it is `AVAILABLE`, if PDF is enabled for your client. Otherwise it answers `406` with `FORMAT_NOT_AVAILABLE`.
   </Accordion>
   <Accordion title="Which POS served the receipt?">
     You are not told: card partners never learn which POS served a merchant or the POS's merchant ID. The receipt names the merchant and the store.
@@ -57,7 +57,7 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
     It scales with your total card volume, because every merchant takes part. For example, 2 million card payments a day with 30% searched is about 7 searches per second on average and 50 or more at peak. Smartbills sends its forecast at least 30 days before increasing traffic.
   </Accordion>
   <Accordion title="What if we cannot keep up?">
-    Answer `429` with `Retry-After` instead of slowing down. Smartbills retries after 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the lookup's deadline. After 5 failed searches in a row it pauses searches to you for 30 seconds, doubling up to 5 minutes while its probe search keeps failing; lookups wait instead of failing. Your health check never takes you out of routing.
+    Answer `429` with `Retry-After` instead of slowing down. Smartbills retries after 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the transaction's deadline. After 5 failed searches in a row it pauses searches to you for 30 seconds, doubling up to 5 minutes while its probe search keeps failing; transactions wait instead of failing. Your health check never takes you out of routing.
   </Accordion>
   <Accordion title="How do we get certified?">
     Pass all eight conformance scenarios with [Run a conformance scenario](/receipt-network/reference/run-test-search) within the same 30 days. [Your certification status](/receipt-network/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified source.

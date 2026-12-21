@@ -9,7 +9,7 @@ Toute intégration passe par quatre étapes : découverte, intégration, tests e
 | Étape | Partenaire de cartes | PDV |
 | --- | --- | --- |
 | Découverte | Choisir les usages, faire correspondre vos données de transaction, signer les ententes. | Évaluer votre capacité, vérifier vos conditions avec les marchands, faire correspondre vos données de vente, signer les ententes. |
-| Intégration | Obtenir des jetons, créer des demandes, recevoir les reçus et en confirmer la réception. | Héberger le point de terminaison de recherche, l’inscrire, inscrire vos marchands. |
+| Intégration | Obtenir des jetons, envoyer des transactions, recevoir les reçus et en confirmer la réception. | Héberger le point de terminaison de recherche, l’inscrire, inscrire vos marchands. |
 | Tests | Utiliser chaque descripteur du bac à sable. | Réussir les huit scénarios de conformité en 30 jours, ce qui certifie votre source. |
 | Mise en production | Identifiants de production, puis montée en charge progressive. | Point de terminaison de production, puis montée progressive d’un groupe de marchands à tous. |
 
@@ -20,8 +20,8 @@ Entendez-vous avec Smartbills sur ce que vous allez construire et sur ce dont ch
 <Tabs>
   <Tab title="Partenaire de cartes">
     - [ ] Choisissez vos usages : `EXPENSE` pour les rapports de dépenses et la comptabilité, `CARDHOLDER_VIEW` pour les reçus montrés dans une application bancaire ou de carte, `DISPUTE` pour un dossier de litige. Voir les [cas d’usage](/fr/receipt-network/use-cases).
-    - [ ] Décidez quand votre système crée les demandes. Ce doit être automatique, à partir de vos transactions, par exemple à la comptabilisation ou au règlement. Jamais en réponse à une question d’un titulaire.
-    - [ ] Faites correspondre vos données de transaction à l’objet transaction de [Créer une demande de reçu](/fr/receipt-network/reference/create-lookup), et comparez-les aux [recommandations de champs](/fr/receipt-network/field-recommendations). Plus vous envoyez d’identifiants, plus vous obtenez de reçus.
+    - [ ] Décidez quand votre système envoie les transactions. Ce doit être automatique, à partir de vos données, par exemple à la comptabilisation ou au règlement. Jamais en réponse à une question d’un titulaire.
+    - [ ] Faites correspondre vos données de transaction à l’objet transaction de [Enrichir une transaction](/fr/receipt-network/reference/enrich-transaction), et comparez-les aux [recommandations de champs](/fr/receipt-network/field-recommendations). Plus vous envoyez d’identifiants, plus vous obtenez de reçus.
     - [ ] Décidez si vous suivez les mises à jour (`followUpdates`) pour recevoir remboursements, corrections et révocations pendant 120 jours.
     - [ ] Signez l’entente de partenariat et l’entente de traitement des données.
     - [ ] Donnez à Smartbills la clé publique qui signera vos assertions client. Recevez votre identifiant client du bac à sable.
@@ -44,14 +44,14 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
 
 <Tabs>
   <Tab title="Partenaire de cartes">
-    - [ ] Obtenez un jeton d’accès avec `private_key_jwt` et les portées `receipts.lookups.write` et `receipts.lookups.read`. Voir l’[authentification](/fr/receipt-network/authentication).
-    - [ ] Envoyez [Créer une demande de reçu](/fr/receipt-network/reference/create-lookup) depuis votre traitement des transactions, avec une `Idempotency-Key` par transaction. Utilisez [Créer jusqu’à 100 demandes](/fr/receipt-network/reference/create-lookups-batch) pour un rattrapage.
+    - [ ] Obtenez un jeton d’accès avec `private_key_jwt` et les portées `receipts.transactions.write` et `receipts.transactions.read`. Voir l’[authentification](/fr/receipt-network/authentication).
+    - [ ] Envoyez [Enrichir une transaction](/fr/receipt-network/reference/enrich-transaction) depuis votre traitement des transactions, avec une `Idempotency-Key` par transaction. Utilisez [Enrichir jusqu’à 100 transactions](/fr/receipt-network/reference/enrich-transactions-batch) pour un rattrapage.
     - [ ] Hébergez un point de terminaison de webhook et inscrivez son URL dans la [console développeur](https://developers.smartbills.io) (Réseau de reçus, Webhook). Conservez le secret de signature, affiché une seule fois.
     - [ ] Vérifiez `X-Smartbills-Signature-V2`, refusez les livraisons de plus de 5 minutes, dédoublonnez sur `X-Smartbills-Event-Id`. Voir [webhooks et événements](/fr/receipt-network/guides/webhooks-and-events).
-    - [ ] Conservez le reçu, puis [confirmez la réception](/fr/receipt-network/reference/acknowledge-lookup) de sa version dans les 72 heures. Servez-vous de `match.confidence` pour décider comment le rattacher.
-    - [ ] Traitez chaque statut final : `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` et `CANCELLED`, et chaque [raison](/fr/receipt-network/codes-and-formats#raisons-des-demandes).
+    - [ ] Conservez le reçu, puis [confirmez la réception](/fr/receipt-network/reference/acknowledge-receipt) de sa version dans les 72 heures. Servez-vous de `match.confidence` pour décider comment le rattacher.
+    - [ ] Traitez chaque statut final : `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` et `CANCELLED`, et chaque [raison](/fr/receipt-network/codes-and-formats#raisons-des-transactions).
     - [ ] Si vous suivez les mises à jour, traitez `receipt.updated`, `receipt.revoked` et `receipt.expired`.
-    - [ ] Faites un rapprochement quotidien avec [Lister les demandes de reçus](/fr/receipt-network/reference/list-lookups) et [Lister les événements webhook](/fr/receipt-network/reference/list-events).
+    - [ ] Faites un rapprochement quotidien avec [Lister les transactions](/fr/receipt-network/reference/list-transactions) et [Lister les événements webhook](/fr/receipt-network/reference/list-events).
     - [ ] Restez sous la limite de débit des partenaires de cartes : 100 requêtes par seconde, pointes de 200.
   </Tab>
   <Tab title="PDV">
@@ -73,8 +73,8 @@ Voir [tests et certification](/fr/receipt-network/testing) pour chaque scénario
 
 <Tabs>
   <Tab title="Partenaire de cartes">
-    - [ ] Créez une demande pour chaque descripteur `SBTEST` et vérifiez que votre système aboutit au bon état.
-    - [ ] Vérifiez qu’une demande envoyée deux fois avec la même `Idempotency-Key` ne crée qu’une demande.
+    - [ ] Envoyez une transaction pour chaque descripteur `SBTEST` et vérifiez que votre système aboutit au bon état.
+    - [ ] Vérifiez qu’une transaction envoyée deux fois avec la même `Idempotency-Key` n’est enrichie qu’une fois.
     - [ ] Vérifiez qu’un webhook à la signature erronée ou à l’horodatage trop vieux est refusé, et qu’un identifiant d’événement répété est ignoré.
     - [ ] Vérifiez que `receipt.updated` remplace votre reçu conservé et que `receipt.revoked` le supprime.
   </Tab>

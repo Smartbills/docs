@@ -10,20 +10,20 @@
 | `ACCESS_NOT_APPROVED` | 403 | L’accès en production n’est pas approuvé pour ce client. | L’accès en production s’ouvre une fois approuvé par Smartbills et, pour un PDV, une fois sa source certifiée. Continuez vos tests en bac à sable. |
 | `SANDBOX_ONLY` | 403 | L’opération n’existe qu’en bac à sable. | Appelez-la sur l’URL de base du bac à sable. |
 | `NOT_FOUND` | 404 | Le chemin n’existe pas. | Vérifiez le chemin et la méthode. |
-| `LOOKUP_NOT_FOUND` | 404 | Aucune demande de reçu de ce nom pour ce client. | Vérifiez l’identifiant de la demande. Une demande n’est visible que pour le client qui l’a créée. |
+| `TRANSACTION_NOT_FOUND` | 404 | Aucune transaction de cet identifiant pour ce client. | Vérifiez l’identifiant de la transaction. Une transaction n’est visible que pour le client qui l’a envoyée. |
 | `MERCHANT_NOT_FOUND` | 404 | Aucun marchand de ce nom pour ce PDV. | Vérifiez l’identifiant du marchand : il est sensible à la casse et encodé pour l’URL. |
 | `IMPORT_NOT_FOUND` | 404 | Aucune importation de ce nom pour ce PDV. | Vérifiez l’identifiant renvoyé à la création de l’importation. |
 | `ENDPOINT_NOT_REGISTERED` | 404 | Le PDV n’a pas encore de point de terminaison. | Inscrivez d’abord votre point de terminaison avec PUT /v1/endpoint. |
 | `FORMAT_NOT_AVAILABLE` | 406 | Le format demandé (PDF) n’est pas activé. | Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | La clé a déjà servi avec un autre corps. | Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | La première requête avec cette clé est encore en cours. | Attendez un instant et réessayez avec la même clé. |
-| `LOOKUP_NOT_CANCELLABLE` | 409 | La demande a déjà atteint un statut final. | La demande est déjà terminée. Relisez-la pour voir comment. |
-| `RECEIPT_NOT_AVAILABLE` | 409 | La demande n’a aucun reçu à confirmer. | Seule une demande FOUND dont le reçu est AVAILABLE peut être confirmée. |
-| `RECEIPT_VERSION_MISMATCH` | 409 | La version confirmée n’est pas la version actuelle du reçu. | Relisez la demande et confirmez la version indiquée dans receipt.version. |
+| `TRANSACTION_NOT_CANCELLABLE` | 409 | La transaction a déjà atteint un statut final. | L’enrichissement est déjà terminé. Relisez la transaction pour voir comment. |
+| `RECEIPT_NOT_AVAILABLE` | 409 | La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu. | Seule une transaction FOUND dont le reçu est AVAILABLE a un reçu à lire ou à confirmer. |
+| `RECEIPT_VERSION_MISMATCH` | 409 | La version confirmée n’est pas la version actuelle du reçu. | Relisez la transaction et confirmez la version indiquée dans receipt.version. |
 | `IMPORT_STATE_CONFLICT` | 409 | Téléversement, lancement, confirmation ou annulation dans le mauvais état d’importation. | Relisez l’importation et agissez selon son statut actuel. |
-| `RECEIPT_GONE` | 410 | Le reçu a été confirmé, a expiré ou a été révoqué. | Smartbills ne détient plus le reçu; receiptStatus indique pourquoi. Utilisez votre copie, ou créez une nouvelle demande s’il a expiré. |
+| `RECEIPT_GONE` | 410 | Le reçu a été confirmé, a expiré ou a été révoqué. | Smartbills ne détient plus le reçu; receiptStatus indique pourquoi. Utilisez votre copie, ou renvoyez la transaction s’il a expiré. |
 | `PRECONDITION_FAILED` | 412 | If-Match ne correspond pas à l’ETag. | Relisez la ressource, prenez son ETag actuel et réessayez avec ce If-Match. |
-| `PAYLOAD_TOO_LARGE` | 413 | Une limite de taille ou de nombre d’éléments est dépassée. | Divisez la requête : 100 demandes ou 1 000 opérations de marchands par lot, 2 Go par fichier d’importation. |
+| `PAYLOAD_TOO_LARGE` | 413 | Une limite de taille ou de nombre d’éléments est dépassée. | Divisez la requête : 100 transactions ou 1 000 opérations de marchands par lot, 2 Go par fichier d’importation. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Mauvais Content-Type pour ce point de terminaison. | Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation. |
 | `VALIDATION_FAILED` | 422 | Un ou plusieurs champs sont invalides; voir errors. | Corrigez chaque entrée de errors : field est un pointeur JSON et code, un code d’erreur de champ. |
 | `INSUFFICIENT_TRANSACTION_DATA` | 422 | Aucune règle d’appariement ne peut s’appliquer avec les champs envoyés. | Envoyez plus de données : un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres. |

@@ -15,15 +15,15 @@ sequenceDiagram
     participant CP as Partenaire de cartes
     participant SB as Smartbills
     participant POS as PDV
-    CP->>SB: POST /v1/lookups
+    CP->>SB: POST /v1/transactions/enrich
     SB-->>CP: 202, statut PENDING
     Note over SB: Trouve le marchand dans la table de routage
     SB->>POS: POST /receipts/search
     Note over POS: Apparie la vente selon les règles de Smartbills
     POS-->>SB: 200, FOUND avec le reçu complet
     Note over SB: Valide le reçu
-    SB->>CP: Webhook receipt.lookup.completed
-    CP->>SB: POST /v1/lookups/lookupId/acknowledge
+    SB->>CP: Webhook transaction.enriched
+    CP->>SB: POST /v1/transactions/transactionId/receipt/acknowledge
     Note over SB: Supprime sa copie du reçu
 ```
 
@@ -31,15 +31,15 @@ sequenceDiagram
 
 | Rôle | Qui | Ce qu’il construit |
 | --- | --- | --- |
-| Partenaire de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Crée des demandes de reçus à partir de ses propres transactions, reçoit le reçu par webhook, le conserve, puis en confirme la réception. |
-| Smartbills | Le réseau. | Achemine chaque demande vers le fournisseur de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
+| Partenaire de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Envoie ses propres transactions, reçoit le reçu par webhook, le conserve, puis en confirme la réception. |
+| Smartbills | Le réseau. | Achemine chaque transaction vers le fournisseur de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
 | Fournisseur de reçus | Les fournisseurs de points de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. Cette documentation dit aussi PDV, pour faire court, pour tous ces systèmes. | Héberge un point de terminaison de recherche et une vérification d’état, inscrit les valeurs de routage de ses marchands, signale les modifications de reçus. |
 
-## Le déroulement d’une demande
+## Le déroulement de l’enrichissement
 
 <Steps>
-  <Step title="Le partenaire de cartes crée une demande">
-    Il envoie une transaction à [Créer une demande de reçu](/fr/receipt-network/reference/create-lookup). La réponse est toujours `202` avec la demande `PENDING`.
+  <Step title="Le partenaire de cartes envoie une transaction">
+    Il envoie une transaction à [Enrichir une transaction](/fr/receipt-network/reference/enrich-transaction). La réponse est toujours `202` avec la transaction `PENDING`.
   </Step>
   <Step title="Smartbills l’achemine">
     Smartbills trouve le marchand dans la table de routage inscrite par le PDV et appelle le [point de terminaison de recherche](/fr/receipt-network/reference/pos-receipt-search) de ce PDV.
@@ -48,17 +48,17 @@ sequenceDiagram
     Le PDV applique les [règles d’appariement de Smartbills](/fr/receipt-network/guides/matching-rules) et répond avec le reçu détaillé complet, ou indique pourquoi il ne peut pas.
   </Step>
   <Step title="Smartbills livre le reçu">
-    Smartbills valide le reçu et le livre dans un webhook signé [`receipt.lookup.completed`](/fr/receipt-network/reference/event-lookup-completed), dans un échange distinct. [Obtenir une demande de reçu](/fr/receipt-network/reference/get-lookup) renvoie la même demande pour le rapprochement.
+    Smartbills valide le reçu et le livre dans un webhook signé [`transaction.enriched`](/fr/receipt-network/reference/event-transaction-enriched), dans un échange distinct. [Obtenir une transaction](/fr/receipt-network/reference/get-transaction) renvoie la même transaction pour le rapprochement.
   </Step>
   <Step title="Le partenaire confirme la réception">
-    Le partenaire de cartes [confirme la réception](/fr/receipt-network/reference/acknowledge-lookup) du reçu et Smartbills supprime sa copie. Un reçu non confirmé est supprimé après 72 heures.
+    Le partenaire de cartes [confirme la réception](/fr/receipt-network/reference/acknowledge-receipt) du reçu et Smartbills supprime sa copie. Un reçu non confirmé est supprimé après 72 heures.
   </Step>
 </Steps>
 
 ## Principes
 
-- **Le reçu ne voyage jamais dans la demande ni dans sa réponse.** Créer une demande répond toujours `202`, sans reçu. Le reçu arrive au partenaire de cartes dans un webhook distinct et signé.
-- **Les demandes sont automatiques.** Les partenaires de cartes les envoient à partir de leurs propres transactions, par exemple à la comptabilisation. Une demande ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
+- **Le reçu ne voyage jamais dans la requête ni dans sa réponse.** Enrichir une transaction répond toujours `202`, sans reçu. Le reçu arrive au partenaire de cartes dans un webhook distinct et signé.
+- **L’enrichissement est automatique.** Les partenaires de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
 - **Smartbills conserve le moins possible.** Toutes les données de vente restent dans le PDV. Smartbills ne détient que les valeurs de routage inscrites par chaque PDV, supprime chaque reçu une fois sa réception confirmée ou après 72 heures, et ne garde une référence de livraison pendant 120 jours que si le partenaire de cartes suit les mises à jour.
 - **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
 - **Les partenaires de cartes ne savent jamais quel PDV sert un marchand**, ni l’identifiant de marchand du PDV, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.

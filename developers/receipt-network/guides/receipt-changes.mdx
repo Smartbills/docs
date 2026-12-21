@@ -69,11 +69,11 @@ The receipt above is cut short. Answer `404` if you do not know the receipt, and
 
 ## For card partners: follow updates
 
-Set `followUpdates` to `true` when you create the lookup. For 120 days after the receipt is issued (`followedUntilAt`), Smartbills keeps a delivery reference (lookup, merchant and receipt ID) and sends you:
+Set `followUpdates` to `true` when you send the transaction. For 120 days after the receipt is issued (`followedUntilAt`), Smartbills keeps a delivery reference (transaction, merchant and receipt ID) and sends you:
 
 | Event | What to do |
 | --- | --- |
 | [`receipt.updated`](/receipt-network/reference/event-receipt-updated) | Replace your stored receipt with `data.receipt.content`, then acknowledge the new `receipt.version`. |
 | [`receipt.revoked`](/receipt-network/reference/event-receipt-revoked) | Delete your stored receipt. Do not show it again. |
 
-Without `followUpdates`, you get the receipt as it was at the time of the lookup, and nothing after.
+Without `followUpdates`, you get the receipt as it was when the transaction was enriched, and nothing after.

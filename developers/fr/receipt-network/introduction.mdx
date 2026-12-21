@@ -10,7 +10,7 @@ Le réseau de reçus Smartbills obtient le reçu détaillé d’une transaction 
 
 ```mermaid
 flowchart LR
-    CP[Partenaire de cartes] -- "1. Demande pour une transaction" --> SB[Smartbills]
+    CP[Partenaire de cartes] -- "1. Transaction à enrichir" --> SB[Smartbills]
     SB -- "2. Recherche" --> RP[Fournisseur de reçus]
     RP -- "3. Reçu détaillé" --> SB
     SB -- "4. Webhook signé" --> CP
@@ -26,7 +26,7 @@ flowchart LR
 
 <CardGroup cols={2}>
   <Card title="API d’enrichissement des transactions" icon="credit-card" href="/fr/receipt-network/use-cases">
-    Pour les partenaires de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Créez une demande pour une transaction et recevez son reçu détaillé par webhook.
+    Pour les partenaires de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Envoyez une transaction et recevez son reçu détaillé par webhook.
   </Card>
   <Card title="API des fournisseurs de reçus" icon="store" href="/fr/receipt-network/guides/search-endpoint">
     Pour les fournisseurs de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Hébergez un point de terminaison de recherche, inscrivez vos marchands et répondez avec le reçu.
@@ -37,7 +37,7 @@ flowchart LR
 
 <CardGroup cols={3}>
   <Card title="Fonctionnement" icon="diagram-project" href="/fr/receipt-network/overview">
-    Qui fait quoi, le déroulement d’une demande et les principes du réseau.
+    Qui fait quoi, le déroulement de l’enrichissement et les principes du réseau.
   </Card>
   <Card title="Comprendre les reçus" icon="receipt" href="/fr/receipt-network/understanding-receipts">
     Ce que contient un reçu, et le degré de certitude de chaque correspondance.

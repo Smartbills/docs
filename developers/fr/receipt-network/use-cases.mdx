@@ -4,15 +4,15 @@ description: 'Plateformes de dépenses, applications bancaires et dossiers de li
 noindex: true
 ---
 
-Trois usages font vivre le réseau. Chacun fixe `purpose` dans la demande, ce qui détermine ce que le reçu peut contenir et permettra aux marchands de se retirer par usage.
+Trois usages font vivre le réseau. Chacun fixe `purpose` dans la requête, ce qui détermine ce que le reçu peut contenir et permettra aux marchands de se retirer par usage.
 
-| Cas d’usage | Qui | `purpose` | Quand la demande est créée |
+| Cas d’usage | Qui | `purpose` | Quand la transaction est envoyée |
 | --- | --- | --- | --- |
 | Plateforme de dépenses | Plateformes de gestion des dépenses, programmes de cartes d’entreprise | `EXPENSE` | Quand la transaction par carte est comptabilisée dans la plateforme. |
 | Application bancaire | Émetteurs qui montrent les reçus dans leur application | `CARDHOLDER_VIEW` | À la comptabilisation. Conservé et montré plus tard. |
 | Dossier de litige | Émetteurs et processeurs | `DISPUTE` | À la comptabilisation. Gardé pour le dossier de litige. |
 
-Dans tous les cas, la demande vient des transactions du partenaire de cartes. Elle n’est jamais créée parce qu’un titulaire a posé une question sur une transaction ou l’a ouverte dans une application.
+Dans tous les cas, la transaction vient des données du partenaire de cartes. Elle n’est jamais envoyée parce qu’un titulaire a posé une question à son sujet ou l’a ouverte dans une application.
 
 ## Plateforme de dépenses
 
@@ -25,14 +25,14 @@ sequenceDiagram
     participant SB as Smartbills
     participant POS as PDV
     Note over EP: La transaction par carte est comptabilisée
-    EP->>SB: POST /v1/lookups, purpose EXPENSE
+    EP->>SB: POST /v1/transactions/enrich, purpose EXPENSE
     SB-->>EP: 202, PENDING
     SB->>POS: POST /receipts/search
     POS-->>SB: NOT_FOUND, raison NOT_READY
     Note over SB: Attend retryAfterSeconds, pourboire en attente
     SB->>POS: POST /receipts/search, tentative 2
     POS-->>SB: FOUND, version 1 du reçu
-    SB->>EP: receipt.lookup.completed
+    SB->>EP: transaction.enriched
     EP->>SB: Confirme la version 1
     Note over POS: Rembourse un article deux jours plus tard
     POS->>SB: POST /v1/receipt-changes, REFUND
@@ -41,11 +41,11 @@ sequenceDiagram
 ```
 
 <Steps>
-  <Step title="Créer la demande">
+  <Step title="Envoyer la transaction">
     Mettez `purpose` à `EXPENSE` et `followUpdates` à `true` pour recevoir les remboursements pendant 120 jours. Envoyez tout ce que vous savez de la transaction; voir les [recommandations de champs](/fr/receipt-network/field-recommendations).
   </Step>
   <Step title="Utiliser le reçu">
-    Sur `receipt.lookup.completed` avec `FOUND`, reportez `lineItems`, `taxes` et `payments` dans la dépense, puis confirmez la réception. Rattachez automatiquement les appariements `CERTAIN` et `STRONG`; demandez à l’employé de confirmer un appariement `LIKELY`.
+    Sur `transaction.enriched` avec `FOUND`, reportez `lineItems`, `taxes` et `payments` dans la dépense, puis confirmez la réception. Rattachez automatiquement les appariements `CERTAIN` et `STRONG`; demandez à l’employé de confirmer un appariement `LIKELY`.
   </Step>
   <Step title="Suivre les modifications">
     Sur `receipt.updated`, remplacez le reçu conservé par la nouvelle version et confirmez de nouveau.
@@ -65,11 +65,11 @@ sequenceDiagram
     participant SB as Smartbills
     participant POS as PDV
     Note over IS: La transaction est comptabilisée
-    IS->>SB: POST /v1/lookups, purpose CARDHOLDER_VIEW
+    IS->>SB: POST /v1/transactions/enrich, purpose CARDHOLDER_VIEW
     SB-->>IS: 202, PENDING
     SB->>POS: POST /receipts/search
     POS-->>SB: FOUND
-    SB->>IS: receipt.lookup.completed
+    SB->>IS: transaction.enriched
     Note over IS: Conserve le reçu avec la transaction
     IS->>SB: Confirme la réception
     Note over IS: Plus tard, le titulaire ouvre la transaction
@@ -77,14 +77,14 @@ sequenceDiagram
 ```
 
 <Steps>
-  <Step title="Créer la demande à la comptabilisation">
+  <Step title="Envoyer la transaction à la comptabilisation">
     Jamais quand le titulaire touche la transaction. Ce geste lit votre propre stockage.
   </Step>
   <Step title="Conserver, puis confirmer">
     Conservez le reçu avec la transaction, puis confirmez la réception. Smartbills supprime sa copie.
   </Step>
   <Step title="Montrer ce que vous avez conservé">
-    Si la demande s’est terminée sans reçu, montrez la transaction comme d’habitude, sans erreur. Ne montrez un reçu `LIKELY` qu’une fois confirmé par le titulaire.
+    Si l’enrichissement s’est terminé sans reçu, montrez la transaction comme d’habitude, sans erreur. Ne montrez un reçu `LIKELY` qu’une fois confirmé par le titulaire.
   </Step>
 </Steps>
 
@@ -92,7 +92,7 @@ Avec `CARDHOLDER_VIEW`, un reçu de course ne porte que la ville, la région et 
 
 ## Dossier de litige
 
-Un émetteur conserve les reçus pour qu’un dossier de litige contienne déjà le reçu détaillé du marchand à son ouverture. La demande ne porte aucune donnée de litige : ni motif, ni numéro de dossier, ni propos du titulaire.
+Un émetteur conserve les reçus pour qu’un dossier de litige contienne déjà le reçu détaillé du marchand à son ouverture. La requête ne porte aucune donnée de litige : ni motif, ni numéro de dossier, ni propos du titulaire.
 
 ```mermaid
 sequenceDiagram
@@ -101,25 +101,25 @@ sequenceDiagram
     participant SB as Smartbills
     participant POS as PDV
     Note over IS: La transaction est comptabilisée
-    IS->>SB: POST /v1/lookups, purpose DISPUTE
+    IS->>SB: POST /v1/transactions/enrich, purpose DISPUTE
     SB-->>IS: 202, PENDING
     SB->>POS: POST /receipts/search
     POS-->>SB: FOUND
-    SB->>IS: receipt.lookup.completed
+    SB->>IS: transaction.enriched
     Note over IS: Garde le reçu dans les archives de litiges
     IS->>SB: Confirme la réception
     Note over IS: Un litige s’ouvre plus tard, joindre le reçu gardé
 ```
 
 <Steps>
-  <Step title="Créer les demandes à la comptabilisation">
-    Créez automatiquement des demandes `DISPUTE` à partir de vos transactions, à la comptabilisation, pour les transactions que votre politique de litiges couvre.
+  <Step title="Envoyer les transactions à la comptabilisation">
+    Envoyez automatiquement vos transactions avec l’usage `DISPUTE`, à la comptabilisation, pour les transactions que votre politique de litiges couvre.
   </Step>
   <Step title="Garder le reçu">
     Gardez-le avec vos dossiers de litige selon vos règles de conservation, puis confirmez la réception. Suivez les mises à jour : un remboursement ou une révocation après coup compte dans un litige.
   </Step>
   <Step title="Le joindre à l’ouverture d’un litige">
-    Joignez le reçu que vous détenez déjà. Ne créez pas de demande en réaction au litige.
+    Joignez le reçu que vous détenez déjà. N’envoyez pas de transaction en réaction au litige.
   </Step>
 </Steps>
 

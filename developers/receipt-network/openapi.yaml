@@ -5,25 +5,25 @@ info:
   summary: Itemized receipts for card and bank transactions, straight from the point of sale.
   description: |
     The receipt network connects **card partners** (issuers, processors and expense platforms) with
-    **receipt sources** (point-of-sale providers, hotel and rental systems, ride apps, airlines and
+    **receipt providers** (point-of-sale providers, hotel and rental systems, ride apps, airlines and
     online shops; called "POS" throughout).
 
-    1. A card partner sends a transaction to `POST /v1/lookups`. The answer is always `202` with the
-       lookup `PENDING`.
+    1. A card partner sends a transaction to `POST /v1/transactions/enrich`. The answer is always `202`
+       with the transaction `PENDING`.
     2. Smartbills finds the merchant in the routing table the POS registered and calls the POS's own
        `POST /receipts/search`.
     3. The POS matches the sale with the published rules and returns the full itemized receipt.
     4. Smartbills validates the receipt and delivers it to the card partner in a signed
-       `receipt.lookup.completed` webhook, in its own exchange. `GET /v1/lookups/{lookupId}` returns the
-       same lookup for reconciliation.
+       `transaction.enriched` webhook, in its own exchange. `GET /v1/transactions/{transactionId}` returns
+       the same transaction for reconciliation.
     5. The card partner acknowledges; Smartbills deletes its copy.
 
-    Lookups are sent automatically from the card partner's own transaction records (for example when a
+    Transactions are sent automatically from the card partner's own transaction records (for example when a
     transaction posts). They carry no free text or other input from the cardholder.
 
     **Conventions**: camelCase fields, `UPPER_SNAKE_CASE` enums, timestamps in RFC 3339 with an offset
     (`…At`), dates as `YYYY-MM-DD` (`…Date`), money as `{ "amount": "27.61", "currency": "CAD" }` with the
-    amount a decimal string, typed IDs (`lkp_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
+    amount a decimal string, typed IDs (`txn_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
     `Idempotency-Key` on every `POST`, and the API version in the `Smartbills-Version` header.
 
     **Response headers**: every response carries `Smartbills-Request-Id` (quote it to support) and
@@ -31,11 +31,11 @@ info:
     `/v1/endpoint` and `/v1/merchants/{merchantId}` return an `ETag`; send it back in `If-Match` to update
     only what you read (`412 PRECONDITION_FAILED` otherwise). `429` and `503` carry `Retry-After` (seconds).
 
-    **Rate limits**, per client: the card partner API (`/v1/lookups`, `/v1/events`) 100 requests a second
-    with bursts of 200; the POS management API 20 a second with bursts of 40. The sandbox allows a tenth of
+    **Rate limits**, per client: the Transaction Enrichment API (`/v1/transactions`, `/v1/events`) 100 requests a
+    second with bursts of 200; the Receipt Provider API 20 a second with bursts of 40. The sandbox allows a tenth of
     that: 10 a second (bursts of 20) and 5 a second (bursts of 10). Over the limit: `429 RATE_LIMITED`.
 
-    **Limits**: 100 lookups per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
+    **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a POS answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
     receipt) is at most 1 MB.
 
@@ -44,8 +44,8 @@ info:
       86,400; 900 when absent).
     - Searches that fail (timeout, connection failure, `429`, `5xx` or an answer that breaks the contract)
       are asked again after 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the
-      lookup's `deadlineAt` (72 hours by default). Every retry reuses the `requestId`.
-    - A receipt source with 5 failed searches in a row is paused for 30 seconds; one probe search then
+      transaction's `deadlineAt` (72 hours by default). Every retry reuses the `requestId`.
+    - A receipt provider with 5 failed searches in a row is paused for 30 seconds; one probe search then
       decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches
       wait without spending an attempt.
     - Webhooks are retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and
@@ -65,8 +65,8 @@ servers:
 security:
   - oauth2: []
 tags:
-  - name: Lookups
-    description: Card partners ask for the receipt of a transaction.
+  - name: Transactions
+    description: Card partners send transactions and get their itemized receipts.
   - name: Endpoint
     description: The POS registers where Smartbills sends searches.
   - name: Merchants
@@ -79,29 +79,29 @@ tags:
     description: The POS reports refunds, corrections and revocations of receipts it returned.
   - name: Keys
     description: Smartbills' public signing keys.
-  - name: POS-hosted
-    description: Endpoints the POS hosts and Smartbills calls.
+  - name: Endpoints you host
+    description: Endpoints a receipt provider hosts and Smartbills calls.
   - name: Events
     description: Webhooks Smartbills sends, their delivery log and redelivery.
 x-tagGroups:
-  - name: Card partner API
-    tags: [Lookups, Events]
-  - name: POS management API
+  - name: Transaction Enrichment API
+    tags: [Transactions, Events]
+  - name: Receipt Provider API
     tags: [Endpoint, Merchants, Merchant imports, Searches, Receipt changes, Keys]
-  - name: POS-hosted API
-    tags: [POS-hosted]
+  - name: Endpoints you host
+    tags: [Endpoints you host]
 
 paths:
-  /v1/lookups:
+  /v1/transactions/enrich:
     post:
-      tags: [Lookups]
-      operationId: createLookup
-      summary: Create a lookup
+      tags: [Transactions]
+      operationId: enrichTransaction
+      summary: Enrich a transaction
       description: |
-        Asks for the receipt of one transaction. Always answers `202` with the lookup `PENDING`; the
-        result arrives in a `receipt.lookup.completed` webhook. Send lookups automatically from your
-        transaction records, never in reaction to a cardholder's question.
-      security: [{ oauth2: [receipts.lookups.write] }]
+        Sends one card or bank transaction and asks for its receipt. Always answers `202` with the
+        transaction `PENDING`; the result arrives in a `transaction.enriched` webhook. Send transactions
+        automatically from your own records, never in reaction to a cardholder's question.
+      security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -109,20 +109,20 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LookupCreate' }
+            schema: { $ref: '#/components/schemas/EnrichTransactionRequest' }
             examples:
               card:
-                $ref: '#/components/examples/LookupCreateCard'
+                $ref: '#/components/examples/EnrichCardTransaction'
       responses:
         '202':
-          description: The lookup was created and is being processed.
+          description: The transaction was accepted and is being enriched.
           headers:
-            Location: { schema: { type: string }, description: "URL of the lookup." }
+            Location: { schema: { type: string }, description: "URL of the transaction." }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Lookup' }
+              schema: { $ref: '#/components/schemas/EnrichedTransaction' }
               examples:
-                pending: { $ref: '#/components/examples/LookupPending' }
+                pending: { $ref: '#/components/examples/EnrichedTransactionPending' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -132,44 +132,13 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-    get:
-      tags: [Lookups]
-      operationId: listLookups
-      summary: List lookups
-      security: [{ oauth2: [receipts.lookups.read] }]
-      parameters:
-        - $ref: '#/components/parameters/SmartbillsVersion'
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/LookupStatus' } }
-        - { name: receiptStatus, in: query, schema: { $ref: '#/components/schemas/ReceiptStatus' } }
-        - { name: clientReference, in: query, schema: { type: string, maxLength: 64 } }
-        - { name: createdAfter, in: query, schema: { type: string, format: date-time } }
-        - { name: createdBefore, in: query, schema: { type: string, format: date-time } }
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Cursor'
-      responses:
-        '200':
-          description: A page of lookups, newest first.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, nextCursor]
-                properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Lookup' } }
-                  nextCursor: { type: [string, 'null'] }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '500': { $ref: '#/components/responses/InternalError' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/lookups/batch:
+  /v1/transactions/enrich/batch:
     post:
-      tags: [Lookups]
-      operationId: createLookupsBatch
-      summary: Create up to 100 lookups
+      tags: [Transactions]
+      operationId: enrichTransactionsBatch
+      summary: Enrich up to 100 transactions
       description: Not atomic. Each item is answered on its own, in request order.
-      security: [{ oauth2: [receipts.lookups.write] }]
+      security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -179,13 +148,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [lookups]
+              required: [transactions]
               properties:
-                lookups:
+                transactions:
                   type: array
                   minItems: 1
                   maxItems: 100
-                  items: { $ref: '#/components/schemas/LookupCreate' }
+                  items: { $ref: '#/components/schemas/EnrichTransactionRequest' }
       responses:
         '200':
           description: One result per item.
@@ -202,7 +171,7 @@ paths:
                       required: [index]
                       properties:
                         index: { type: integer }
-                        lookup: { $ref: '#/components/schemas/Lookup' }
+                        transaction: { $ref: '#/components/schemas/EnrichedTransaction' }
                         error: { $ref: '#/components/schemas/Problem' }
                   counts:
                     type: object
@@ -219,70 +188,104 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/lookups/{lookupId}:
+  /v1/transactions:
     get:
-      tags: [Lookups]
-      operationId: getLookup
-      summary: Get a lookup
-      description: |
-        The lookup with its receipt while the receipt is `AVAILABLE`. With `Accept: application/pdf`,
-        the receipt rendered as a PDF.
-      security: [{ oauth2: [receipts.lookups.read] }]
+      tags: [Transactions]
+      operationId: listTransactions
+      summary: List transactions
+      security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
-        - $ref: '#/components/parameters/LookupId'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EnrichmentStatus' } }
+        - { name: receiptStatus, in: query, schema: { $ref: '#/components/schemas/ReceiptStatus' } }
+        - { name: clientReference, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: createdAfter, in: query, schema: { type: string, format: date-time } }
+        - { name: createdBefore, in: query, schema: { type: string, format: date-time } }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: The lookup.
+          description: A page of transactions, newest first.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Lookup' }
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/EnrichedTransaction' } }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/transactions/{transactionId}:
+    get:
+      tags: [Transactions]
+      operationId: getTransaction
+      summary: Get a transaction
+      description: |
+        The status of the enrichment, the match, and the receipt while it is `AVAILABLE`.
+      security: [{ oauth2: [receipts.transactions.read] }]
+      parameters:
+        - $ref: '#/components/parameters/SmartbillsVersion'
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: The transaction.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrichedTransaction' }
               examples:
-                found: { $ref: '#/components/examples/LookupFound' }
+                found: { $ref: '#/components/examples/EnrichedTransactionFound' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/transactions/{transactionId}/receipt:
+    get:
+      tags: [Transactions]
+      operationId: getTransactionReceipt
+      summary: Get the receipt of a transaction
+      description: |
+        The itemized receipt while it is `AVAILABLE`, the same object as the transaction's `receipt`. With
+        `Accept: application/pdf`, the receipt rendered as a PDF, where enabled. Answers `409` while the
+        transaction is `PENDING` or when it ended without a receipt, and `410` once Smartbills deleted its copy.
+      security: [{ oauth2: [receipts.transactions.read] }]
+      parameters:
+        - $ref: '#/components/parameters/SmartbillsVersion'
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: The receipt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionReceipt' }
             application/pdf:
               schema: { type: string, format: binary }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/StateConflict' }
         '410': { $ref: '#/components/responses/ReceiptGone' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/lookups/{lookupId}/cancel:
+  /v1/transactions/{transactionId}/receipt/acknowledge:
     post:
-      tags: [Lookups]
-      operationId: cancelLookup
-      summary: Cancel a pending lookup
-      security: [{ oauth2: [receipts.lookups.write] }]
-      parameters:
-        - $ref: '#/components/parameters/SmartbillsVersion'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/LookupId'
-      responses:
-        '200':
-          description: The lookup, now `CANCELLED`.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Lookup' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/StateConflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '500': { $ref: '#/components/responses/InternalError' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/lookups/{lookupId}/acknowledge:
-    post:
-      tags: [Lookups]
-      operationId: acknowledgeLookup
+      tags: [Transactions]
+      operationId: acknowledgeReceipt
       summary: Acknowledge the receipt
       description: Confirms you stored this receipt version. Smartbills then deletes its copy. Acknowledging twice returns the same answer.
-      security: [{ oauth2: [receipts.lookups.write] }]
+      security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/LookupId'
+        - $ref: '#/components/parameters/TransactionId'
       requestBody:
         required: true
         content:
@@ -294,15 +297,39 @@ paths:
                 receiptVersion: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: The lookup, its receipt now `ACKNOWLEDGED`.
+          description: The transaction, its receipt now `ACKNOWLEDGED`.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Lookup' }
+              schema: { $ref: '#/components/schemas/EnrichedTransaction' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/StateConflict' }
         '410': { $ref: '#/components/responses/ReceiptGone' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /v1/transactions/{transactionId}/cancel:
+    post:
+      tags: [Transactions]
+      operationId: cancelTransaction
+      summary: Cancel a pending transaction
+      description: Stops looking for the receipt. Only while the transaction is `PENDING`.
+      security: [{ oauth2: [receipts.transactions.write] }]
+      parameters:
+        - $ref: '#/components/parameters/SmartbillsVersion'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: The transaction, now `CANCELLED`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrichedTransaction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/StateConflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -313,11 +340,11 @@ paths:
       operationId: listEvents
       summary: List webhook events and their delivery
       description: Newest first, kept 13 months. Metadata only; a delivered body is not kept.
-      security: [{ oauth2: [receipts.lookups.read] }]
+      security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
-        - { name: lookupId, in: query, schema: { type: string } }
-        - { name: type, in: query, schema: { type: string, enum: [receipt.lookup.completed, receipt.updated, receipt.revoked, receipt.expired] } }
+        - { name: transactionId, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string, enum: [transaction.enriched, receipt.updated, receipt.revoked, receipt.expired] } }
         - { name: deliveryStatus, in: query, schema: { $ref: '#/components/schemas/EventDeliveryStatus' } }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -343,9 +370,9 @@ paths:
       operationId: redeliverEvent
       summary: Send an event again
       description: |
-        Sends the event's lookup again, as it is now, under a new event ID (deduplicate on the lookup ID and
-        type, not only the event ID). The receipt is in it only while the lookup still holds one.
-      security: [{ oauth2: [receipts.lookups.write] }]
+        Sends the event's transaction again, as it is now, under a new event ID (deduplicate on the transaction
+        ID and type, not only the event ID). The receipt is in it only while the transaction still holds one.
+      security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -921,9 +948,9 @@ paths:
 webhooks:
   receiptSearch:
     post:
-      tags: [POS-hosted]
+      tags: [Endpoints you host]
       operationId: posReceiptSearch
-      summary: "POS hosts: POST {baseUrl}/receipts/search"
+      summary: "You host: POST {baseUrl}/receipts/search"
       description: |
         Smartbills sends one transaction, already routed to one of your merchants. Answer within 2.5 seconds
         with `200` and a `status`; a slower answer counts as a failure and is retried. Retries reuse the same
@@ -984,9 +1011,9 @@ webhooks:
         '503': { $ref: '#/components/responses/Unavailable' }
   receiptFetch:
     get:
-      tags: [POS-hosted]
+      tags: [Endpoints you host]
       operationId: posGetReceipt
-      summary: "POS hosts: GET {baseUrl}/receipts/{receiptId}?merchantId=…"
+      summary: "You host: GET {baseUrl}/receipts/{receiptId}?merchantId=…"
       description: Smartbills fetches the current version of a receipt you returned, after you report a change. Same authentication as the search.
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -1010,9 +1037,9 @@ webhooks:
         '503': { $ref: '#/components/responses/Unavailable' }
   health:
     get:
-      tags: [POS-hosted]
+      tags: [Endpoints you host]
       operationId: posHealth
-      summary: "POS hosts: GET {baseUrl}/health"
+      summary: "You host: GET {baseUrl}/health"
       description: |
         Smartbills calls it every 30 minutes, when you register your endpoint, and in the console. Answer
         within 1 second: `200` for `UP` and `DEGRADED`, `503` for `DOWN`. It is for monitoring: it never takes
@@ -1032,17 +1059,17 @@ webhooks:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
-  lookupCompleted:
+  transactionEnriched:
     post:
       tags: [Events]
-      operationId: eventLookupCompleted
-      summary: receipt.lookup.completed
-      description: A lookup reached a final status. When `FOUND`, the lookup carries the full receipt, so no further call is needed.
+      operationId: eventTransactionEnriched
+      summary: transaction.enriched
+      description: A transaction reached a final status. When `FOUND`, it carries the full receipt, so no further call is needed.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LookupEvent' }
+            schema: { $ref: '#/components/schemas/TransactionEvent' }
       responses:
         '2XX': { description: "Received. Any other answer is retried with backoff for 72 hours." }
   receiptUpdated:
@@ -1050,12 +1077,12 @@ webhooks:
       tags: [Events]
       operationId: eventReceiptUpdated
       summary: receipt.updated
-      description: The POS reported a refund, correction, fulfillment or subscription change on a receipt you follow. The lookup carries the new receipt version.
+      description: The POS reported a refund, correction, fulfillment or subscription change on a receipt you follow. The transaction carries the new receipt version.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LookupEvent' }
+            schema: { $ref: '#/components/schemas/TransactionEvent' }
       responses:
         '2XX': { description: "Received." }
   receiptRevoked:
@@ -1068,7 +1095,7 @@ webhooks:
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LookupEvent' }
+            schema: { $ref: '#/components/schemas/TransactionEvent' }
       responses:
         '2XX': { description: "Received." }
   receiptExpired:
@@ -1076,12 +1103,12 @@ webhooks:
       tags: [Events]
       operationId: eventReceiptExpired
       summary: receipt.expired
-      description: A receipt was not acknowledged within 72 hours and was deleted. Create a new lookup to get it again.
+      description: A receipt was not acknowledged within 72 hours and was deleted. Send the transaction again to get it.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LookupEvent' }
+            schema: { $ref: '#/components/schemas/TransactionEvent' }
       responses:
         '2XX': { description: "Received." }
 
@@ -1107,8 +1134,8 @@ components:
         clientCredentials:
           tokenUrl: https://api.smartbills.io/auth/connect/token
           scopes:
-            receipts.lookups.write: Create, cancel and acknowledge lookups.
-            receipts.lookups.read: Read lookups and receipts.
+            receipts.transactions.write: Enrich and cancel transactions, acknowledge receipts.
+            receipts.transactions.read: Read transactions and receipts.
             receipts.endpoint.write: Register your endpoint and run test searches.
             receipts.merchants.write: Register and remove merchants, run imports.
             receipts.merchants.read: Read your merchants and imports.
@@ -1141,11 +1168,11 @@ components:
       name: cursor
       in: query
       schema: { type: string }
-    LookupId:
-      name: lookupId
+    TransactionId:
+      name: transactionId
       in: path
       required: true
-      schema: { type: string, pattern: '^lkp_[0-9A-HJKMNP-TV-Z]{26}$' }
+      schema: { type: string, pattern: '^txn_[0-9A-HJKMNP-TV-Z]{26}$' }
     MerchantId:
       name: merchantId
       in: path
@@ -1371,7 +1398,7 @@ components:
             networkTransactionId: { type: [string, 'null'], maxLength: 64 }
             acquirerReferenceNumber: { type: [string, 'null'], pattern: '^\d{23}$' }
             merchantReference: { type: [string, 'null'], maxLength: 64, description: "Folio, rental agreement, ticket or invoice number from industry addendum data." }
-    LookupCreate:
+    EnrichTransactionRequest:
       type: object
       required: [purpose, transaction]
       additionalProperties: false
@@ -1389,10 +1416,10 @@ components:
         `EXPENSE`: expense report or accounting. `CARDHOLDER_VIEW`: stored and shown to the cardholder later
         (request it when the transaction posts, never on the cardholder's tap). `DISPUTE`: kept for a
         dispute file; carries no dispute data.
-    LookupStatus:
+    EnrichmentStatus:
       type: string
       enum: [PENDING, FOUND, NOT_FOUND, MULTIPLE_FOUND, CANCELLED, FAILED]
-    LookupReason:
+    EnrichmentReason:
       type: string
       description: Open enum; fall back on `status` for values you don't know.
       enum: [NOT_READY, PROVIDER_UNAVAILABLE, NOT_ROUTABLE, NO_MATCHING_SALE, TOO_OLD, VOIDED, RECEIPT_INVALID, INTERNAL_ERROR]
@@ -1431,13 +1458,14 @@ components:
     RoutingTier:
       type: string
       enum: [SUB_MERCHANT, TERMINAL, ACCEPTOR, DESCRIPTOR_LOCATION, DESCRIPTOR]
-    Lookup:
+    EnrichedTransaction:
       type: object
+      description: A transaction you sent, with the status of its enrichment, the match and the receipt.
       required: [id, status, purpose, createdAt]
       properties:
-        id: { type: string, examples: [lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F] }
-        status: { $ref: '#/components/schemas/LookupStatus' }
-        reason: { anyOf: [ { $ref: '#/components/schemas/LookupReason' }, { type: 'null' } ] }
+        id: { type: string, examples: [txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F] }
+        status: { $ref: '#/components/schemas/EnrichmentStatus' }
+        reason: { anyOf: [ { $ref: '#/components/schemas/EnrichmentReason' }, { type: 'null' } ] }
         clientReference: { type: [string, 'null'] }
         purpose: { $ref: '#/components/schemas/Purpose' }
         match:
@@ -1452,7 +1480,7 @@ components:
         candidateCount: { type: [integer, 'null'], description: "Present for `MULTIPLE_FOUND`." }
         receipt:
           anyOf:
-            - $ref: '#/components/schemas/LookupReceipt'
+            - $ref: '#/components/schemas/TransactionReceipt'
             - { type: 'null' }
         followUpdates: { type: boolean }
         followedUntilAt: { type: [string, 'null'], format: date-time }
@@ -1460,7 +1488,7 @@ components:
         deadlineAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         completedAt: { type: [string, 'null'], format: date-time }
-    LookupReceipt:
+    TransactionReceipt:
       type: object
       required: [version, status]
       properties:
@@ -1474,14 +1502,14 @@ components:
             - $ref: '#/components/schemas/Receipt'
             - { type: 'null' }
           description: The full receipt while `AVAILABLE`; null after acknowledgement, expiry or revocation.
-    LookupEvent:
+    TransactionEvent:
       type: object
       required: [id, type, createdAt, data]
       properties:
         id: { type: string, examples: [evt_01JF3ZKA0B1C2D3E4F5G6H7J8K] }
-        type: { type: string, enum: [receipt.lookup.completed, receipt.updated, receipt.revoked, receipt.expired] }
+        type: { type: string, enum: [transaction.enriched, receipt.updated, receipt.revoked, receipt.expired] }
         createdAt: { type: string, format: date-time }
-        data: { $ref: '#/components/schemas/Lookup' }
+        data: { $ref: '#/components/schemas/EnrichedTransaction' }
 
     EndpointWrite:
       type: object
@@ -1557,11 +1585,11 @@ components:
       description: "`PENDING`: not delivered yet, still retrying. `DELIVERED`: your endpoint answered 2XX. `FAILED`: every retry failed."
     EventSummary:
       type: object
-      required: [id, type, lookupId, deliveryStatus, attempts, createdAt]
+      required: [id, type, transactionId, deliveryStatus, attempts, createdAt]
       properties:
         id: { type: string, examples: [evt_01JF3ZKA0B1C2D3E4F5G6H7J8K] }
-        type: { type: string, enum: [receipt.lookup.completed, receipt.updated, receipt.revoked, receipt.expired] }
-        lookupId: { type: string }
+        type: { type: string, enum: [transaction.enriched, receipt.updated, receipt.revoked, receipt.expired] }
+        transactionId: { type: string }
         deliveryStatus: { $ref: '#/components/schemas/EventDeliveryStatus' }
         attempts: { type: integer }
         lastStatusCode: { type: [integer, 'null'] }
@@ -2063,12 +2091,12 @@ components:
         receiptStatus: { $ref: '#/components/schemas/ReceiptStatus' }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, LOOKUP_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, LOOKUP_NOT_CANCELLABLE, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, TRANSACTION_NOT_CANCELLABLE, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
-    LookupCreateCard:
+    EnrichCardTransaction:
       value:
-        clientReference: txn_8f2a41c0
+        clientReference: card-8f2a41c0
         purpose: EXPENSE
         locale: fr-CA
         followUpdates: true
@@ -2089,12 +2117,12 @@ components:
               categoryCode: "5812"
           card: { brand: VISA, first6: "424242", last4: "4242", entryMode: CONTACTLESS, wallet: null }
           references: { retrievalReferenceNumber: "631812345678" }
-    LookupPending:
+    EnrichedTransactionPending:
       value:
-        id: lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+        id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
         status: PENDING
         reason: null
-        clientReference: txn_8f2a41c0
+        clientReference: card-8f2a41c0
         purpose: EXPENSE
         match: null
         receipt: null
@@ -2102,12 +2130,12 @@ components:
         deadlineAt: "2026-11-19T19:42:02-05:00"
         createdAt: "2026-11-16T08:12:44Z"
         completedAt: null
-    LookupFound:
+    EnrichedTransactionFound:
       value:
-        id: lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+        id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
         status: FOUND
         reason: null
-        clientReference: txn_8f2a41c0
+        clientReference: card-8f2a41c0
         purpose: EXPENSE
         match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
         receipt:
@@ -2251,15 +2279,15 @@ x-smartbills-error-codes:
   - { code: ACCESS_NOT_APPROVED, status: 403, when: "Production access isn't approved for this client." }
   - { code: SANDBOX_ONLY, status: 403, when: "The operation exists only in the sandbox." }
   - { code: NOT_FOUND, status: 404, when: "The path doesn't exist." }
-  - { code: LOOKUP_NOT_FOUND, status: 404, when: "No such lookup for this client." }
+  - { code: TRANSACTION_NOT_FOUND, status: 404, when: "No such transaction for this client." }
   - { code: MERCHANT_NOT_FOUND, status: 404, when: "No such merchant for this POS." }
   - { code: IMPORT_NOT_FOUND, status: 404, when: "No such import for this POS." }
   - { code: ENDPOINT_NOT_REGISTERED, status: 404, when: "The POS has no endpoint yet." }
   - { code: FORMAT_NOT_AVAILABLE, status: 406, when: "The requested format (PDF) isn't enabled." }
   - { code: IDEMPOTENCY_KEY_REUSED, status: 409, when: "The key was used with a different body." }
   - { code: IDEMPOTENCY_REQUEST_IN_PROGRESS, status: 409, when: "The first request with this key is still running." }
-  - { code: LOOKUP_NOT_CANCELLABLE, status: 409, when: "The lookup already reached a final status." }
-  - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The lookup has no receipt to acknowledge." }
+  - { code: TRANSACTION_NOT_CANCELLABLE, status: 409, when: "The transaction already reached a final status." }
+  - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The transaction has no receipt: it is still pending, or ended without one." }
   - { code: RECEIPT_VERSION_MISMATCH, status: 409, when: "Acknowledging a receipt version that isn't the current one." }
   - { code: IMPORT_STATE_CONFLICT, status: 409, when: "Upload, start, confirm or cancel in the wrong import state." }
   - { code: RECEIPT_GONE, status: 410, when: "The receipt was acknowledged, expired or revoked." }
@@ -2295,7 +2323,7 @@ x-smartbills-field-error-codes:
   - { code: DUPLICATE, when: "The same value appears twice where it must be unique." }
   - { code: RESERVED_VALUE, when: "A reserved value (merchant IDs batch and imports)." }
 x-smartbills-sandbox-scenarios:
-  description: In the sandbox, a lookup whose transaction.merchant.network.descriptor is one of these values skips routing and ends as described.
+  description: In the sandbox, a transaction whose merchant.network.descriptor is one of these values skips routing and ends as described.
   scenarios:
     - { descriptor: SBTEST *FOUND, outcome: "FOUND within a second." }
     - { descriptor: SBTEST *FOUND SLOW, outcome: "PENDING for 20 seconds, then FOUND." }

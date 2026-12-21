@@ -53,12 +53,12 @@ Smartbills sends one transaction per search, already routed to one merchant, so 
 
 ## Make retries safe
 
-A retry carries the same `requestId` and a higher `attempt`. Return the same answer: store your answer by `requestId` until the lookup's deadline (72 hours by default, at most 7 days) and replay it.
+A retry carries the same `requestId` and a higher `attempt`. Return the same answer: store your answer by `requestId` until the transaction's deadline (72 hours by default, at most 7 days) and replay it.
 
 | Your answer | Next attempt |
 | --- | --- |
 | `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds` (60 to 86,400; 900 when you leave it out). |
-| A failure: a timeout over 2.5 seconds, a connection failure, `429`, `5xx`, or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the lookup's `deadlineAt`. |
+| A failure: a timeout over 2.5 seconds, a connection failure, `429`, `5xx`, or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the transaction's `deadlineAt`. |
 | Anything else | No retry. The answer is final. |
 
 After 5 failed searches in a row, Smartbills pauses searches to you for 30 seconds. One probe search then decides: an answer resumes routing, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt.

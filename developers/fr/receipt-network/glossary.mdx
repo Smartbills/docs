@@ -22,15 +22,11 @@ Un fournisseur de reçus est certifié quand les huit scénarios de conformité 
 
 ## Confirmation de réception
 
-Le partenaire de cartes confirme qu’il a conservé un reçu, et Smartbills supprime sa copie. Un reçu non confirmé est supprimé après 72 heures. [En savoir plus](/fr/receipt-network/reference/acknowledge-lookup)
+Le partenaire de cartes confirme qu’il a conservé un reçu, et Smartbills supprime sa copie. Un reçu non confirmé est supprimé après 72 heures. [En savoir plus](/fr/receipt-network/reference/acknowledge-receipt)
 
 ## Degré de certitude
 
 La certitude d’une correspondance : `CERTAIN`, `STRONG` ou `LIKELY`. Smartbills le fixe à partir de la règle d’appariement qui a trouvé la vente. [En savoir plus](/fr/receipt-network/understanding-receipts)
-
-## Demande de reçu
-
-Une demande pour le reçu d’une transaction. Elle reçoit la réponse `202` tant qu’elle est `PENDING`, et son résultat arrive par webhook. [En savoir plus](/fr/receipt-network/reference/create-lookup)
 
 ## Descripteur
 
@@ -38,7 +34,7 @@ Le nom du marchand sur le relevé de carte. Les fournisseurs de reçus inscriven
 
 ## Descripteurs de test
 
-Les descripteurs qui commencent par `SBTEST *` et terminent une demande du bac à sable comme décrit, sans fournisseur de reçus. [En savoir plus](/fr/receipt-network/testing)
+Les descripteurs qui commencent par `SBTEST *` et terminent une transaction du bac à sable comme décrit, sans fournisseur de reçus. [En savoir plus](/fr/receipt-network/testing)
 
 ## Fournisseur de reçus
 
@@ -50,7 +46,7 @@ Le jeton porteur ES256 que Smartbills envoie à chaque recherche et à chaque r�
 
 ## Partenaire de cartes
 
-Un émetteur de cartes, un processeur ou une plateforme de gestion des dépenses qui crée des demandes par l’API d’enrichissement des transactions.
+Un émetteur de cartes, un processeur ou une plateforme de gestion des dépenses qui envoie des transactions par l’API d’enrichissement des transactions.
 
 ## Points de terminaison que vous hébergez
 
@@ -66,11 +62,15 @@ Les huit recherches de test que Smartbills envoie au point de terminaison du bac
 
 ## Suivre les mises à jour
 
-`followUpdates` sur une demande : le partenaire de cartes reçoit les remboursements, les corrections et les révocations du reçu pendant 120 jours. [En savoir plus](/fr/receipt-network/guides/receipt-changes)
+`followUpdates` sur une transaction : le partenaire de cartes reçoit les remboursements, les corrections et les révocations du reçu pendant 120 jours. [En savoir plus](/fr/receipt-network/guides/receipt-changes)
+
+## Transaction
+
+Une transaction par carte ou bancaire que vous envoyez pour enrichissement. L’appel répond `202` avec la transaction `PENDING`, et le résultat arrive par webhook. [En savoir plus](/fr/receipt-network/reference/enrich-transaction)
 
 ## Valeurs de routage
 
-Ce que le réseau de cartes montre d’un marchand : identifiants d’accepteur et de terminal, descripteurs, emplacement, code de catégorie et identifiants de facilitateur. Smartbills achemine chaque demande avec elles. [En savoir plus](/fr/receipt-network/guides/register-merchants)
+Ce que le réseau de cartes montre d’un marchand : identifiants d’accepteur et de terminal, descripteurs, emplacement, code de catégorie et identifiants de facilitateur. Smartbills achemine chaque transaction avec elles. [En savoir plus](/fr/receipt-network/guides/register-merchants)
 
 ## Version de l’API
 
@@ -78,4 +78,4 @@ Une date envoyée dans l’en-tête `Smartbills-Version`. La version actuelle es
 
 ## Webhook
 
-Un événement signé que Smartbills envoie à un partenaire de cartes : `receipt.lookup.completed`, `receipt.updated`, `receipt.revoked` ou `receipt.expired`. [En savoir plus](/fr/receipt-network/guides/webhooks-and-events)
+Un événement signé que Smartbills envoie à un partenaire de cartes : `transaction.enriched`, `receipt.updated`, `receipt.revoked` ou `receipt.expired`. [En savoir plus](/fr/receipt-network/guides/webhooks-and-events)

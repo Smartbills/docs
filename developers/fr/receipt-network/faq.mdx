@@ -4,19 +4,19 @@ description: 'Réponses aux questions que posent le plus souvent les partenaires
 noindex: true
 ---
 
-Pour toute autre question, écrivez à l’équipe développeurs de Smartbills à developers@smartbills.io en indiquant le `Smartbills-Request-Id`, l’identifiant de requête ou l’identifiant de demande en cause.
+Pour toute autre question, écrivez à l’équipe développeurs de Smartbills à developers@smartbills.io en indiquant le `Smartbills-Request-Id`, l’identifiant de requête ou l’identifiant de transaction en cause.
 
 ## Partenaires de cartes
 
 <AccordionGroup>
-  <Accordion title="Pourquoi la création d’une demande ne renvoie-t-elle jamais le reçu?">
-    C’est voulu. Une demande répond toujours `202` avec la demande `PENDING`, et le reçu arrive dans un webhook signé `receipt.lookup.completed`, dans un échange distinct. Même quand le PDV répond en une seconde, le reçu n’est jamais dans la réponse à la requête qui a créé la demande.
+  <Accordion title="Pourquoi l’enrichissement d’une transaction ne renvoie-t-il jamais le reçu?">
+    C’est voulu. L’appel répond toujours `202` avec la transaction `PENDING`, et le reçu arrive dans un webhook signé `transaction.enriched`, dans un échange distinct. Même quand le PDV répond en une seconde, le reçu n’est jamais dans la réponse à la requête qui a envoyé la transaction.
   </Accordion>
   <Accordion title="Peut-on demander un reçu quand un titulaire touche une transaction?">
-    Non. Les demandes sont créées automatiquement à partir de vos transactions, par exemple à la comptabilisation. Quand le titulaire touche la transaction, montrez le reçu déjà conservé. Les demandes ne portent jamais de texte libre ni rien de ce que le titulaire a saisi.
+    Non. Envoyez vos transactions automatiquement, à partir de vos données, par exemple à la comptabilisation. Quand le titulaire touche la transaction, montrez le reçu déjà conservé. Une requête ne porte jamais de texte libre ni rien de ce que le titulaire a saisi.
   </Accordion>
-  <Accordion title="Combien de temps prend une demande?">
-    La plupart se terminent en quelques secondes. Une vente pas encore finale, comme une addition de restaurant dont le pourboire est ouvert, reste `PENDING` jusqu’à ce que le PDV la déclare prête ou que le `deadlineAt` de la demande passe : 72 heures par défaut, 7 jours au plus.
+  <Accordion title="Combien de temps prend l’enrichissement?">
+    La plupart se terminent en quelques secondes. Une vente pas encore finale, comme une addition de restaurant dont le pourboire est ouvert, reste `PENDING` jusqu’à ce que le PDV la déclare prête ou que le `deadlineAt` de la transaction passe : 72 heures par défaut, 7 jours au plus.
   </Accordion>
   <Accordion title="Que signifie match.confidence pour nous?">
     `CERTAIN` vient d’un identifiant, `STRONG` du code d’autorisation avec les quatre derniers chiffres, la date et le montant, `LIKELY` des chiffres de la carte ou d’un montant bancaire avec la date. Rattachez automatiquement les reçus `CERTAIN` et `STRONG`, et demandez au titulaire de confirmer un reçu `LIKELY`.
@@ -34,7 +34,7 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
     Dans la [console développeur](https://developers.smartbills.io), sous Réseau de reçus, Webhook, pour chaque application. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL, et vous pouvez le renouveler au même endroit.
   </Accordion>
   <Accordion title="Peut-on obtenir un PDF?">
-    [Obtenir une demande de reçu](/fr/receipt-network/reference/get-lookup) avec `Accept: application/pdf` renvoie le reçu en PDF tant qu’il est `AVAILABLE`, si le PDF est activé pour votre client. Sinon, la réponse est `406` avec `FORMAT_NOT_AVAILABLE`.
+    [Obtenir le reçu d’une transaction](/fr/receipt-network/reference/get-transaction-receipt) avec `Accept: application/pdf` renvoie le reçu en PDF tant qu’il est `AVAILABLE`, si le PDF est activé pour votre client. Sinon, la réponse est `406` avec `FORMAT_NOT_AVAILABLE`.
   </Accordion>
   <Accordion title="Quel PDV a fourni le reçu?">
     On ne vous le dit pas : les partenaires de cartes ne savent jamais quel PDV sert un marchand ni son identifiant de marchand. Le reçu nomme le marchand et le magasin.
@@ -57,7 +57,7 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
     Il suit votre volume total de paiements par carte, puisque chaque marchand participe. Par exemple, 2 millions de paiements par carte par jour, dont 30 % recherchés, donnent environ 7 recherches par seconde en moyenne et 50 ou plus en pointe. Smartbills envoie ses prévisions au moins 30 jours avant d’augmenter le trafic.
   </Accordion>
   <Accordion title="Et si nous ne suivons pas?">
-    Répondez `429` avec `Retry-After` plutôt que de ralentir. Smartbills réessaie après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’à l’échéance de la demande. Après 5 recherches en échec de suite, il met en pause les recherches vers vous pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue; les demandes attendent au lieu d’échouer. Votre vérification d’état ne vous retire jamais du routage.
+    Répondez `429` avec `Retry-After` plutôt que de ralentir. Smartbills réessaie après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’à l’échéance de la transaction. Après 5 recherches en échec de suite, il met en pause les recherches vers vous pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue; les transactions attendent au lieu d’échouer. Votre vérification d’état ne vous retire jamais du routage.
   </Accordion>
   <Accordion title="Comment obtenir la certification?">
     Réussissez les huit scénarios de conformité avec [Lancer un scénario de conformité](/fr/receipt-network/reference/run-test-search) dans une même période de 30 jours. [L’état de votre certification](/fr/receipt-network/reference/get-certification) montre le dernier passage de chacun et `certifiedUntil`. L’accès en production n’est approuvé que pour une source certifiée.

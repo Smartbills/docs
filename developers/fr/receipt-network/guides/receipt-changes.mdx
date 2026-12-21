@@ -69,11 +69,11 @@ Le reçu ci-dessus est abrégé. Répondez `404` si vous ne connaissez pas le re
 
 ## Pour les partenaires de cartes : suivre les mises à jour
 
-Mettez `followUpdates` à `true` à la création de la demande. Pendant 120 jours après l’émission du reçu (`followedUntilAt`), Smartbills garde une référence de livraison (demande, marchand et identifiant de reçu) et vous envoie :
+Mettez `followUpdates` à `true` à l’envoi de la transaction. Pendant 120 jours après l’émission du reçu (`followedUntilAt`), Smartbills garde une référence de livraison (transaction, marchand et identifiant de reçu) et vous envoie :
 
 | Événement | Que faire |
 | --- | --- |
 | [`receipt.updated`](/fr/receipt-network/reference/event-receipt-updated) | Remplacez votre reçu conservé par `data.receipt.content`, puis confirmez la nouvelle `receipt.version`. |
 | [`receipt.revoked`](/fr/receipt-network/reference/event-receipt-revoked) | Supprimez votre reçu conservé. Ne le montrez plus. |
 
-Sans `followUpdates`, vous recevez le reçu tel qu’il était au moment de la demande, et rien ensuite.
+Sans `followUpdates`, vous recevez le reçu tel qu’il était au moment de l’enrichissement, et rien ensuite.

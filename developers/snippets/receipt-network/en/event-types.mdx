@@ -2,7 +2,7 @@
 
 | Event | When |
 | --- | --- |
-| [`receipt.lookup.completed`](/receipt-network/reference/event-lookup-completed) | A lookup reached a final status. When`FOUND`, the lookup carries the full receipt, so no further call is needed. |
-| [`receipt.updated`](/receipt-network/reference/event-receipt-updated) | The POS reported a refund, correction, fulfillment or subscription change on a receipt you follow. The lookup carries the new receipt version. |
+| [`transaction.enriched`](/receipt-network/reference/event-transaction-enriched) | A transaction reached a final status. When`FOUND`, it carries the full receipt, so no further call is needed. |
+| [`receipt.updated`](/receipt-network/reference/event-receipt-updated) | The POS reported a refund, correction, fulfillment or subscription change on a receipt you follow. The transaction carries the new receipt version. |
 | [`receipt.revoked`](/receipt-network/reference/event-receipt-revoked) | The POS revoked a receipt (wrong match, merchant request, opt-out). Delete your copy. |
-| [`receipt.expired`](/receipt-network/reference/event-receipt-expired) | A receipt was not acknowledged within 72 hours and was deleted. Create a new lookup to get it again. |
+| [`receipt.expired`](/receipt-network/reference/event-receipt-expired) | A receipt was not acknowledged within 72 hours and was deleted. Send the transaction again to get it. |

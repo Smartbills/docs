@@ -9,7 +9,7 @@ Every integration goes through four phases: discovery, integration, testing and 
 | Phase | Card partner | POS |
 | --- | --- | --- |
 | Discovery | Choose purposes, map your transaction data, sign the agreements. | Size your capacity, check your merchant terms, map your sales data, sign the agreements. |
-| Integration | Get tokens, create lookups, receive and acknowledge receipts. | Host the search endpoint, register it, register your merchants. |
+| Integration | Get tokens, send transactions, receive and acknowledge receipts. | Host the search endpoint, register it, register your merchants. |
 | Testing | Run every sandbox descriptor. | Pass the eight conformance scenarios within 30 days, which certifies your source. |
 | Go-live | Production credentials, then a ramp. | Production endpoint, then a ramp from one merchant group to all. |
 
@@ -20,8 +20,8 @@ Agree with Smartbills on what you will build and what you need from each other.
 <Tabs>
   <Tab title="Card partner">
     - [ ] Choose your purposes: `EXPENSE` for expense reports and accounting, `CARDHOLDER_VIEW` for receipts shown in a banking or card app, `DISPUTE` for a dispute file. See [use cases](/receipt-network/use-cases).
-    - [ ] Decide when your system creates lookups. It must be automatic, from your transaction records, for example when a transaction posts or settles. Never on a cardholder's question.
-    - [ ] Map the transaction data you hold to the transaction object of [Create a lookup](/receipt-network/reference/create-lookup), and check it against the [field recommendations](/receipt-network/field-recommendations). The more identifiers you send, the more receipts you get.
+    - [ ] Decide when your system sends transactions. It must be automatic, from your own records, for example when a transaction posts or settles. Never on a cardholder's question.
+    - [ ] Map the transaction data you hold to the transaction object of [Enrich a transaction](/receipt-network/reference/enrich-transaction), and check it against the [field recommendations](/receipt-network/field-recommendations). The more identifiers you send, the more receipts you get.
     - [ ] Decide whether you follow updates (`followUpdates`) to receive refunds, corrections and revocations for 120 days.
     - [ ] Sign the partner agreement and the data processing agreement.
     - [ ] Give Smartbills the public key you will sign client assertions with. Receive your sandbox client ID.
@@ -44,14 +44,14 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
 
 <Tabs>
   <Tab title="Card partner">
-    - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.lookups.write` and `receipts.lookups.read`. See [authentication](/receipt-network/authentication).
-    - [ ] Send [Create a lookup](/receipt-network/reference/create-lookup) from your transaction pipeline, with an `Idempotency-Key` per transaction. Use [Create up to 100 lookups](/receipt-network/reference/create-lookups-batch) for backfills.
+    - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.transactions.write` and `receipts.transactions.read`. See [authentication](/receipt-network/authentication).
+    - [ ] Send [Enrich a transaction](/receipt-network/reference/enrich-transaction) from your transaction pipeline, with an `Idempotency-Key` per transaction. Use [Enrich up to 100 transactions](/receipt-network/reference/enrich-transactions-batch) for backfills.
     - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (Receipt network, Webhook). Keep the signing secret it shows once.
     - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on `X-Smartbills-Event-Id`. See [webhooks and events](/receipt-network/guides/webhooks-and-events).
-    - [ ] Store the receipt, then [acknowledge](/receipt-network/reference/acknowledge-lookup) its version within 72 hours. Use `match.confidence` to decide how to attach it.
-    - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/receipt-network/codes-and-formats#lookup-reasons).
+    - [ ] Store the receipt, then [acknowledge](/receipt-network/reference/acknowledge-receipt) its version within 72 hours. Use `match.confidence` to decide how to attach it.
+    - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/receipt-network/codes-and-formats#transaction-reasons).
     - [ ] If you follow updates, handle `receipt.updated`, `receipt.revoked` and `receipt.expired`.
-    - [ ] Reconcile daily with [List lookups](/receipt-network/reference/list-lookups) and [List webhook events](/receipt-network/reference/list-events).
+    - [ ] Reconcile daily with [List transactions](/receipt-network/reference/list-transactions) and [List webhook events](/receipt-network/reference/list-events).
     - [ ] Stay under the card partner rate limit: 100 requests a second, bursts of 200.
   </Tab>
   <Tab title="POS">
@@ -73,8 +73,8 @@ See [testing and certification](/receipt-network/testing) for every scenario and
 
 <Tabs>
   <Tab title="Card partner">
-    - [ ] Run a lookup for every `SBTEST` descriptor and check that your system ends in the right state.
-    - [ ] Check that a lookup sent twice with the same `Idempotency-Key` creates one lookup.
+    - [ ] Send a transaction for every `SBTEST` descriptor and check that your system ends in the right state.
+    - [ ] Check that a transaction sent twice with the same `Idempotency-Key` is enriched once.
     - [ ] Check that a webhook with a bad signature or an old timestamp is refused, and a repeated event ID is ignored.
     - [ ] Check that `receipt.updated` replaces your stored receipt and `receipt.revoked` deletes it.
   </Tab>

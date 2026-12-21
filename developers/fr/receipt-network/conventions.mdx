@@ -16,7 +16,7 @@ La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Versi
 - Les changements incompatibles arrivent dans une nouvelle version datée. Quand une version est dépréciée, vous avez 6 mois pour migrer.
 - Smartbills envoie sa version au PDV dans le même en-tête. Un PDV qui ne la sert pas répond `400` avec `UNSUPPORTED_VERSION`.
 
-Certaines énumérations sont ouvertes, comme `LookupReason`. Rabattez-vous sur `status` pour une valeur inconnue.
+Certaines énumérations sont ouvertes, comme `EnrichmentReason`. Rabattez-vous sur `status` pour une valeur inconnue.
 
 ## En-têtes
 
@@ -29,10 +29,10 @@ Certaines énumérations sont ouvertes, comme `LookupReason`. Rabattez-vous sur 
 | `Idempotent-Replayed` | Réponse | `true` quand la réponse rejoue une requête précédente avec la même clé. |
 | `ETag` | Réponse | Sur `GET` et `PUT` de `/v1/endpoint` et `/v1/merchants/{merchantId}` : la version lue. |
 | `If-Match` | Requête | L’`ETag` lu, sur `PUT` et `DELETE` de ces ressources. Un écart répond `412` avec `PRECONDITION_FAILED`. |
-| `Location` | Réponse | L’URL d’une nouvelle demande. |
+| `Location` | Réponse | L’URL de la transaction envoyée. |
 | `Retry-After` | Réponse | Secondes d’attente, sur `429` et `503`. |
 | `Content-Type` | Les deux | `application/json`; `application/problem+json` pour les erreurs; `application/x-ndjson` ou `application/gzip` pour un fichier d’importation. |
-| `Accept` | Requête | `application/pdf` sur [Obtenir une demande de reçu](/fr/receipt-network/reference/get-lookup) pour le reçu en PDF. |
+| `Accept` | Requête | `application/pdf` sur [Obtenir le reçu d’une transaction](/fr/receipt-network/reference/get-transaction-receipt) pour le reçu en PDF. |
 | `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | Voir l’[authentification](/fr/receipt-network/authentication#smartbills-appelle-le-partenaire-de-cartes). |
 
 ## Limites de débit
@@ -41,7 +41,7 @@ Les limites s’appliquent par client. Au-delà, Smartbills répond `429` avec `
 
 | API | Production | Bac à sable |
 | --- | --- | --- |
-| API d’enrichissement des transactions (`/v1/lookups`, `/v1/events`) | 100 requêtes par seconde, pointes de 200 | 10 requêtes par seconde, pointes de 20 |
+| API d’enrichissement des transactions (`/v1/transactions`, `/v1/events`) | 100 requêtes par seconde, pointes de 200 | 10 requêtes par seconde, pointes de 20 |
 | API des fournisseurs de reçus | 20 requêtes par seconde, pointes de 40 | 5 requêtes par seconde, pointes de 10 |
 
 Le bac à sable sert à bâtir et à certifier une intégration, pas aux tests de charge.
@@ -53,13 +53,13 @@ Les recherches que Smartbills envoie à un PDV suivent le `maxRequestsPerSecond`
 | Quoi | Quand Smartbills réessaie |
 | --- | --- |
 | Une recherche répondue `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds`, de 60 à 86 400; 900 en son absence. |
-| Une recherche en échec : délai dépassé, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes, 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la demande. Chaque tentative réutilise le `requestId`. |
+| Une recherche en échec : délai dépassé, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes, 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. Chaque tentative réutilise le `requestId`. |
 | Un fournisseur de reçus avec 5 recherches en échec de suite | Mise en pause 30 secondes. Une recherche de sondage décide ensuite : une réponse la relance, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative. |
 | Un webhook sans réponse `2XX` | Après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures, puis l’événement est marqué `FAILED`. |
 
 ## Idempotence
 
-Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction pour une demande.
+Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
 
 - Smartbills garde chaque clé 24 heures.
 - Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois.
@@ -74,7 +74,7 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une 
 Les points de terminaison de liste renvoient une page de résultats, du plus récent au plus ancien, et un curseur.
 
 ```json
-{ "data": [ { "id": "lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F", "status": "FOUND" } ], "nextCursor": "eyJiZWZvcmUiOiJsa3BfMDFKRjNaSzhRMiJ9" }
+{ "data": [ { "id": "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", "status": "FOUND" } ], "nextCursor": "eyJiZWZvcmUiOiJ0eG5fMDFKRjNaSzhRMiJ9" }
 ```
 
 - `limit` fixe la taille de page, de 1 à 200, 50 par défaut.
@@ -125,7 +125,7 @@ Un montant est toujours un objet avec une chaîne décimale et une devise, dans 
 
 | Préfixe | Quoi | Exemple |
 | --- | --- | --- |
-| `lkp_` | Une demande de reçu | `lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
+| `txn_` | Une transaction envoyée | `txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
 | `req_` | Une recherche envoyée à un PDV, et l’identifiant de requête d’une erreur | `req_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
 | `imp_` | Une importation de marchands | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | Un événement webhook | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
@@ -157,7 +157,7 @@ L’objet transaction est le même dans les deux sens : les partenaires de carte
 
 | Limite | Valeur |
 | --- | --- |
-| Demandes par lot | 100 |
+| Transactions par lot | 100 |
 | Lot de marchands | 1 000 opérations et 5 Mo |
 | Fichier d’importation | 2 Go et 5 000 000 lignes |
 | Accepteurs par marchand | 50 |
@@ -165,7 +165,7 @@ L’objet transaction est le même dans les deux sens : les partenaires de carte
 | Libellés par accepteur | 20 |
 | Lignes par reçu | 1 000 |
 | Réponse de recherche, reçu compris | 1 Mo |
-| Échéance d’une demande | 72 heures par défaut, 7 jours au plus |
+| Échéance de l’enrichissement | 72 heures par défaut, 7 jours au plus |
 | Reçu gardé en attente de confirmation | 72 heures |
 | Suivi des mises à jour | 120 jours |
 | Modifications de reçus acceptées | Pour les reçus renvoyés dans les 180 derniers jours |

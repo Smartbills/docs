@@ -56,7 +56,7 @@ curl -X POST "$SMARTBILLS_TOKEN_URL" \
   --data-urlencode "client_id=$SMARTBILLS_CLIENT_ID" \
   --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
   --data-urlencode "client_assertion=$CLIENT_ASSERTION" \
-  --data-urlencode "scope=receipts.lookups.write receipts.lookups.read"
+  --data-urlencode "scope=receipts.transactions.write receipts.transactions.read"
 ```
 
 ```js Node.js
