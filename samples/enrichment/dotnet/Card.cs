@@ -72,7 +72,7 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 {
     // [start updateTransaction]
     // The transaction settled, tip included: send it whole, as you know it now.
-    var transaction = await smartbills.UpdateTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
+    var transaction = await smartbills.Transactions.UpdateAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
     {
         Type = "CARD",
         Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },

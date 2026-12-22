@@ -106,7 +106,7 @@ func getTransaction(ctx context.Context, smartbills *te.Client) error {
 func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 	// [start updateTransaction]
 	// The transaction settled, tip included: send it whole, as you know it now.
-	transaction, err := smartbills.UpdateTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+	transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
 		Type:         "CARD",
 		Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
 		TransactedAt: "2026-11-14T19:42:00-05:00",

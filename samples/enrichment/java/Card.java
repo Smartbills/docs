@@ -72,7 +72,7 @@ class Card {
                 new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                 new TransactionCard("VISA", "424242", "4242", null, null),
                 null);
-        var transaction = smartbills.updateTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
+        var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
         System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
         // [end updateTransaction]
     }

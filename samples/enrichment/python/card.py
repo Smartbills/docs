@@ -69,7 +69,7 @@ print(transaction["status"], transaction.get("receipt"))
 
 # [start updateTransaction]
 # The transaction settled, tip included: send it whole, as you know it now.
-transaction = smartbills.update_transaction(
+transaction = smartbills.transactions.update(
     "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F",
     {
         "type": "CARD",

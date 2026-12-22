@@ -73,7 +73,7 @@ const smartbills = new TransactionEnrichmentClient({
 {
   // [start updateTransaction]
   // The transaction settled, tip included: send it whole, as you know it now.
-  const transaction = await smartbills.updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
+  const transaction = await smartbills.transactions.update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
     type: 'CARD',
     amounts: { total: { amount: '27.61', currency: 'CAD' } },
     transactedAt: '2026-11-14T19:42:00-05:00',

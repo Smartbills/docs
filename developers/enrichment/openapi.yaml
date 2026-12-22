@@ -683,7 +683,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The transaction settled, tip included: send it whole, as you know it now.
-            const transaction = await smartbills.updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
+            const transaction = await smartbills.transactions.update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
               type: 'CARD',
               amounts: { total: { amount: '27.61', currency: 'CAD' } },
               transactedAt: '2026-11-14T19:42:00-05:00',
@@ -698,7 +698,7 @@ paths:
           source: |
             # smartbills is the SDK client: see Authentication.
             # The transaction settled, tip included: send it whole, as you know it now.
-            transaction = smartbills.update_transaction(
+            transaction = smartbills.transactions.update(
                 "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F",
                 {
                     "type": "CARD",
@@ -716,7 +716,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The transaction settled, tip included: send it whole, as you know it now.
-            var transaction = await smartbills.UpdateTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
+            var transaction = await smartbills.Transactions.UpdateAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
             {
                 Type = "CARD",
                 Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
@@ -738,14 +738,14 @@ paths:
                     new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                     new TransactionCard("VISA", "424242", "4242", null, null),
                     null);
-            var transaction = smartbills.updateTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
+            var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
             System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
             // The transaction settled, tip included: send it whole, as you know it now.
-            transaction, err := smartbills.UpdateTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+            transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
                 Type:         "CARD",
                 Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
                 TransactedAt: "2026-11-14T19:42:00-05:00",
@@ -762,7 +762,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The transaction settled, tip included: send it whole, as you know it now.
-            $transaction = $smartbills->updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', [
+            $transaction = $smartbills->transactions->update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', [
                 'type' => 'CARD',
                 'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
                 'transactedAt' => '2026-11-14T19:42:00-05:00',
