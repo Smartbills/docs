@@ -1,7 +1,6 @@
 ---
 title: 'Receipt updates'
 description: 'How a source sends refunds, exchanges and corrections of the receipts it returned, or withdraws one.'
-noindex: true
 ---
 
 Receipts change after the sale: a refund, an exchange, a corrected line, a shipment delivered, a flight rebooked. Sometimes a receipt must be withdrawn. The source sends the new version of the whole receipt, and Smartbills passes it to the card platforms that have it.
@@ -26,7 +25,7 @@ sequenceDiagram
 
 ### Know which receipts to report
 
-You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, a date 180 days ahead. When you answer `FOUND`, save it on the sale:
+You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, 180 days after the search. When you answer `FOUND`, save it on the sale:
 
 ```js Node.js
 if (result.kind === 'one') {
@@ -104,7 +103,7 @@ Answer `404` if you do not know the receipt. Answer `410` if you withdrew it: Sm
 
 ## For card platforms
 
-There is nothing to turn on. For 180 days after the receipt was issued, until `receipt.updatesUntilAt`, you get:
+There is nothing to turn on. For 180 days after the receipt was found, until `receipt.updatesUntilAt`, you get:
 
 | Event | What to do |
 | --- | --- |

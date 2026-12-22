@@ -1,0 +1,99 @@
+---
+title: 'Cycle de vie d’une transaction par carte'
+description: 'Quoi envoyer quand une transaction par carte est autorisée, réglée, augmentée d’un pourboire, captée en plusieurs fois, annulée ou remboursée.'
+---
+
+Pour les plateformes de cartes. Une transaction par carte change entre le paiement et le relevé. Cette page dit quoi envoyer à chaque étape, et ce que vous recevez.
+
+## Quand envoyer
+
+Envoyez chaque transaction une fois comptabilisée. Son montant est final, le pourboire y est et la plupart des identifiants sont connus : c’est là que l’appariement est le plus certain.
+
+Si vous voulez le reçu plus tôt, envoyez-la à l’autorisation, puis [mettez-la à jour](/fr/enrichment/reference/update-transaction) quand elle est réglée.
+
+| Ce qui arrive | Ce que vous faites | Ce que vous recevez |
+| --- | --- | --- |
+| Autorisée | Facultatif : [envoyez-la](/fr/enrichment/reference/find-receipt) avec le montant autorisé. | Le reçu si la vente est finale, sinon `PENDING`. |
+| Réglée | [Mettez-la à jour](/fr/enrichment/reference/update-transaction), ou envoyez-la si ce n’est pas déjà fait. | Une nouvelle recherche, sauf si le reçu a déjà été trouvé. |
+| Pourboire ajouté | La même chose : le montant réglé comprend le pourboire. | Le reçu avec son pourboire. |
+| Une autorisation de plus | Mettez-la à jour, avec toutes les autorisations dans `authorizations[]`. | Une nouvelle recherche avec les nouveaux détails. |
+| Captée en plusieurs fois | Envoyez une transaction par capture. | Le même reçu pour chacune, avec un `match.paymentIndex` différent. |
+| Annulée, jamais réglée | [Arrêtez la recherche](/fr/enrichment/reference/delete-receipt) tant qu’elle est `PENDING`. | `CANCELLED`. |
+| Remboursée | Rien, ou envoyez le crédit comme une transaction à part. | `receipt.updated`, ou le reçu de la vente avec le remboursement. |
+
+## Mettre une transaction à jour
+
+Envoyez la transaction complète telle que vous la connaissez maintenant. Smartbills efface ce que vous avez envoyé dès qu’une recherche se termine : il n’y a rien à quoi fusionner une partie.
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "settledDate": "2026-11-16",
+      "authorizations": [ { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
+      "merchant": { "acceptor": { "id": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL" } },
+      "card": { "brand": "VISA", "first6": "424242", "last4": "4242" },
+      "references": { "acquirerReferenceNumber": "74537606319123456789012" }
+    }
+  }'
+```
+
+| Statut avant | Ce que fait la mise à jour |
+| --- | --- |
+| `PENDING` | La recherche recommence avec les nouveaux détails. Les mêmes détails ne changent rien. |
+| `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` | Smartbills cherche de nouveau. Envoyez les mêmes détails pour simplement réessayer. |
+| `FOUND` | Rien. Vous recevez la transaction avec son reçu : vous pouvez donc envoyer chaque règlement sans vérifier avant. |
+| `CANCELLED` | `409` avec `TRANSACTION_CANCELLED`. Vous avez arrêté la recherche. |
+
+- L’identifiant et le `clientReference` restent les mêmes, tout comme `purpose` et `locale`.
+- La réponse est celle d’une nouvelle transaction : `200` avec le résultat, ou `202` avec `PENDING` et un webhook `receipt.completed`. Attendez-vous à un résultat par recherche.
+- Une nouvelle recherche a un nouveau `deadlineAt` : 72 heures, ou jusqu’à 7 jours si vous le demandez.
+- Une transaction terminée sans reçu peut être mise à jour pendant 30 jours.
+
+## Pourboires
+
+Un restaurant autorise le montant avant pourboire et règle le montant avec pourboire. Mettez le montant réglé dans `amounts.total` et le premier dans `authorizations[]`. Les deux aident l’appariement.
+
+Envoyée à l’autorisation, la transaction reste en général `PENDING` avec `NOT_READY` jusqu’à ce que le restaurant ferme l’addition. Le reçu que vous recevez ensuite a son pourboire, que vous ayez mis la transaction à jour ou non.
+
+## Hôtels, locations et autres autorisations qui augmentent
+
+Envoyez toutes les autorisations dans `authorizations[]` : `INITIAL`, puis chaque `INCREMENTAL`. Un séjour peut dépasser la limite de 7 jours de `deadlineAt`. Envoyez la transaction à la comptabilisation, au départ, ou mettez-la à jour à ce moment : la mise à jour lance une nouvelle recherche.
+
+## Captures partielles et expéditions fractionnées
+
+Une boutique en ligne autorise 100,00 une fois, expédie deux boîtes et capte 60,00, puis 40,00. Le titulaire a deux transactions pour un seul achat.
+
+1. Envoyez chaque capture comme une transaction à part, avec son propre `clientReference` et son propre montant dans `amounts.total`.
+2. Mettez l’autorisation unique, 100,00, dans `authorizations[]` des deux.
+3. Les deux peuvent se terminer `FOUND` avec le même reçu : le même `receipt.content.receiptId`. `match.paymentIndex` indique quelle entrée de `payments[]` est la capture envoyée.
+
+<Warning>
+N’inscrivez pas deux fois le `total` du reçu en dépense. Quand deux transactions ont le même `receiptId`, inscrivez `payments[match.paymentIndex].total` pour chacune.
+</Warning>
+
+Quand une partie seulement est captée et que le reste n’est jamais expédié, envoyez le montant capté dans `amounts.total`. La boutique renvoie la vente telle qu’elle est maintenant.
+
+## Annulations d’autorisation
+
+Une autorisation annulée n’est jamais réglée : il n’y a aucune dépense.
+
+- Encore `PENDING` : appelez [Supprimer le reçu](/fr/enrichment/reference/delete-receipt). La recherche s’arrête et la transaction devient `CANCELLED`. Le paiement n’est jamais touché.
+- Déjà `FOUND` : supprimez le reçu de votre côté. Si la boutique a annulé la vente, vous recevez aussi `receipt.revoked`.
+- Annulée en partie : mettez la transaction à jour avec le montant qui reste.
+
+## Remboursements
+
+Pendant 180 jours après que le reçu a été trouvé, un remboursement vous arrive dans `receipt.updated`, dans `refunds[]` du reçu de la vente. Vous n’avez rien à envoyer.
+
+Vous pouvez aussi envoyer le crédit du relevé comme une transaction à part, par exemple si vous n’avez jamais eu l’achat :
+
+- Mettez `direction` à `CREDIT` et gardez un montant positif.
+- Vous recevez le reçu de la vente d’origine. Votre crédit est l’entrée de `refunds[]` sur `match.paymentIndex` qui a le même montant.
+- Un retour que la boutique n’a lié à aucune vente revient comme [son propre reçu](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine), avec des montants négatifs.

@@ -1,7 +1,6 @@
 ---
 title: 'Conventions'
 description: 'Versions, en-têtes, limites de débit, nouvelles tentatives, idempotence, pagination, erreurs, montants, dates, identifiants et limites.'
-noindex: true
 ---
 
 Les conventions communes à tous les points de terminaison.
@@ -57,7 +56,7 @@ Les recherches que Smartbills envoie à une source suivent le `maxRequestsPerSec
 | Une recherche répondue `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds`, de 60 à 86 400; 900 en son absence. |
 | Une recherche en échec : délai dépassé, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes, 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. Chaque tentative réutilise le `searchId`. |
 | Une source de reçus avec 5 recherches en échec de suite | Mise en pause 30 secondes. Une recherche de sondage décide ensuite : une réponse la relance, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative. |
-| Un webhook sans réponse `2XX` | Après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures, puis l’événement est marqué `FAILED`. |
+| Un webhook sans réponse `2XX` | Pendant 72 heures : 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures, 48 heures et 72 heures après la première tentative, puis l’événement est marqué `FAILED`. Chaque tentative est signée de nouveau, avec son propre horodatage. |
 
 ## Idempotence
 
@@ -69,9 +68,9 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.
 
-`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Pour réessayer une transaction terminée, utilisez un nouveau `clientReference`. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
+`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Quand la transaction a de nouveaux détails, ou pour chercher de nouveau, [mettez-la à jour](/fr/enrichment/reference/update-transaction) : son identifiant et son `clientReference` restent les mêmes. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
 
-`PUT` et `DELETE` sont idempotents par nature. La source répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse.
+`PUT` et `DELETE` sont idempotents par nature. La source répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse, sauf après `NOT_READY` : Smartbills redemande alors parce que la vente est peut-être finale.
 
 ## Pagination
 
@@ -172,10 +171,10 @@ L’objet transaction est le même dans les deux sens : les plateformes de carte
 | Réponse de recherche, reçu compris | 1 Mo |
 | Échéance de la recherche | 72 heures par défaut, 7 jours au plus |
 | Reçu gardé par Smartbills | 72 heures, ou jusqu’à ce que vous le supprimiez |
-| Nouvelles versions et retraits d’un reçu | 180 jours après son envoi |
+| Nouvelles versions et retraits d’un reçu | 180 jours après que le reçu a été trouvé |
 | Conservation des transactions | 13 mois; 30 jours quand aucun reçu n’a été trouvé |
 | Journal des recherches | 30 jours |
-| Journal de livraison des webhooks | 13 mois, métadonnées seulement |
+| Journal de livraison des webhooks | 30 jours, métadonnées seulement |
 | Délai d’une recherche | 2,5 secondes |
 | Réponse à la vérification d’état | 1 seconde |
 | Cache du JWKS | Jusqu’à 24 heures |

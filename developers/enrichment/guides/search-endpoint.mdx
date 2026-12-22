@@ -1,7 +1,6 @@
 ---
 title: 'Build the search endpoint'
 description: 'Host the receipt search, the receipt fetch and the health check, then register them with Smartbills.'
-noindex: true
 ---
 
 import SearchStatuses from '/snippets/enrichment/en/search-statuses.mdx';
@@ -44,24 +43,28 @@ Smartbills sends one transaction per search, already routed to one merchant, so 
     "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
     "references": { "retrievalReferenceNumber": "631812345678" }
   },
-  "watch": { "until": "2027-05-13T19:42:03Z" }
+  "watch": { "until": "2027-05-15T08:12:45Z" }
 }
 ```
 
 - `transaction.merchant.id` is your own merchant ID, always present.
 - `requester` gives the card platform's type and a stable pseudonymous ID, never its name unless the card platform allows it.
-- `watch.until` tells you how long the receipt is watched, 180 days. If you answer `FOUND`, save it on the sale: it marks the receipts whose changes you [report](/enrichment/guides/receipt-updates).
+- `watch.until` tells you how long the receipt is watched: 180 days after the search. If you answer `FOUND`, save it on the sale: it marks the receipts whose changes you [report](/enrichment/guides/receipt-updates).
 - Any field except `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` and `transaction.merchant.id` may be `null` or absent.
 
 ## Make retries safe
 
 A retry carries the same `searchId` and a higher `attempt`. Return the same answer: store your answer by `searchId` until the transaction's deadline (72 hours by default, at most 7 days) and replay it.
 
+`NOT_READY` is the exception. Do not store it: Smartbills asks again because the sale may be final by now, so look it up again each time.
+
 | Your answer | Next attempt |
 | --- | --- |
 | `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds` (60 to 86,400; 900 when you leave it out). |
 | A failure: a timeout over 2.5 seconds, a connection failure, `429`, `5xx`, or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour, until the transaction's `deadlineAt`. |
-| Anything else | No retry. The answer is final. |
+| Anything else | No retry. The answer is final for this search. |
+
+When the card platform [updates its transaction](/enrichment/guides/card-lifecycle), for example once it clears, you get a new search for the same sale, with a new `searchId` and better details.
 
 After 5 failed searches in a row, Smartbills pauses searches to you for 30 seconds. One probe search then decides: an answer resumes routing, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt.
 
@@ -97,7 +100,7 @@ The `FOUND` receipt above is cut short; a real one carries the full receipt. See
 
 <SearchStatuses />
 
-A refunded sale still has a receipt: return it as it now stands, refund included. Only a voided sale answers `NOT_FOUND` with `VOIDED`.
+A refunded sale still has a receipt: return it as it now stands, refund included. Only a voided sale answers `NOT_FOUND` with `VOIDED`. Offline sales, returns without a receipt, gift cards and voids are in [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).
 
 When the search cannot run, answer an error with an RFC 9457 body:
 
@@ -125,8 +128,8 @@ const problem = (res, status, code, title) =>
 
 app.post('/smartbills/receipts/search', async (req, res) => {
   try {
-    // req.url is the path and query under /smartbills, such as /receipts/search
-    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.url, rawBody: req.body });
+    // The path and query under your baseUrl, https://pos.example.com/smartbills: here /receipts/search
+    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.originalUrl.slice('/smartbills'.length), rawBody: req.body });
   } catch (e) {
     if (e instanceof Unauthorized) return problem(res, 401, 'UNAUTHORIZED', 'Unauthorized');
     throw e;
@@ -136,7 +139,7 @@ app.post('/smartbills/receipts/search', async (req, res) => {
   let search;
   try { search = JSON.parse(req.body.toString('utf8')); } catch { return problem(res, 400, 'BAD_REQUEST', 'Bad request'); }
 
-  const previous = await answers.get(search.searchId); // same searchId, same answer
+  const previous = await answers.get(search.searchId); // same searchId, same final answer
   if (previous) return res.json(previous);
 
   const merchantId = search.transaction.merchant.id;
@@ -150,8 +153,11 @@ app.post('/smartbills/receipts/search', async (req, res) => {
     answer = { searchId: search.searchId, status: 'FOUND', match: { rule: result.rule, paymentIndex: result.paymentIndex }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
   } else if (result.kind === 'many') {
     answer = { searchId: search.searchId, status: 'MULTIPLE_FOUND', candidateCount: result.count };
+  } else if (result.reason === 'NOT_READY') {
+    // Never stored: the next attempt has the same searchId and must look again.
+    return res.json({ searchId: search.searchId, status: 'NOT_FOUND', reason: 'NOT_READY', retryAfterSeconds: 900 });
   } else {
-    answer = { searchId: search.searchId, status: 'NOT_FOUND', reason: result.reason, ...(result.reason === 'NOT_READY' ? { retryAfterSeconds: 900 } : {}) };
+    answer = { searchId: search.searchId, status: 'NOT_FOUND', reason: result.reason };
   }
   res.json(await answers.save(answer));
 });
@@ -195,7 +201,7 @@ Smartbills verifies the endpoint before accepting it. If a check fails, the call
 | Answer size | At most 1 MB, receipt included. |
 | Availability | 99.9% per month, measured from real searches. |
 | Overload | Answer `429` with `Retry-After` rather than slowing down. |
-| Freshness | A sale is searchable within 60 seconds of payment. |
+| Freshness | A sale is searchable within 60 seconds of payment, or of its upload when it was made offline. |
 | History | 13 months of sales are searchable. |
 
 Serve Smartbills from capacity separate from checkout, so a burst of searches never slows a sale. Keep the transaction data Smartbills sends no longer than 30 days, for logging and troubleshooting only.

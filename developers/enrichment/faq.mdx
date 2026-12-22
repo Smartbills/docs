@@ -1,10 +1,9 @@
 ---
 title: 'FAQ'
 description: 'Answers to the questions card platforms and receipt sources ask most about the Enrichment API.'
-noindex: true
 ---
 
-For anything else, write to Smartbills developers at developers@smartbills.io with the `Smartbills-Request-Id`, request ID or transaction ID involved.
+For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca) with the `Smartbills-Request-Id`, request ID or transaction ID involved.
 
 ## Card platforms
 
@@ -25,16 +24,16 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
     Either that merchant is not registered yet, it opted out, it is in a sensitive category, or the transaction did not carry the routing values its source registered. You are never told which. Send more routing values; see [field recommendations](/enrichment/field-recommendations).
   </Accordion>
   <Accordion title="Can we get the receipt again if we lost it?">
-    Yes, for 180 days. Smartbills returns its copy during the first 72 hours. After that, [Get the receipt of a transaction](/enrichment/reference/get-receipt) asks the source again and returns the current version. It answers `410` when you deleted the receipt yourself or the source withdrew it. Use it to recover a receipt, not each time someone opens a purchase.
+    Yes, for 180 days after it was found. Smartbills returns its copy during the first 72 hours. After that, [Get the receipt of a transaction](/enrichment/reference/get-receipt) asks the source again and returns the current version. It answers `410` when you deleted the receipt yourself or the source withdrew it. Use it to recover a receipt, not each time someone opens a purchase.
   </Accordion>
   <Accordion title="Do we have to delete receipts?">
     No. Smartbills deletes its copy after 72 hours. [Delete the receipt](/enrichment/reference/delete-receipt) does it now, once you stored yours. Refunds and corrections still reach you.
   </Accordion>
   <Accordion title="What happens after a refund or an exchange?">
-    The source sends the new version of the receipt and you get `receipt.updated`, with the full receipt and the refund or exchange in it, for 180 days. There is nothing to turn on.
+    The source sends the new version of the receipt and you get `receipt.updated`, with the full receipt and the refund or exchange in it, for 180 days after the receipt was found. There is nothing to turn on.
   </Accordion>
   <Accordion title="What happens if our webhook endpoint is down?">
-    Smartbills retries after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and 24 hours, then marks the event `FAILED`. [List webhook events](/enrichment/reference/list-events) shows each delivery, and [Send an event again](/enrichment/reference/redeliver-event) redelivers one once you are back. If the receipt expired in the meantime, [get it](/enrichment/reference/get-receipt): Smartbills asks its source again.
+    Smartbills retries for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt. Then it marks the event `FAILED`. [List webhook events](/enrichment/reference/list-events) shows each delivery, and [Send an event again](/enrichment/reference/redeliver-event) redelivers one once you are back. If the receipt expired in the meantime, [get it](/enrichment/reference/get-receipt): Smartbills asks its source again.
   </Accordion>
   <Accordion title="Where do we set our webhook URL?">
     In the [developer console](https://developers.smartbills.io), on the Webhooks page of each integration. The signing secret is shown once, when you first save the URL, and you can rotate it there.
@@ -44,6 +43,9 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
   </Accordion>
   <Accordion title="Which source served the receipt?">
     You are not told: card platforms never learn which source served a merchant or the source's merchant ID. The receipt names the merchant and the store.
+  </Accordion>
+  <Accordion title="The transaction cleared for another amount. Do we send it again?">
+    [Update it](/enrichment/reference/update-transaction) with the whole transaction as it is now. Smartbills searches again unless its receipt was already found. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
   </Accordion>
 </AccordionGroup>
 
@@ -77,6 +79,9 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
   <Accordion title="Can a merchant check what was asked about its sales?">
     Yes. [List searches sent to you](/enrichment/reference/list-searches) shows the last 30 days, filterable by merchant, with the outcome, the purpose and the type of card platform. It keeps no transaction or card data.
   </Accordion>
+  <Accordion title="Can a merchant refuse only some uses?">
+    Yes. Keep it `ACTIVE` and list what it refuses in `optedOutPurposes`, for example `DISPUTE`. Smartbills sends you no search for those. See [opt-outs](/enrichment/guides/register-merchants#opt-outs-and-sensitive-categories).
+  </Accordion>
 </AccordionGroup>
 
 ## Everyone
@@ -89,6 +94,6 @@ For anything else, write to Smartbills developers at developers@smartbills.io wi
     No. They have separate credentials, keys, webhook secrets and data.
   </Accordion>
   <Accordion title="Where do we report an incident?">
-    Receipt sources report incidents affecting searches to Smartbills' on-call within 1 hour, and announce planned downtime 72 hours ahead. Everyone should subscribe to the changelog and the status page.
+    Write to [support@smartbills.ca](mailto:support@smartbills.ca). Receipt sources report incidents affecting searches within 1 hour, and announce planned downtime 72 hours ahead. Smartbills' own incidents are on the [status page](https://smartbills.statuspage.io), where you can subscribe, and API changes in the [release history](/enrichment/release-history).
   </Accordion>
 </AccordionGroup>

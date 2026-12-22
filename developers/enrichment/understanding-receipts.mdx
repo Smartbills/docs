@@ -1,7 +1,6 @@
 ---
 title: 'Understanding receipts'
 description: 'What a receipt contains: line items, every tax, the tip, payments, refunds, exchanges and industry details, and how sure each match is.'
-noindex: true
 ---
 
 Every `FOUND` transaction carries one full, itemized receipt in the Smartbills shape. There is no summary form: receipt sources fill every part that applies, and card platforms get it as is. The [receipt fields guide](/enrichment/guides/receipt-fields) has every field and an example.
@@ -54,4 +53,4 @@ When more than one sale fits, nobody guesses: the transaction ends `MULTIPLE_FOU
 
 ## After delivery
 
-Store the receipt when you get it. Smartbills keeps a copy for 72 hours, or until you [delete it](/enrichment/reference/delete-receipt). For 180 days, the source sends each new version, after a refund, an exchange or a correction, and any withdrawal: see [receipt updates](/enrichment/guides/receipt-updates).
+Store the receipt when you get it. Smartbills keeps a copy for 72 hours, or until you [delete it](/enrichment/reference/delete-receipt). For 180 days after the receipt was found, the source sends each new version, after a refund, an exchange or a correction, and any withdrawal: see [receipt updates](/enrichment/guides/receipt-updates).

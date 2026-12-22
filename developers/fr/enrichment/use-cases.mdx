@@ -1,10 +1,9 @@
 ---
 title: 'Cas d’usage'
 description: 'Plateformes de dépenses, applications bancaires et dossiers de litige : ce que chacun envoie, reçoit et construit.'
-noindex: true
 ---
 
-Il y a trois usages. Chacun fixe `purpose` dans la requête, ce qui détermine ce que le reçu peut contenir et permettra aux marchands de se retirer par usage.
+Il y a trois usages. Chacun fixe `purpose` dans la requête, ce qui détermine ce que le reçu peut contenir et permet à un marchand de [refuser certains usages](/fr/enrichment/guides/register-merchants#retraits-et-catégories-sensibles) et d’accepter les autres.
 
 | Cas d’usage | Qui | `purpose` | Quand la transaction est envoyée |
 | --- | --- | --- | --- |
@@ -50,7 +49,7 @@ sequenceDiagram
     Quand la réponse ou le webhook `receipt.completed` indique `FOUND`, reportez `lineItems`, `taxes` et `payments` dans la dépense. Rattachez automatiquement les appariements `CERTAIN` et `STRONG`; demandez à l’employé de confirmer un appariement `LIKELY`.
   </Step>
   <Step title="Appliquer les changements">
-    Pendant 180 jours, `receipt.updated` apporte de nouveau le reçu complet après un remboursement, un échange ou une correction. Remplacez le reçu conservé, puis ajustez la dépense et les taxes réclamées.
+    Pendant 180 jours après que le reçu a été trouvé, `receipt.updated` apporte de nouveau le reçu complet après un remboursement, un échange ou une correction. Remplacez le reçu conservé, puis ajustez la dépense et les taxes réclamées.
   </Step>
 </Steps>
 

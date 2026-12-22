@@ -1,10 +1,9 @@
 ---
 title: 'FAQ'
 description: 'Réponses aux questions que posent le plus souvent les plateformes de cartes et les sources de reçus.'
-noindex: true
 ---
 
-Pour toute autre question, écrivez à l’équipe développeurs de Smartbills à developers@smartbills.io en indiquant le `Smartbills-Request-Id`, l’identifiant de requête ou l’identifiant de transaction en cause.
+Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@smartbills.ca) en indiquant le `Smartbills-Request-Id`, l’identifiant de requête ou l’identifiant de transaction en cause.
 
 ## Plateformes de cartes
 
@@ -25,16 +24,16 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
     Soit le marchand n’est pas encore inscrit, soit il s’est retiré, soit il est dans une catégorie sensible, soit la transaction ne portait pas les valeurs de routage inscrites par sa source. On ne vous dit jamais lequel. Envoyez plus de valeurs de routage; voir les [recommandations de champs](/fr/enrichment/field-recommendations).
   </Accordion>
   <Accordion title="Peut-on obtenir le reçu de nouveau si on l’a perdu?">
-    Oui, pendant 180 jours. Smartbills renvoie sa copie pendant les 72 premières heures. Ensuite, [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) le redemande à la source et renvoie la version actuelle. La réponse est `410` si vous avez vous-même supprimé le reçu ou si la source l’a retiré. Servez-vous-en pour récupérer un reçu, pas chaque fois que quelqu’un ouvre un achat.
+    Oui, pendant 180 jours après qu’il a été trouvé. Smartbills renvoie sa copie pendant les 72 premières heures. Ensuite, [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) le redemande à la source et renvoie la version actuelle. La réponse est `410` si vous avez vous-même supprimé le reçu ou si la source l’a retiré. Servez-vous-en pour récupérer un reçu, pas chaque fois que quelqu’un ouvre un achat.
   </Accordion>
   <Accordion title="Faut-il supprimer les reçus?">
     Non. Smartbills supprime sa copie après 72 heures. [Supprimer le reçu](/fr/enrichment/reference/delete-receipt) le fait tout de suite, une fois le vôtre conservé. Les remboursements et les corrections vous parviennent quand même.
   </Accordion>
   <Accordion title="Que se passe-t-il après un remboursement ou un échange?">
-    La source envoie la nouvelle version du reçu et vous recevez `receipt.updated`, avec le reçu complet, remboursement ou échange compris, pendant 180 jours. Il n’y a rien à activer.
+    La source envoie la nouvelle version du reçu et vous recevez `receipt.updated`, avec le reçu complet, remboursement ou échange compris, pendant 180 jours après que le reçu a été trouvé. Il n’y a rien à activer.
   </Accordion>
   <Accordion title="Que se passe-t-il si notre point de terminaison de webhook est hors service?">
-    Smartbills réessaie après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures, puis marque l’événement `FAILED`. [Lister les événements webhook](/fr/enrichment/reference/list-events) montre chaque livraison, et [Renvoyer un événement](/fr/enrichment/reference/redeliver-event) en renvoie un une fois votre service rétabli. Si le reçu a expiré entre-temps, [obtenez-le](/fr/enrichment/reference/get-receipt) : Smartbills le redemande à sa source.
+    Smartbills réessaie pendant 72 heures : 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures, 48 heures et 72 heures après la première tentative. Il marque ensuite l’événement `FAILED`. [Lister les événements webhook](/fr/enrichment/reference/list-events) montre chaque livraison, et [Renvoyer un événement](/fr/enrichment/reference/redeliver-event) en renvoie un une fois votre service rétabli. Si le reçu a expiré entre-temps, [obtenez-le](/fr/enrichment/reference/get-receipt) : Smartbills le redemande à sa source.
   </Accordion>
   <Accordion title="Où inscrire notre URL de webhook?">
     Dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de chaque intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL, et vous pouvez le renouveler au même endroit.
@@ -44,6 +43,9 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
   </Accordion>
   <Accordion title="Quelle source a fourni le reçu?">
     On ne vous le dit pas : les plateformes de cartes ne savent jamais quelle source sert un marchand ni son identifiant de marchand. Le reçu nomme le marchand et le magasin.
+  </Accordion>
+  <Accordion title="La transaction a été réglée pour un autre montant. Faut-il la renvoyer?">
+    [Mettez-la à jour](/fr/enrichment/reference/update-transaction) avec la transaction complète telle qu’elle est maintenant. Smartbills cherche de nouveau, sauf si son reçu a déjà été trouvé. Voir le [cycle de vie d’une transaction par carte](/fr/enrichment/guides/card-lifecycle).
   </Accordion>
 </AccordionGroup>
 
@@ -77,6 +79,9 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
   <Accordion title="Un marchand peut-il voir ce qu’on a demandé sur ses ventes?">
     Oui. [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) montre les 30 derniers jours, filtrables par marchand, avec le résultat, l’usage et le type de plateforme de cartes. Aucune donnée de transaction ni de carte n’y est gardée.
   </Accordion>
+  <Accordion title="Un marchand peut-il refuser seulement certains usages?">
+    Oui. Laissez-le `ACTIVE` et mettez ce qu’il refuse dans `optedOutPurposes`, par exemple `DISPUTE`. Smartbills ne vous envoie alors aucune recherche pour ces usages. Voir les [retraits](/fr/enrichment/guides/register-merchants#retraits-et-catégories-sensibles).
+  </Accordion>
 </AccordionGroup>
 
 ## Tout le monde
@@ -89,6 +94,6 @@ Pour toute autre question, écrivez à l’équipe développeurs de Smartbills �
     Non. Ils ont des identifiants, des clés, des secrets de webhook et des données distincts.
   </Accordion>
   <Accordion title="Où signaler un incident?">
-    Les sources de reçus signalent les incidents qui touchent les recherches à l’équipe de garde de Smartbills dans l’heure, et annoncent les arrêts planifiés 72 heures à l’avance. Tout le monde devrait s’abonner au journal des modifications et à la page d’état.
+    Écrivez à [support@smartbills.ca](mailto:support@smartbills.ca). Les sources de reçus signalent dans l’heure les incidents qui touchent les recherches, et annoncent les arrêts planifiés 72 heures à l’avance. Les incidents de Smartbills sont sur la [page d’état](https://smartbills.statuspage.io), à laquelle vous pouvez vous abonner, et les changements de l’API dans l’[historique des versions](/fr/enrichment/release-history).
   </Accordion>
 </AccordionGroup>

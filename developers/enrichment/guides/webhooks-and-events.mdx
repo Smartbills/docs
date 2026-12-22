@@ -1,7 +1,6 @@
 ---
 title: 'Webhooks and events'
 description: 'Receive, verify and act on receipt results and updates, and replay deliveries you missed.'
-noindex: true
 ---
 
 import EventTypes from '/snippets/enrichment/en/event-types.mdx';
@@ -11,7 +10,7 @@ For card platforms. [Sending a transaction](/enrichment/reference/find-receipt) 
 
 - the result of a transaction answered `202`, `PENDING`;
 - the result of every transaction in a batch, and of `CARDHOLDER_VIEW` and `DISPUTE` transactions unless Smartbills turned real time on for you;
-- the new versions of a receipt after a refund, an exchange or a correction, and its withdrawal, for 180 days.
+- the new versions of a receipt after a refund, an exchange or a correction, and its withdrawal, for 180 days after the receipt was found.
 
 A result comes once: in the answer or by webhook. You need a webhook before you send anything: without one, the answer is `409` with `WEBHOOK_NOT_REGISTERED`.
 
@@ -41,7 +40,7 @@ Each application sets its webhook URL in the [developer console](https://develop
   </Step>
 </Steps>
 
-Any answer other than `2XX`, or no answer, is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and 24 hours. After the last retry the event is marked `FAILED`.
+Any answer other than `2XX`, or no answer, is retried for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt. Each attempt is signed again, with its own timestamp. After the last retry the event is marked `FAILED`.
 
 <CodeGroup>
 ```js Node.js
@@ -103,9 +102,9 @@ The answer and every event carry the same transaction: the answer is the transac
 | `data.status` | What to do |
 | --- | --- |
 | `FOUND` | Store `receipt.content` and `receipt.version` with your transaction. Read `match.confidence` to decide how to attach it. |
-| `NOT_FOUND` | No receipt. Read `reason`. Do not send the same transaction again unless the reason says it could help. |
+| `NOT_FOUND` | No receipt. Read `reason`. When the transaction clears or you learn an identifier, [update it](/enrichment/reference/update-transaction) and Smartbills searches again. |
 | `MULTIPLE_FOUND` | No receipt. Several sales fit and nobody guessed. |
-| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later if you send the transaction again with a new `clientReference`. `SPEND_LIMIT_REACHED` works once you raise your limit. `RECEIPT_INVALID` will not. |
+| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later: [update the transaction](/enrichment/reference/update-transaction), even with the same details, to search again. `SPEND_LIMIT_REACHED` works once you raise your limit. `RECEIPT_INVALID` will not. |
 | `CANCELLED` | You stopped the search. |
 
 Each reason is explained in [codes and formats](/enrichment/codes-and-formats#transaction-reasons).
@@ -129,7 +128,7 @@ Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you alrea
 | `receipt.updated` | Replace your stored receipt with `data.receipt.content`. It is the full receipt, never a list of changes, with the refund or exchange in it. |
 | `receipt.revoked` | Delete your stored receipt and do not show it again. The source withdrew it, for example because it went to the wrong transaction. |
 
-Both come for 180 days, until `receipt.updatesUntilAt`, even when you deleted Smartbills' copy. There is nothing to turn on.
+Both come for 180 days after the receipt was found, until `receipt.updatesUntilAt`, even when you deleted Smartbills' copy. There is nothing to turn on.
 
 ## Delete the receipt
 
@@ -149,7 +148,7 @@ On a `PENDING` transaction, the same call stops the search: the transaction beco
 
 Webhooks can be delayed or, after every retry failed, marked `FAILED`. Once a day:
 
-- [List webhook events](/enrichment/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/enrichment/reference/redeliver-event). A redelivery carries the transaction as it is now, under the same event ID; the receipt is in it only while Smartbills holds a copy. The delivery log keeps metadata for 13 months, never the bodies.
+- [List webhook events](/enrichment/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/enrichment/reference/redeliver-event). A redelivery carries the transaction as it is now, under the same event ID; the receipt is in it only while Smartbills holds a copy. The delivery log keeps metadata for 30 days, never the bodies.
 - [List transactions](/enrichment/reference/list-transactions) with `status` `FOUND` to find receipts you did not store. The list never shows what was bought: [get the receipt](/enrichment/reference/get-receipt) for that.
 - List transactions with `status` `PENDING` and `createdBefore` a few days ago to spot stuck ones.
 - [Get a transaction](/enrichment/reference/get-transaction) by ID, or filter by `clientReference`, to settle one transaction.
@@ -158,4 +157,4 @@ Webhooks can be delayed or, after every retry failed, marked `FAILED`. Once a da
 
 <ReceiptStatuses />
 
-[Get the receipt of a transaction](/enrichment/reference/get-receipt) returns the copy Smartbills holds. When it is `EXPIRED`, Smartbills asks the source again and returns the current version without keeping it, for 180 days; it answers `503` with `Retry-After` when the source cannot answer right now. Once you deleted the receipt or the source withdrew it, it answers `410` with `RECEIPT_GONE`.
+[Get the receipt of a transaction](/enrichment/reference/get-receipt) returns the copy Smartbills holds. When it is `EXPIRED`, Smartbills asks the source again and returns the current version without keeping it, until `receipt.updatesUntilAt`; it answers `503` with `Retry-After` when the source cannot answer right now. Once you deleted the receipt or the source withdrew it, it answers `410` with `RECEIPT_GONE`.

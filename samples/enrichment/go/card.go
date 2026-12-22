@@ -103,6 +103,25 @@ func getTransaction(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
+func updateTransaction(ctx context.Context, smartbills *te.Client) error {
+	// [start updateTransaction]
+	// The transaction settled, tip included: send it whole, as you know it now.
+	transaction, err := smartbills.UpdateTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+		Type:         "CARD",
+		Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+		TransactedAt: "2026-11-14T19:42:00-05:00",
+		SettledDate:  "2026-11-16",
+		Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+		Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+	}, "") // "": the default deadline
+	if err != nil {
+		return err
+	}
+	fmt.Println(transaction.Status) // PENDING: the result arrives in a receipt.completed webhook
+	// [end updateTransaction]
+	return nil
+}
+
 func getReceipt(ctx context.Context, smartbills *te.Client) error {
 	// [start getReceipt]
 	receipt, err := smartbills.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")

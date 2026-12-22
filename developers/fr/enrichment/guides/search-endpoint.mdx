@@ -1,7 +1,6 @@
 ---
 title: 'Construire le point de terminaison de recherche'
 description: 'Hébergez la recherche de reçu, la récupération de reçu et la vérification d’état, puis inscrivez-les auprès de Smartbills.'
-noindex: true
 ---
 
 import SearchStatuses from '/snippets/enrichment/fr/search-statuses.mdx';
@@ -44,24 +43,28 @@ Smartbills envoie une transaction par recherche, déjà acheminée vers un march
     "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
     "references": { "retrievalReferenceNumber": "631812345678" }
   },
-  "watch": { "until": "2027-05-13T19:42:03Z" }
+  "watch": { "until": "2027-05-15T08:12:45Z" }
 }
 ```
 
 - `transaction.merchant.id` est votre propre identifiant de marchand, toujours présent.
 - `requester` donne le type de la plateforme de cartes et un identifiant pseudonyme stable, jamais son nom, sauf s’il l’autorise.
-- `watch.until` indique jusqu’à quand le reçu est suivi, soit 180 jours. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
+- `watch.until` indique jusqu’à quand le reçu est suivi : 180 jours après la recherche. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
 - Tout champ sauf `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` et `transaction.merchant.id` peut être `null` ou absent.
 
 ## Rendre les nouvelles tentatives sûres
 
 Une nouvelle tentative porte le même `searchId` et un `attempt` plus élevé. Renvoyez la même réponse : gardez votre réponse par `searchId` jusqu’à l’échéance de la transaction (72 heures par défaut, 7 jours au plus) et rejouez-la.
 
+`NOT_READY` fait exception. Ne la gardez pas : Smartbills redemande parce que la vente est peut-être finale, alors cherchez-la de nouveau chaque fois.
+
 | Votre réponse | Tentative suivante |
 | --- | --- |
 | `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds` (de 60 à 86 400; 900 si vous l’omettez). |
 | Un échec : délai de plus de 2,5 secondes, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. |
-| Toute autre réponse | Aucune. La réponse est finale. |
+| Toute autre réponse | Aucune. La réponse est finale pour cette recherche. |
+
+Quand la plateforme de cartes [met sa transaction à jour](/fr/enrichment/guides/card-lifecycle), par exemple une fois réglée, vous recevez une nouvelle recherche pour la même vente, avec un nouveau `searchId` et de meilleurs détails.
 
 Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers vous pendant 30 secondes. Une recherche de sondage décide ensuite : une réponse relance le routage, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative.
 
@@ -97,7 +100,7 @@ Le reçu `FOUND` ci-dessus est abrégé; un vrai reçu est complet. Voir le [gui
 
 <SearchStatuses />
 
-Une vente remboursée a toujours un reçu : renvoyez-le tel qu’il est maintenant, remboursement compris. Seule une vente annulée répond `NOT_FOUND` avec `VOIDED`.
+Une vente remboursée a toujours un reçu : renvoyez-le tel qu’il est maintenant, remboursement compris. Seule une vente annulée répond `NOT_FOUND` avec `VOIDED`. Les ventes hors ligne, les retours sans reçu, les cartes-cadeaux et les annulations sont dans les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
 
 Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps RFC 9457 :
 
@@ -125,8 +128,8 @@ const problem = (res, status, code, title) =>
 
 app.post('/smartbills/receipts/search', async (req, res) => {
   try {
-    // req.url est le chemin et la requête sous /smartbills, comme /receipts/search
-    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.url, rawBody: req.body });
+    // Le chemin et la requête sous votre baseUrl, https://pos.example.com/smartbills : ici /receipts/search
+    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.originalUrl.slice('/smartbills'.length), rawBody: req.body });
   } catch (e) {
     if (e instanceof Unauthorized) return problem(res, 401, 'UNAUTHORIZED', 'Unauthorized');
     throw e;
@@ -136,7 +139,7 @@ app.post('/smartbills/receipts/search', async (req, res) => {
   let search;
   try { search = JSON.parse(req.body.toString('utf8')); } catch { return problem(res, 400, 'BAD_REQUEST', 'Bad request'); }
 
-  const previous = await answers.get(search.searchId); // même searchId, même réponse
+  const previous = await answers.get(search.searchId); // même searchId, même réponse finale
   if (previous) return res.json(previous);
 
   const merchantId = search.transaction.merchant.id;
@@ -150,8 +153,11 @@ app.post('/smartbills/receipts/search', async (req, res) => {
     answer = { searchId: search.searchId, status: 'FOUND', match: { rule: result.rule, paymentIndex: result.paymentIndex }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
   } else if (result.kind === 'many') {
     answer = { searchId: search.searchId, status: 'MULTIPLE_FOUND', candidateCount: result.count };
+  } else if (result.reason === 'NOT_READY') {
+    // Jamais gardée : la tentative suivante a le même searchId et doit chercher de nouveau.
+    return res.json({ searchId: search.searchId, status: 'NOT_FOUND', reason: 'NOT_READY', retryAfterSeconds: 900 });
   } else {
-    answer = { searchId: search.searchId, status: 'NOT_FOUND', reason: result.reason, ...(result.reason === 'NOT_READY' ? { retryAfterSeconds: 900 } : {}) };
+    answer = { searchId: search.searchId, status: 'NOT_FOUND', reason: result.reason };
   }
   res.json(await answers.save(answer));
 });
@@ -195,7 +201,7 @@ Smartbills vérifie le point de terminaison avant de l’accepter. Si une vérif
 | Taille de la réponse | 1 Mo au plus, reçu compris. |
 | Disponibilité | 99,9 % par mois, mesurée à partir des vraies recherches. |
 | Surcharge | Répondez `429` avec `Retry-After` plutôt que de ralentir. |
-| Fraîcheur | Une vente est consultable dans les 60 secondes suivant le paiement. |
+| Fraîcheur | Une vente est consultable dans les 60 secondes suivant le paiement, ou son téléversement si elle a été faite hors ligne. |
 | Historique | 13 mois de ventes consultables. |
 
 Servez Smartbills avec une capacité distincte de celle des caisses, pour qu’une hausse de recherches ne ralentisse jamais une vente. Ne gardez pas les données de transaction envoyées par Smartbills plus de 30 jours, et seulement pour la journalisation et le dépannage.

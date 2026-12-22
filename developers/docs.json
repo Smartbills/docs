@@ -106,6 +106,7 @@
                 "pages": [
                   "enrichment/use-cases",
                   "enrichment/field-recommendations",
+                  "enrichment/guides/card-lifecycle",
                   "enrichment/guides/webhooks-and-events"
                 ]
               },
@@ -116,6 +117,7 @@
                   "enrichment/guides/verify-smartbills-token",
                   "enrichment/guides/matching-rules",
                   "enrichment/guides/receipt-fields",
+                  "enrichment/guides/pos-edge-cases",
                   "enrichment/guides/register-merchants",
                   "enrichment/guides/receipt-updates"
                 ]
@@ -146,9 +148,7 @@
               },
               {
                 "group": "Access tokens",
-                "pages": [
-                  "enrichment/reference/create-access-token"
-                ]
+                "pages": []
               },
               {
                 "group": "Receipt Enrichment API",
@@ -160,6 +160,7 @@
                       "enrichment/reference/find-receipt",
                       "enrichment/reference/find-receipts",
                       "enrichment/reference/get-transaction",
+                      "enrichment/reference/update-transaction",
                       "enrichment/reference/get-receipt",
                       "enrichment/reference/delete-receipt"
                     ]
@@ -302,6 +303,7 @@
                 "pages": [
                   "fr/enrichment/use-cases",
                   "fr/enrichment/field-recommendations",
+                  "fr/enrichment/guides/card-lifecycle",
                   "fr/enrichment/guides/webhooks-and-events"
                 ]
               },
@@ -312,6 +314,7 @@
                   "fr/enrichment/guides/verify-smartbills-token",
                   "fr/enrichment/guides/matching-rules",
                   "fr/enrichment/guides/receipt-fields",
+                  "fr/enrichment/guides/pos-edge-cases",
                   "fr/enrichment/guides/register-merchants",
                   "fr/enrichment/guides/receipt-updates"
                 ]
@@ -342,9 +345,7 @@
               },
               {
                 "group": "Jetons d’accès",
-                "pages": [
-                  "fr/enrichment/reference/create-access-token"
-                ]
+                "pages": []
               },
               {
                 "group": "API d’enrichissement de reçus",
@@ -356,6 +357,7 @@
                       "fr/enrichment/reference/find-receipt",
                       "fr/enrichment/reference/find-receipts",
                       "fr/enrichment/reference/get-transaction",
+                      "fr/enrichment/reference/update-transaction",
                       "fr/enrichment/reference/get-receipt",
                       "fr/enrichment/reference/delete-receipt"
                     ]

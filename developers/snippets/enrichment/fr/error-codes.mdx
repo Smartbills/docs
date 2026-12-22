@@ -18,7 +18,8 @@
 | `FORMAT_NOT_AVAILABLE` | 406 | Le format demandé (PDF) n’est pas activé. | Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | La clé a déjà servi avec un autre corps. | Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | La première requête avec cette clé est encore en cours. | Attendez un instant et réessayez avec la même clé. |
-| `CLIENT_REFERENCE_REUSED` | 409 | Ce clientReference appartient à une autre transaction que vous avez envoyée. | Envoyez chaque transaction avec son propre clientReference. Pour lire la première, listez les transactions avec ce clientReference. |
+| `CLIENT_REFERENCE_REUSED` | 409 | Ce clientReference appartient à une autre transaction que vous avez envoyée. | Envoyez chaque transaction avec son propre clientReference. Pour envoyer de nouveaux détails de la première, mettez-la à jour. |
+| `TRANSACTION_CANCELLED` | 409 | Mise à jour d’une transaction dont vous avez arrêté la recherche. | Rien à faire si vous vouliez arrêter. Pour chercher le reçu malgré tout, envoyez la transaction avec un nouveau clientReference. |
 | `WEBHOOK_NOT_REGISTERED` | 409 | Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client. | Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence. |
 | `RECEIPT_NOT_AVAILABLE` | 409 | La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu. | Relisez la transaction. Seule une transaction FOUND a un reçu. |
 | `RECEIPT_VERSION_MISMATCH` | 409 | Suppression d’un reçu avec une version qui n’est pas la version actuelle. | Une version plus récente est arrivée. Conservez-la, puis supprimez avec son receipt.version. |

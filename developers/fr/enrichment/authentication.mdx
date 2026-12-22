@@ -1,7 +1,6 @@
 ---
 title: 'Authentification'
 description: 'OAuth avec private_key_jwt pour appeler Smartbills, jetons de Smartbills vers la source et webhooks signés vers la plateforme de cartes.'
-noindex: true
 ---
 
 import Environments from '/snippets/enrichment/fr/environments.mdx';
@@ -166,7 +165,7 @@ Smartbills envoie le même jeton sur `GET /health`, avec un `htu` qui se termine
 Si une vérification échoue, répondez `401` avec un corps RFC 9457 et ne faites rien. Smartbills le vérifie à l’inscription de votre point de terminaison et dans le scénario de conformité `INVALID_TOKEN`. Le pas-à-pas, avec du code, est dans [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
 
 <Tip>
-Vous pouvez aussi n’autoriser que les adresses IP sortantes publiées par Smartbills. Le jeton reste la preuve; la liste d’autorisation est une seconde couche.
+Vous pouvez aussi n’autoriser que l’adresse d’où Smartbills appelle : `52.60.149.40`, dans le bac à sable comme en production. Les webhooks en viennent aussi. Le jeton ou la signature reste la preuve; la liste d’autorisation est une seconde couche. Toute nouvelle adresse est annoncée dans l’[historique des versions](/fr/enrichment/release-history) avant de servir.
 </Tip>
 
 ## Smartbills appelle la plateforme de cartes

@@ -1,7 +1,6 @@
 ---
 title: 'Receipt fields guide'
 description: 'How to fill the Smartbills receipt: core fields, taxes, payments, refunds, exchanges and industry blocks.'
-noindex: true
 ---
 
 For receipt sources building receipts, and card platforms reading them. Every `FOUND` answer carries the full, itemized receipt in the Smartbills shape, with every tax listed separately, because expense platforms post line items and claim taxes. There is no summary form. The complete field list is in the response of [Search for a receipt](/enrichment/reference/hosted-receipt-search).
@@ -58,26 +57,30 @@ The totals add up: `20.00` of line items plus `3.00` of taxes is `23.00` paid, p
 
 ## Core fields
 
+**Required**: Smartbills refuses the receipt without it. **Expected**: send it whenever the sale has it. **Should**: send it when you can.
+
 | Required | Field | How to fill it |
 | --- | --- | --- |
-| Must | `receiptId`, `orderNumber` | The store's own receipt and order numbers. `receiptId` is required, at most 64 characters, and never changes: you send new versions under it. |
-| Must | `date` | Sale date and time, with its offset. |
-| Must | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
-| Must | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Must | `lineItems[]` | Each line: `id`, `name`, `type`, `quantity` with a `unit` when it is not a count, unit `price`, `total`; `totalDiscounts`, `totalTaxes` and `sku` when known; `relatedId` pointing to an industry block. |
-| Must | `taxes[]` | Each tax as printed: `name`, `rate` (percent as a string), `total`, `taxIncluded`, and `taxIdentificationNumber` when printed. |
-| Must | `payments[]` | `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
-| Must | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | The totals. |
-| Must | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentIndex`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
-| Must | `exchanges[]` | Each exchange: `id`, `exchangedAt`, `returnedItems[]`, `newItems[]`, and the `difference` paid, negative when money was given back. |
-| Must | Industry block | When the sale is a stay, flight, rental, ride, shipment or subscription. |
+| Required | `receiptId` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
+| Expected | `orderNumber` | The store's own order number. |
+| Required | `date` | Sale date and time, with its offset. |
+| Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
+| Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
+| Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `totalDiscounts`, `totalTaxes` and `sku` when known; `relatedId` pointing to an industry block. |
+| Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
+| Required | `payments[]` | `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
+| Required | `total` | What the sale came to. |
+| Expected | `subTotal`, `totalTaxes`, `totalTip`, `taxesIncluded` | The other totals. |
+| Expected | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentIndex`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
+| Expected | `exchanges[]` | Each exchange: `id`, `exchangedAt`, `returnedItems[]`, `newItems[]`, and the `difference` paid, negative when money was given back. |
+| Expected | Industry block | When the sale is a stay, flight, rental, ride, shipment or subscription. |
 | Should | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | When the sale has them. Each discount and fee has a `name` and a `total`. |
 | Should | `payments[].card.emv` | `applicationId` and `applicationName`, as printed on chip receipts. |
 | Should | `merchant.support` | Customer service `phoneNumber`, `email`, `website` and `instructions`. |
 | Should | `merchant.policies` | `returns`, `cancellation` and `terms`, each with a `summary` up to 250 characters, a `url`, and the full `text` up to 200,000 characters when available. |
 | Should | `note` | The store's message, as printed. |
 
-Line item types: `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Units: `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Payment types: `CARD`, `CASH`, `BANK_ACCOUNT`, `EXTERNAL`.
+Line item types: `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Units: `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Payment types: `CARD`, `CASH`, `BANK_ACCOUNT`, and `EXTERNAL` for a gift card, store credit, points or any other tender.
 
 ## Rules Smartbills checks
 
@@ -86,8 +89,9 @@ Smartbills validates every `FOUND` before it delivers it. A receipt that fails r
 | Rule | Field error code |
 | --- | --- |
 | Every amount is in the currency of `total`. | `CURRENCY_MISMATCH` |
-| Line items, discounts, taxes, fees and tip add up to the totals. | `TOTALS_MISMATCH` |
-| `payments[match.paymentIndex]` agrees with the transaction on amount, currency, last four and date. | `PAYMENT_MISMATCH` |
+| At least one line item, and the list of taxes. | `REQUIRED_FIELD` |
+| `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 0.02. | `TOTALS_MISMATCH` |
+| `payments[match.paymentIndex]` agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
 | No forbidden data. | `FORBIDDEN_CONTENT` |
 | No full card number anywhere. | `PAN_DETECTED` |
 | Totals use the currency's minor digits; unit prices up to 6 decimals. | `INVALID_AMOUNT` |
@@ -99,7 +103,7 @@ A receipt never carries customer email, phone number or address; billing or ship
 
 ## Refunds and exchanges
 
-The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not change. What happened later goes in `refunds[]` and `exchanges[]`, so a card platform can adjust an expense and the taxes claimed on it.
+The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not change. What happened later goes in `refunds[]` and `exchanges[]`. A return that isn't tied to a sale is [its own receipt](/enrichment/guides/pos-edge-cases#returns-without-the-original-receipt). A card platform can then adjust an expense and the taxes claimed on it.
 
 <CodeGroup>
 ```json One espresso refunded

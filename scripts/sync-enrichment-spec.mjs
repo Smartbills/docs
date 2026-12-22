@@ -175,6 +175,7 @@ const FR_TITLES = {
   findReceipts: 'Trouver les reçus de jusqu’à 100 transactions',
   listTransactions: 'Lister les transactions',
   getTransaction: 'Obtenir une transaction',
+  updateTransaction: 'Mettre une transaction à jour',
   getReceipt: 'Obtenir le reçu d’une transaction',
   deleteReceipt: 'Supprimer le reçu',
   listEvents: 'Lister les événements webhook et leur livraison',
@@ -260,7 +261,7 @@ for (const lang of Object.keys(LANGS)) {
   for (const o of ops) {
     // No "Try it" on the endpoints a source hosts: there is no server of ours to call.
     const playground = o.tag === HOSTED_TAG ? "playground: 'simple'\n" : '';
-    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\n${playground}noindex: true\n---\n`;
+    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\n${playground}---\n`;
     fs.writeFileSync(path.join(dir, `${o.slug}.mdx`), body);
   }
 }
@@ -403,6 +404,7 @@ const ERRORS_FR_WHEN = {
   IDEMPOTENCY_REQUEST_IN_PROGRESS: 'La première requête avec cette clé est encore en cours.',
   BILLING_SUSPENDED: 'L’équipe de développement de la plateforme de cartes est suspendue : solde impayé, aucun mode de paiement ou suspension par Smartbills.',
   CLIENT_REFERENCE_REUSED: 'Ce clientReference appartient à une autre transaction que vous avez envoyée.',
+  TRANSACTION_CANCELLED: 'Mise à jour d’une transaction dont vous avez arrêté la recherche.',
   WEBHOOK_NOT_REGISTERED: 'Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client.',
   RECEIPT_NOT_AVAILABLE: 'La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu.',
   RECEIPT_VERSION_MISMATCH: 'Suppression d’un reçu avec une version qui n’est pas la version actuelle.',
@@ -436,7 +438,8 @@ const ERROR_ADVICE = {
   IDEMPOTENCY_KEY_REUSED: { en: 'Use a new key for a different request. Reuse a key only to retry the exact same request.', fr: 'Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête.' },
   IDEMPOTENCY_REQUEST_IN_PROGRESS: { en: 'Wait a moment and retry with the same key.', fr: 'Attendez un instant et réessayez avec la même clé.' },
   BILLING_SUSPENDED: { en: 'Open Billing in the developer console and settle what it shows. Calls work again once the hold is lifted.', fr: 'Ouvrez Facturation dans la console développeur et réglez ce qui y est indiqué. Les appels fonctionnent de nouveau une fois la suspension levée.' },
-  CLIENT_REFERENCE_REUSED: { en: 'Send each transaction with its own clientReference. To read the first one, list transactions with that clientReference.', fr: 'Envoyez chaque transaction avec son propre clientReference. Pour lire la première, listez les transactions avec ce clientReference.' },
+  CLIENT_REFERENCE_REUSED: { en: 'Send each transaction with its own clientReference. To send new details of the first one, update it.', fr: 'Envoyez chaque transaction avec son propre clientReference. Pour envoyer de nouveaux détails de la première, mettez-la à jour.' },
+  TRANSACTION_CANCELLED: { en: 'Nothing to do if you meant to stop. To look for the receipt after all, send the transaction with a new clientReference.', fr: 'Rien à faire si vous vouliez arrêter. Pour chercher le reçu malgré tout, envoyez la transaction avec un nouveau clientReference.' },
   WEBHOOK_NOT_REGISTERED: { en: 'Register a webhook in the developer console, then send the transaction again with a new idempotency key.', fr: 'Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence.' },
   RECEIPT_NOT_AVAILABLE: { en: 'Read the transaction. Only a FOUND transaction has a receipt.', fr: 'Relisez la transaction. Seule une transaction FOUND a un reçu.' },
   RECEIPT_VERSION_MISMATCH: { en: 'A newer version arrived. Store it, then delete with its receipt.version.', fr: 'Une version plus récente est arrivée. Conservez-la, puis supprimez avec son receipt.version.' },
@@ -469,8 +472,8 @@ const FIELDS_FR_WHEN = {
   PAN_DETECTED: 'Une valeur ressemble à un numéro de carte complet.',
   FORBIDDEN_CONTENT: 'Le reçu contient des données qu’il ne doit jamais porter (coordonnées du client, adresses, cryptogrammes).',
   CURRENCY_MISMATCH: 'Un montant n’est pas dans la devise du total.',
-  TOTALS_MISMATCH: 'Les totaux du reçu ne concordent pas.',
-  PAYMENT_MISMATCH: 'payments[paymentIndex] ne concorde pas avec la transaction.',
+  TOTALS_MISMATCH: 'Les totaux du reçu ne concordent pas, à plus de 0,02 près.',
+  PAYMENT_MISMATCH: 'payments[paymentIndex], ou son remboursement pour un CREDIT, ne concorde pas avec la transaction.',
   CONFLICTING_FIELDS: 'Deux champs se contredisent.',
   DUPLICATE: 'La même valeur apparaît deux fois là où elle doit être unique.',
   RESERVED_VALUE: 'Une valeur réservée (les identifiants de marchand batch et imports).',
@@ -491,7 +494,7 @@ const FIELD_FIX = {
   PAN_DETECTED: { en: 'Never send a full card number. Send first6 and last4.', fr: 'N’envoyez jamais un numéro de carte complet. Envoyez first6 et last4.' },
   FORBIDDEN_CONTENT: { en: 'Remove customer contact details, addresses, loyalty numbers, card fingerprints and cryptograms.', fr: 'Retirez les coordonnées du client, les adresses, les numéros de fidélité, les empreintes de carte et les cryptogrammes.' },
   CURRENCY_MISMATCH: { en: 'Express every amount in the currency of total.', fr: 'Exprimez chaque montant dans la devise du total.' },
-  TOTALS_MISMATCH: { en: 'Make line items, discounts, taxes, fees and tip add up to the totals.', fr: 'Faites concorder lignes, rabais, taxes, frais et pourboire avec les totaux.' },
+  TOTALS_MISMATCH: { en: 'Make subTotal, discounts, taxes, tip and fees add up to total, within 0.02.', fr: 'Faites concorder subTotal, rabais, taxes, pourboire et frais avec total, à 0,02 près.' },
   PAYMENT_MISMATCH: { en: 'Point match.paymentIndex at the payment that agrees with the transaction.', fr: 'Faites pointer match.paymentIndex vers le paiement qui concorde avec la transaction.' },
   CONFLICTING_FIELDS: { en: 'Make the two fields agree. The message names both.', fr: 'Faites concorder les deux champs. Le message les nomme.' },
   DUPLICATE: { en: 'Remove the repeated value.', fr: 'Retirez la valeur répétée.' },
@@ -507,14 +510,14 @@ const TRANSACTION_STATUS = {
 };
 const TRANSACTION_REASON = {
   NOT_READY: { with: 'PENDING, NOT_FOUND', en: ['The sale exists but is not final yet. Smartbills keeps trying until deadlineAt.', 'Wait for the webhook.'], fr: ['La vente existe, mais n’est pas encore finale. Smartbills réessaie jusqu’à deadlineAt.', 'Attendez le webhook.'] },
-  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Send the transaction again later, with a new clientReference.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Renvoyez la transaction plus tard, avec un nouveau clientReference.'] },
+  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Update the transaction later, even with the same details, to search again.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Mettez la transaction à jour plus tard, même avec les mêmes détails, pour chercher de nouveau.'] },
   NOT_ROUTABLE: { with: 'NOT_FOUND', en: ['No receipt source covers this merchant, or the merchant opted out. You are never told which.', 'Do not retry for the same transaction.'], fr: ['Aucune source de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel.', 'Ne réessayez pas pour la même transaction.'] },
-  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations.'], fr: ['La source de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs.'] },
+  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations. Update the transaction when it clears or you learn an identifier.'], fr: ['La source de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs. Mettez la transaction à jour quand elle est réglée ou que vous apprenez un identifiant.'] },
   TOO_OLD: { with: 'NOT_FOUND', en: ['The sale is older than the 13 months a source keeps searchable.', 'None.'], fr: ['La vente date de plus de 13 mois, la période que la source garde consultable.', 'Rien.'] },
   VOIDED: { with: 'NOT_FOUND', en: ['The sale was voided, so there is no receipt.', 'None.'], fr: ['La vente a été annulée; il n’y a donc pas de reçu.', 'Rien.'] },
   RECEIPT_INVALID: { with: 'FAILED', en: ['The source returned a receipt that failed Smartbills’ validation.', 'None. Smartbills follows up with the source.'], fr: ['La source a renvoyé un reçu qui a échoué à la validation de Smartbills.', 'Rien. Smartbills fait le suivi avec la source.'] },
-  SPEND_LIMIT_REACHED: { with: 'FAILED', en: ['A receipt was found, but it would take your team over its monthly spending limit. You are not billed for it.', 'Raise the limit in the developer console, then send the transaction again with a new clientReference.'], fr: ['Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé.', 'Augmentez le plafond dans la console développeur, puis renvoyez la transaction avec un nouveau clientReference.'] },
-  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Send the transaction again with a new clientReference. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Renvoyez la transaction avec un nouveau clientReference. Signalez son identifiant si cela se répète.'] },
+  SPEND_LIMIT_REACHED: { with: 'FAILED', en: ['A receipt was found, but it would take your team over its monthly spending limit. You are not billed for it.', 'Raise the limit in the developer console, then update the transaction to search again.'], fr: ['Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé.', 'Augmentez le plafond dans la console développeur, puis mettez la transaction à jour pour chercher de nouveau.'] },
+  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Update the transaction to search again. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Mettez la transaction à jour pour chercher de nouveau. Signalez son identifiant si cela se répète.'] },
 };
 const SEARCH_ROWS = [
   ['FOUND', '', { en: ['A rule left exactly one sale (identifiers all agreeing).', 'Validates and delivers the receipt.', 'FOUND, with match.confidence'], fr: ['Une règle a laissé une seule vente (tous les identifiants concordent).', 'Valide et livre le reçu.', 'FOUND, avec match.confidence'] }],

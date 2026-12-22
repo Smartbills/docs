@@ -62,6 +62,20 @@ $transaction = $smartbills->getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
 print_r([$transaction['status'], $transaction['receipt'] ?? null]);
 // [end getTransaction]
 
+// [start updateTransaction]
+// The transaction settled, tip included: send it whole, as you know it now.
+$transaction = $smartbills->updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', [
+    'type' => 'CARD',
+    'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+    'transactedAt' => '2026-11-14T19:42:00-05:00',
+    'settledDate' => '2026-11-16',
+    'merchant' => ['acceptor' => ['id' => '000441234567', 'descriptor' => 'SQ *EXAMPLE BISTRO MTL']],
+    'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
+    'references' => ['acquirerReferenceNumber' => '74537606319123456789012'],
+]);
+print_r($transaction['status']); // PENDING: the result arrives in a receipt.completed webhook
+// [end updateTransaction]
+
 // [start getReceipt]
 $receipt = $smartbills->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
 print_r($receipt['content']);

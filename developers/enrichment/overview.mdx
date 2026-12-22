@@ -2,7 +2,6 @@
 title: 'How the Enrichment API works'
 sidebarTitle: 'How it works'
 description: 'Itemized receipts for card and bank transactions, straight from the point of sale that issued them.'
-noindex: true
 ---
 
 import Environments from '/snippets/enrichment/en/environments.mdx';
@@ -62,7 +61,7 @@ sequenceDiagram
     Smartbills keeps a copy for 72 hours, in case the card platform missed it, then deletes it. The card platform can [delete it](/enrichment/reference/delete-receipt) sooner.
   </Step>
   <Step title="The receipt stays up to date">
-    For 180 days, the source sends each new version of the receipt, after a refund, an exchange or a correction, or [withdraws](/enrichment/reference/withdraw-receipt) it. The card platform gets the full new receipt by webhook. See [receipt updates](/enrichment/guides/receipt-updates).
+    For 180 days after the receipt was found, the source sends each new version of the receipt, after a refund, an exchange or a correction, or [withdraws](/enrichment/reference/withdraw-receipt) it. The card platform gets the full new receipt by webhook. See [receipt updates](/enrichment/guides/receipt-updates).
   </Step>
 </Steps>
 
@@ -70,7 +69,7 @@ sequenceDiagram
 
 - **The receipt comes back in real time when it can.** When the sale isn't final or its source is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
 - **Transactions are sent automatically.** Card platforms send transactions from their own records, for example when a transaction posts. A request never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
-- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers, and each receipt for 72 hours at most. After that it keeps the transaction, without what was bought, to deliver updates and withdrawals for 180 days.
+- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers, and each receipt for 72 hours at most. After that it keeps the transaction, without what was bought, to deliver updates and withdrawals for 180 days after the receipt was found.
 - **Sources report only what matters.** A source sends updates for the receipts it returned, never for its other sales, and is never told who has them.
 - **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
 - **Card platforms never learn which source served a merchant**, the source's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.

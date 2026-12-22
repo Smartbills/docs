@@ -1,7 +1,6 @@
 ---
 title: 'Recommandations de champs'
 description: 'Ce que les plateformes de cartes devraient envoyer pour être acheminés et appariés, et ce qu’une source doit mettre dans un reçu.'
-noindex: true
 ---
 
 La plupart des champs sont facultatifs, mais chacun rend un appariement plus probable ou un reçu plus utile. Cette page dit quoi envoyer en priorité.
@@ -45,11 +44,11 @@ Envoyez les identifiants exactement tels que reçus. Un identifiant erroné est 
 ### À ne pas rater
 
 - **Toutes les autorisations.** Envoyez-les toutes dans `authorizations[]` : l’initiale, les incrémentales des hôtels et des locations, les réautorisations. L’autorisation initiale porte souvent le montant avant pourboire.
-- **Le montant final.** `amounts.total` est le montant réglé si vous avez `settledDate`, sinon le total autorisé, dans la devise du marchand (DE 4 et DE 49). Mettez le montant facturé au titulaire dans `amounts.cardholder` seulement s’il diffère (DE 6 et DE 51).
+- **Le montant final.** `amounts.total` est le montant réglé si vous avez `settledDate`, sinon le total autorisé, dans la devise du marchand (DE 4 et DE 49). Si vous avez envoyé le total autorisé, [mettez la transaction à jour](/fr/enrichment/guides/card-lifecycle) une fois réglée. Mettez le montant facturé au titulaire dans `amounts.cardholder` seulement s’il diffère (DE 6 et DE 51).
 - **L’heure avec son décalage.** `transactedAt` est la première autorisation pour une carte, ou la comptabilisation pour une ligne bancaire.
 - **Les paiements par portefeuille.** Mettez les quatre derniers chiffres de la carte dans `card.last4` et ceux du jeton du portefeuille dans `card.wallet.last4`.
 - **L’argent remis.** Mettez-le dans `amounts.cashback`. Il est déjà compris dans `total`.
-- **Les remboursements.** Envoyez `direction` `CREDIT`. La source apparie le remboursement dans la vente et renvoie le reçu de la vente tel qu’il est maintenant.
+- **Les remboursements.** Envoyez `direction` `CREDIT` avec un montant positif. La source apparie le remboursement dans la vente et renvoie le reçu de la vente tel qu’il est maintenant.
 - **Le libellé tel que compensé.** Envoyez `descriptor` exactement comme le réseau l’a compensé, préfixes compris.
 - **L’emplacement tel que le réseau le donne.** `postalCode` contient les trois premiers caractères au Canada et cinq chiffres aux États-Unis.
 - **Jamais un numéro de carte complet.** Une valeur qui y ressemble est refusée avec `PAN_DETECTED`.
@@ -62,7 +61,7 @@ Pour une ligne `BANK` tirée d’un relevé, vous avez en général le montant, 
 
 | Champ | Recommandation |
 | --- | --- |
-| `clientReference` | Mettez toujours votre propre identifiant de transaction, différent pour chacune. Il vous évite d’envoyer deux fois la même et permet le rapprochement avec [Lister les transactions](/fr/enrichment/reference/list-transactions). |
+| `clientReference` | Mettez toujours votre propre identifiant de transaction, différent pour chacune. Il vous évite d’envoyer deux fois la même et permet le rapprochement avec [Lister les transactions](/fr/enrichment/reference/list-transactions). Gardez-le quand la transaction change : [mettez-la à jour](/fr/enrichment/reference/update-transaction) au lieu de la renvoyer. |
 | `purpose` | La vraie raison. Elle change ce qu’un reçu peut contenir. |
 | `locale` | La langue du titulaire, comme `fr-CA`. |
 | `deadlineAt` | Omettez-le pour 72 heures. Raccourcissez-le seulement si un reçu tardif vous est inutile; 7 jours au plus. |

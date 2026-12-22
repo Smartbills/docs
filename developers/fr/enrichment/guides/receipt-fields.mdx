@@ -1,7 +1,6 @@
 ---
 title: 'Guide des champs du reçu'
 description: 'Le contenu du reçu détaillé : champs de base, taxes, paiements, remboursements, échanges et blocs sectoriels.'
-noindex: true
 ---
 
 Pour les sources de reçus qui construisent les reçus, et les plateformes de cartes qui les lisent. Chaque réponse `FOUND` porte le reçu détaillé complet dans le format Smartbills, chaque taxe à part, parce que les plateformes de dépenses saisissent les lignes et réclament les taxes. Il n’existe pas de forme résumée. La liste complète des champs est dans la réponse de [Chercher un reçu](/fr/enrichment/reference/hosted-receipt-search).
@@ -58,26 +57,30 @@ Les totaux concordent : `20.00` de lignes plus `3.00` de taxes donnent `23.00` p
 
 ## Champs de base
 
+**Requis** : Smartbills refuse le reçu sans ce champ. **Attendu** : envoyez-le chaque fois que la vente l’a. **Recommandé** : envoyez-le si vous le pouvez.
+
 | Exigence | Champ | Comment le remplir |
 | --- | --- | --- |
-| Obligatoire | `receiptId`, `orderNumber` | Les numéros de reçu et de commande du magasin. `receiptId` est requis, 64 caractères au plus, et ne change jamais : vous envoyez les nouvelles versions sous ce numéro. |
-| Obligatoire | `date` | Date et heure de la vente, avec décalage. |
-| Obligatoire | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
-| Obligatoire | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Obligatoire | `lineItems[]` | Chaque ligne : `id`, `name`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire, `total`; `totalDiscounts`, `totalTaxes` et `sku` si connus; `relatedId` vers un bloc sectoriel. |
-| Obligatoire | `taxes[]` | Chaque taxe telle qu’imprimée : `name`, `rate` (pourcentage en chaîne), `total`, `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
-| Obligatoire | `payments[]` | `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
-| Obligatoire | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | Les totaux. |
-| Obligatoire | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` (taxes comprises) et `paymentIndex`, le paiement remboursé. Ajoutez `items[]` et `taxes[]` quand des articles sont revenus, et `reason`. |
-| Obligatoire | `exchanges[]` | Chaque échange : `id`, `exchangedAt`, `returnedItems[]`, `newItems[]` et la `difference` payée, négative quand de l’argent a été rendu. |
-| Obligatoire | Bloc sectoriel | Quand la vente est un séjour, un vol, une location, une course, une expédition ou un abonnement. |
+| Requis | `receiptId` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous envoyez les nouvelles versions sous ce numéro. |
+| Attendu | `orderNumber` | Le numéro de commande du magasin. |
+| Requis | `date` | Date et heure de la vente, avec décalage. |
+| Requis | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
+| Attendu | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
+| Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `totalDiscounts`, `totalTaxes` et `sku` si connus; `relatedId` vers un bloc sectoriel. |
+| Requis | `taxes[]` | Chaque taxe telle qu’imprimée, ou une liste vide si la vente n’en a pas. `name` et `total` sont requis sur chacune; ajoutez `rate` (pourcentage en chaîne), `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
+| Requis | `payments[]` | `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
+| Requis | `total` | Le montant de la vente. |
+| Attendu | `subTotal`, `totalTaxes`, `totalTip`, `taxesIncluded` | Les autres totaux. |
+| Attendu | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` (taxes comprises) et `paymentIndex`, le paiement remboursé. Ajoutez `items[]` et `taxes[]` quand des articles sont revenus, et `reason`. |
+| Attendu | `exchanges[]` | Chaque échange : `id`, `exchangedAt`, `returnedItems[]`, `newItems[]` et la `difference` payée, négative quand de l’argent a été rendu. |
+| Attendu | Bloc sectoriel | Quand la vente est un séjour, un vol, une location, une course, une expédition ou un abonnement. |
 | Recommandé | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | Quand la vente en a. Chaque rabais et chaque frais a un `name` et un `total`. |
 | Recommandé | `payments[].card.emv` | `applicationId` et `applicationName`, tels qu’imprimés sur les reçus à puce. |
 | Recommandé | `merchant.support` | Service à la clientèle : `phoneNumber`, `email`, `website` et `instructions`. |
 | Recommandé | `merchant.policies` | `returns`, `cancellation` et `terms`, chacune avec un `summary` de 250 caractères au plus, une `url` et le `text` complet si disponible (200 000 caractères au plus). |
 | Recommandé | `note` | Le message du magasin, tel qu’imprimé. |
 
-Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, `EXTERNAL`.
+Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, et `EXTERNAL` pour une carte-cadeau, un crédit en magasin, des points ou tout autre mode.
 
 ## Les règles vérifiées par Smartbills
 
@@ -86,8 +89,9 @@ Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive
 | Règle | Code d’erreur de champ |
 | --- | --- |
 | Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
-| Lignes, rabais, taxes, frais et pourboire concordent avec les totaux. | `TOTALS_MISMATCH` |
-| `payments[match.paymentIndex]` concorde avec la transaction en montant, devise, quatre derniers chiffres et date. | `PAYMENT_MISMATCH` |
+| Au moins une ligne, et la liste des taxes. | `REQUIRED_FIELD` |
+| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, à 0,02 près. | `TOTALS_MISMATCH` |
+| `payments[match.paymentIndex]` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
 | Aucune donnée interdite. | `FORBIDDEN_CONTENT` |
 | Aucun numéro de carte complet. | `PAN_DETECTED` |
 | Les totaux utilisent les décimales de la devise; les prix unitaires jusqu’à 6 décimales. | `INVALID_AMOUNT` |
@@ -99,7 +103,7 @@ Un reçu ne porte jamais le courriel, le téléphone ou l’adresse du client; l
 
 ## Remboursements et échanges
 
-Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `total` ne changent pas. Ce qui s’est passé ensuite va dans `refunds[]` et `exchanges[]`. Une plateforme de cartes peut ainsi ajuster une dépense et les taxes réclamées.
+Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `total` ne changent pas. Ce qui s’est passé ensuite va dans `refunds[]` et `exchanges[]`. Un retour qui n’est lié à aucune vente est [son propre reçu](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine). Une plateforme de cartes peut ainsi ajuster une dépense et les taxes réclamées.
 
 <CodeGroup>
 ```json Un espresso remboursé

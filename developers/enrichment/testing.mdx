@@ -1,7 +1,6 @@
 ---
 title: 'Testing and certification'
 description: 'Sandbox descriptors for card platforms, conformance scenarios and certification for receipt sources, and the targets.'
-noindex: true
 ---
 
 import SandboxScenarios from '/snippets/enrichment/en/sandbox-scenarios.mdx';
@@ -147,13 +146,13 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Search answer size | Receipt source | At most 1 MB, receipt included |
 | Health check latency | Receipt source | Under 1 second |
 | Availability | Receipt source | 99.9% per month, measured from real searches |
-| Freshness | Receipt source | A sale is searchable within 60 seconds of payment |
+| Freshness | Receipt source | A sale is searchable within 60 seconds of payment, or of its upload when it was made offline |
 | History | Receipt source | 13 months of sales searchable |
 | Opt-outs applied | Receipt source | Within 24 hours |
 | Clock skew | Receipt source | Under 30 seconds, as reported by `/health` |
 | Planned downtime notice | Receipt source | 72 hours ahead |
-| Incident report to Smartbills' on-call | Receipt source | Within 1 hour |
-| Webhook answered with `2XX` | Card platform | Before the last retry, about 65 hours after the first attempt |
+| Incident report to support@smartbills.ca | Receipt source | Within 1 hour |
+| Webhook answered with `2XX` | Card platform | Before the last retry, 72 hours after the first attempt |
 | Rate limit | Card platform | 100 requests a second, bursts of 200 |
 | Rate limit | Receipt source | 20 requests a second, bursts of 40; receipt updates 100 a second, bursts of 200 |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |

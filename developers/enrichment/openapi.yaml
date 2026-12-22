@@ -17,8 +17,11 @@ info:
        `receipt.completed` webhook. `GET /v1/transactions/{transactionId}` returns the same transaction.
     5. Smartbills deletes its copy after 72 hours, or as soon as the card platform calls
        `DELETE /v1/transactions/{transactionId}/receipt`.
-    6. For 180 days, the source sends each new version of that receipt (a refund, an exchange, a correction) or
-       withdraws it, and the card platform gets a `receipt.updated` or `receipt.revoked` webhook.
+    6. For 180 days after the receipt was found, the source sends each new version of it (a refund, an exchange, a
+       correction) or withdraws it, and the card platform gets a `receipt.updated` or `receipt.revoked` webhook.
+
+    When a transaction changes before its receipt is found (it clears, a tip is added), the card platform updates it
+    with `PUT /v1/transactions/{transactionId}` and Smartbills searches again.
 
     Transactions are sent automatically from the card platform's own transaction records (for example when a
     transaction posts). They carry no free text or other input from the cardholder.
@@ -29,16 +32,19 @@ info:
     `Idempotency-Key` on every `POST`, and the API version in the `Smartbills-Version` header.
 
     **Two safeguards against duplicates**: `Idempotency-Key` protects one call for 24 hours. `clientReference`, your
-    own ID for the transaction, protects the transaction itself: sent again, it returns the first one.
+    own ID for the transaction, protects the transaction itself: sent again, it returns the first one. To send new
+    details of the same transaction, update it instead.
 
     **Response headers**: every response carries `Smartbills-Request-Id` (quote it to support) and
     `Smartbills-Version`. A replayed `POST` carries `Idempotent-Replayed: true`. `GET` and `PUT` on
     `/v1/endpoint` and `/v1/merchants/{merchantId}` return an `ETag`; send it back in `If-Match` to update
     only what you read (`412 PRECONDITION_FAILED` otherwise). `429` and `503` carry `Retry-After` (seconds).
 
-    **Rate limits**, per client: `/v1/transactions`, `/v1/events` and a merchant's `/receipts` 100 requests a
-    second with bursts of 200; every other endpoint 20 a second with bursts of 40. The sandbox allows a tenth of
-    that: 10 a second (bursts of 20) and 5 a second (bursts of 10). Over the limit: `429 RATE_LIMITED`.
+    **Rate limits**, per client: 100 a second with bursts of 200 on `/v1/transactions`, `/v1/events` and a
+    merchant's `/receipts`, where a batch counts each of its transactions; 20 a second with bursts of 40 on every other endpoint. The sandbox
+    allows 10 a second with bursts of 20 on all of them. Over the limit: `429 RATE_LIMITED`; wait for the seconds
+    in `Retry-After`. Need more? Smartbills raises the transaction limit for your application on request.
+    In the other direction, Smartbills never sends a receipt source more than its `maxRequestsPerSecond`.
 
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a receipt source answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
@@ -53,15 +59,16 @@ info:
     - A receipt source with 5 failed searches in a row is paused for 30 seconds; one probe search then
       decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches
       wait without spending an attempt.
-    - Webhooks are retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and
-      24 hours, then marked `FAILED`. `GET /v1/events` lists deliveries; `POST /v1/events/{eventId}/redeliver`
-      sends one again under the same event ID.
+    - Webhooks are retried for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours,
+      48 hours and 72 hours after the first attempt, then marked `FAILED`. Each attempt is signed again with its own
+      timestamp. `GET /v1/events` lists deliveries; `POST /v1/events/{eventId}/redeliver` sends one again under the
+      same event ID.
 
-    **Webhook setup**: each application sets its webhook URL in the developer console (Enrichment,
-    Webhook). The signing secret is shown once when the URL is first saved, and can be rotated there.
+    **Webhook setup**: each application sets its webhook URL in the developer console, on the
+    Webhooks page of the integration. The signing secret is shown once when the URL is first saved, and can be rotated there.
   contact:
-    name: Smartbills developers
-    email: developers@smartbills.io
+    name: Smartbills support
+    email: support@smartbills.ca
 servers:
   - url: https://api.smartbills.io/enrichment
     description: Production
@@ -70,8 +77,6 @@ servers:
 security:
   - oauth2: []
 tags:
-  - name: Authentication
-    description: Exchange a signed client assertion for an access token.
   - name: Transactions
     description: Card platforms send transactions and get their itemized receipts.
   - name: Endpoint
@@ -91,8 +96,6 @@ tags:
   - name: Events
     description: Webhooks Smartbills sends, their delivery log and redelivery.
 x-tagGroups:
-  - name: Authentication
-    tags: [Authentication]
   - name: Get receipts
     tags: [Transactions, Events]
   - name: Supply receipts
@@ -101,59 +104,6 @@ x-tagGroups:
     tags: [Endpoints you host]
 
 paths:
-  /connect/token:
-    post:
-      tags: [Authentication]
-      operationId: createAccessToken
-      summary: Get an access token
-      servers:
-        - url: https://api.smartbills.io/auth
-          description: The authorization server, for production and the sandbox
-      description: |
-        Exchanges a client assertion, a JWT you sign with your private key, for the access token every other call
-        needs. This is the OAuth 2.0 client credentials grant with `private_key_jwt` client authentication (RFC 7523).
-
-        The sandbox and production share this URL, each with its own client ID and key.
-
-        Send the token as `Authorization: Bearer` on every call, and reuse it until shortly before `expires_in` runs
-        out. There is no refresh token: sign a new assertion, with a new `jti`, and ask again.
-
-        This endpoint follows the OAuth standard, not the conventions of the rest of the API: the body is a form, not
-        JSON, errors are `{ "error": "..." }`, not RFC 9457 problems, and it takes neither `Idempotency-Key` nor
-        `Smartbills-Version`.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema: { $ref: '#/components/schemas/AccessTokenRequest' }
-      responses:
-        '200':
-          description: An access token.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AccessToken' }
-        '400':
-          description: No token. `error` says why.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AccessTokenError' }
-              examples:
-                invalidClient:
-                  summary: The client assertion was refused
-                  value: { error: invalid_client }
-                invalidScope:
-                  summary: A scope your client does not hold
-                  value: { error: invalid_scope }
-        '429':
-          description: Too many token requests, over 60 a minute from one address. Retry after `Retry-After` seconds, and reuse tokens until they expire.
-          headers:
-            Retry-After: { schema: { type: integer } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AccessTokenError' }
-              example: { error: slow_down }
-
   /v1/transactions:
     post:
       tags: [Transactions]
@@ -297,7 +247,8 @@ paths:
 
         If the connection drops, send the same request again: with the same `Idempotency-Key` or the same
         `clientReference`, you get the transaction as it is now. Another transaction under a `clientReference`
-        you already used is refused with `409 CLIENT_REFERENCE_REUSED`. Send transactions automatically from your own records, never in reaction to
+        you already used is refused with `409 CLIENT_REFERENCE_REUSED`. When the same transaction has new details,
+        such as its settled amount, use `PUT /v1/transactions/{transactionId}`. Send transactions automatically from your own records, never in reaction to
         a cardholder's question.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
@@ -390,6 +341,9 @@ paths:
                 echo $transaction['id'], ' ', $transaction['clientReference'], PHP_EOL;
             }
       summary: List transactions
+      description: |
+        Each transaction shows whether it has a receipt, its version, its status and when it expires, never what was
+        bought. Get that with `GET /v1/transactions/{transactionId}/receipt`.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -402,7 +356,7 @@ paths:
         - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: A page of transactions, newest first.
+          description: A page of transactions, newest first. One that ended without a receipt is kept 30 days, the others 13 months.
           content:
             application/json:
               schema:
@@ -540,9 +494,11 @@ paths:
             print_r($batch);
       summary: Find the receipts of up to 100 transactions
       description: |
-        Not atomic. Each item is answered on its own, in request order, always `PENDING`: every result
-        arrives in a `receipt.completed` webhook. Needs a registered webhook. An item whose `clientReference` you
-        sent before returns the first transaction, counted in `existing`.
+        Not atomic. Each item is answered on its own, in request order. A transaction no registered merchant
+        matches ends in the answer, `NOT_FOUND` with `NOT_ROUTABLE`, and has no webhook. Every other one is
+        `PENDING`, and its result arrives in a `receipt.completed` webhook. (With a purpose Smartbills answers only
+        by webhook for your application, all are `PENDING`.) Needs a registered webhook. An item whose
+        `clientReference` you sent before returns the first transaction, counted in `existing`.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -661,6 +617,159 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
+    put:
+      tags: [Transactions]
+      operationId: updateTransaction
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The transaction settled, tip included: send it whole, as you know it now.
+            const transaction = await smartbills.updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
+              type: 'CARD',
+              amounts: { total: { amount: '27.61', currency: 'CAD' } },
+              transactedAt: '2026-11-14T19:42:00-05:00',
+              settledDate: '2026-11-16',
+              merchant: { acceptor: { id: '000441234567', descriptor: 'SQ *EXAMPLE BISTRO MTL' } },
+              card: { brand: 'VISA', first6: '424242', last4: '4242' },
+              references: { acquirerReferenceNumber: '74537606319123456789012' },
+            });
+            console.log(transaction.status); // PENDING: the result arrives in a receipt.completed webhook
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # The transaction settled, tip included: send it whole, as you know it now.
+            transaction = smartbills.update_transaction(
+                "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F",
+                {
+                    "type": "CARD",
+                    "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+                    "transactedAt": "2026-11-14T19:42:00-05:00",
+                    "settledDate": "2026-11-16",
+                    "merchant": {"acceptor": {"id": "000441234567", "descriptor": "SQ *EXAMPLE BISTRO MTL"}},
+                    "card": {"brand": "VISA", "first6": "424242", "last4": "4242"},
+                    "references": {"acquirerReferenceNumber": "74537606319123456789012"},
+                },
+            )
+            print(transaction["status"])  # PENDING: the result arrives in a receipt.completed webhook
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The transaction settled, tip included: send it whole, as you know it now.
+            var transaction = await smartbills.UpdateTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
+            {
+                Type = "CARD",
+                Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+                TransactedAt = "2026-11-14T19:42:00-05:00",
+                SettledDate = "2026-11-16",
+                Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Id = "000441234567", Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+                Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
+                References = new TransactionReferences { AcquirerReferenceNumber = "74537606319123456789012" },
+            });
+            Console.WriteLine(transaction.Status); // PENDING: the result arrives in a receipt.completed webhook
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The transaction settled, tip included: send it whole, as you know it now.
+            var card = new Transaction("CARD", null,
+                    new TransactionAmounts(new Money("27.61", "CAD"), null, null),
+                    "2026-11-14T19:42:00-05:00", "2026-11-16", null,
+                    new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
+                    new TransactionCard("VISA", "424242", "4242", null, null),
+                    null);
+            var transaction = smartbills.updateTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
+            System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The transaction settled, tip included: send it whole, as you know it now.
+            transaction, err := smartbills.UpdateTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+                Type:         "CARD",
+                Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                TransactedAt: "2026-11-14T19:42:00-05:00",
+                SettledDate:  "2026-11-16",
+                Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+            }, "") // "": the default deadline
+            if err != nil {
+                return err
+            }
+            fmt.Println(transaction.Status) // PENDING: the result arrives in a receipt.completed webhook
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The transaction settled, tip included: send it whole, as you know it now.
+            $transaction = $smartbills->updateTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', [
+                'type' => 'CARD',
+                'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+                'transactedAt' => '2026-11-14T19:42:00-05:00',
+                'settledDate' => '2026-11-16',
+                'merchant' => ['acceptor' => ['id' => '000441234567', 'descriptor' => 'SQ *EXAMPLE BISTRO MTL']],
+                'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
+                'references' => ['acquirerReferenceNumber' => '74537606319123456789012'],
+            ]);
+            print_r($transaction['status']); // PENDING: the result arrives in a receipt.completed webhook
+      summary: Update a transaction
+      description: |
+        Sends the transaction again, whole, as you know it now: it cleared, a tip was added, a hotel authorized more,
+        or you learned an identifier. The ID and the `clientReference` stay the same. What happens depends on its status:
+
+        - `PENDING`: the search starts over with the new details.
+        - `NOT_FOUND`, `MULTIPLE_FOUND` or `FAILED`: Smartbills searches again. Send the same details to simply try
+          again.
+        - `FOUND`: nothing changes, and the answer is the transaction as it is. Its source sends the changes of the
+          sale. You can send every clearing without checking first.
+        - `CANCELLED`: `409 TRANSACTION_CANCELLED`. You stopped the search.
+
+        Answers like `POST /v1/transactions`: `200` with the result when it is ready within about 4 seconds, else
+        `202` with `PENDING`, and the result arrives in a `receipt.completed` webhook. A new search has a new
+        `deadlineAt`, 72 hours from now unless you send one. Repeating the call while it is `PENDING` with the same
+        details changes nothing. `purpose` and `locale` can't change.
+
+        Smartbills erases the details you sent once a search ends, so send every field each time, not only the ones
+        that changed. A transaction that ended without a receipt can be updated for 30 days.
+      security: [{ oauth2: [receipts.transactions.write] }]
+      parameters:
+        - $ref: '#/components/parameters/SmartbillsVersion'
+        - $ref: '#/components/parameters/TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionUpdate' }
+            examples:
+              cleared: { $ref: '#/components/examples/TransactionCleared' }
+      responses:
+        '200':
+          description: The transaction reached a final status, or already had its receipt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionResult' }
+              examples:
+                found: { $ref: '#/components/examples/TransactionFound' }
+        '202':
+          description: The transaction is `PENDING`. Its result arrives by webhook.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionResult' }
+              examples:
+                pending: { $ref: '#/components/examples/TransactionPending' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/StateConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
   /v1/transactions/{transactionId}/receipt:
     get:
       tags: [Transactions]
@@ -730,11 +839,11 @@ paths:
       summary: Get the receipt of a transaction
       description: |
         The itemized receipt, the same object as the transaction's `receipt`. After 72 hours Smartbills no longer has
-        a copy (`EXPIRED`): for 180 days after delivery this call asks the receipt source for it and returns it
+        a copy (`EXPIRED`): until `updatesUntilAt`, 180 days after the receipt was found, this call asks the receipt source for it and returns it
         without keeping it. Use it to recover a receipt you lost, not each time someone opens a purchase.
 
         Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when you deleted
-        the receipt, the source withdrew it, or the 180 days passed; `503` when the source can't answer right now.
+        the receipt, the source withdrew it, or `updatesUntilAt` passed; `503` when the source can't answer right now.
         With `Accept: application/pdf`, the receipt rendered as a PDF, where enabled.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
@@ -883,7 +992,7 @@ paths:
                 echo $event['id'], ' ', $event['type'], PHP_EOL;
             }
       summary: List webhook events and their delivery
-      description: Newest first, kept 13 months. Metadata only; a delivered body is not kept.
+      description: Newest first, kept 30 days. Metadata only; a delivered body is not kept.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -2283,7 +2392,7 @@ paths:
         `receiptVersion`. Every card platform that has it gets a `receipt.updated` webhook with the new version.
 
         **Which receipts to send**: only those you returned as `FOUND` in a search, until the `watch.until` of that
-        search (180 days). Save `watch.until` on the sale when you answer; a sale without it never needs a call.
+        search, 180 days after it. Save `watch.until` on the sale when you answer; a sale without it never needs a call.
 
         The receipt is checked right away and errors come back as `422`. Otherwise the answer is `204`, whether or
         not a card platform has the receipt. A receipt nobody has isn't kept, and a version that isn't higher than
@@ -2352,7 +2461,8 @@ paths:
       description: |
         The receipt must no longer be used: it was matched to the wrong transaction, or the merchant took it back.
         Every card platform that has it gets a `receipt.revoked` webhook and must delete its copy. A refund isn't a
-        withdrawal: send a new version instead.
+        withdrawal: send a new version instead. A sale voided after you returned its receipt is one: the customer was
+        never charged.
 
         Final: later versions of the receipt are ignored. Required of every source, for the receipts it returned as
         `FOUND`, until `watch.until`. Always `204`, whether or not a card platform has the receipt. In the sandbox,
@@ -2448,8 +2558,11 @@ paths:
       security: [{ smartbillsToken: [] }]
       description: |
         Smartbills sends one transaction, already routed to one of your merchants. Answer within 2.5 seconds
-        with `200` and a `status`; a slower answer counts as a failure and is retried. Retries reuse the same
-        `searchId`: return the same answer. Answers are at most 1 MB.
+        with `200` and a `status`; a slower answer counts as a failure and is retried. Answers are at most 1 MB.
+
+        **Retries** reuse the same `searchId`, with a higher `attempt`. Return the same answer, except after
+        `NOT_FOUND` with `NOT_READY`: Smartbills asks again because the sale may be final by now, so look it up again.
+        When the card platform updates its transaction, you get a new search with a new `searchId`.
 
         **After `FOUND`**: save `watch.until` on the sale. Until then, send Smartbills each new version of that
         receipt with `PUT /v1/merchants/{merchantId}/receipts/{receiptId}`, or withdraw it with `DELETE`. Report
@@ -2465,6 +2578,8 @@ paths:
            `AMOUNT_DATE_LAST4`) apply in order. One that leaves exactly one sale is the match. One that leaves
            several narrows the search: the next rules only look among those sales. If none narrows them to one,
            answer `MULTIPLE_FOUND` with `candidateCount`.
+        A `CREDIT` transaction is money given back: match the refund inside the original sale and return that sale's
+        receipt, with the refund in `refunds[]`, or the return's own receipt when it isn't tied to a sale.
         Never pick one of several sales. No rule finding a sale is `NOT_FOUND` with a `reason`. Smartbills sets
         `match.confidence` from the rule for card platforms: `CERTAIN`, `STRONG` or `LIKELY`.
 
@@ -2580,13 +2695,13 @@ webhooks:
           application/json:
             schema: { $ref: '#/components/schemas/TransactionEvent' }
       responses:
-        '2XX': { description: "Received. Any other answer is retried with backoff for 72 hours." }
+        '2XX': { description: "Received. Any other answer is retried for 72 hours." }
   receiptUpdated:
     post:
       tags: [Events]
       operationId: eventReceiptUpdated
       summary: receipt.updated
-      description: A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent for 180 days after delivery.
+      description: A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
@@ -2599,7 +2714,7 @@ webhooks:
       tags: [Events]
       operationId: eventReceiptRevoked
       summary: receipt.revoked
-      description: The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent for 180 days after delivery.
+      description: The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
@@ -2829,49 +2944,6 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
-    AccessTokenRequest:
-      type: object
-      required: [grant_type, client_id, client_assertion_type, client_assertion]
-      properties:
-        grant_type: { type: string, const: client_credentials, description: "Always `client_credentials`." }
-        client_id: { type: string, description: "Your client ID in this environment.", examples: [receipt-partner-acme] }
-        client_assertion_type:
-          type: string
-          const: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
-          description: "Always `urn:ietf:params:oauth:client-assertion-type:jwt-bearer`."
-        client_assertion:
-          type: string
-          description: |
-            The JWT you signed with your private key. Each one works once and lives at most 5 minutes. Its `aud` is
-            the issuer, `https://api.smartbills.io/auth`, not the URL of this endpoint.
-          examples: [eyJhbGciOiJFUzI1NiIsInR5cCI6ImNsaWVudC1hdXRoZW50aWNhdGlvbitqd3QiLCJraWQiOiJrZXktMSJ9...]
-        scope:
-          type: string
-          description: "The scopes you need, separated by spaces. When absent, the token carries every scope your client holds."
-          examples: ["receipts.transactions.write receipts.transactions.read"]
-    AccessToken:
-      type: object
-      required: [access_token, expires_in, token_type, scope]
-      properties:
-        access_token: { type: string, description: "Send it as `Authorization: Bearer`. Treat it as opaque.", examples: [eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCJ9...] }
-        expires_in: { type: integer, description: "Seconds until the token expires: 600, 10 minutes. Read it rather than hard-coding it.", examples: [600] }
-        token_type: { type: string, const: Bearer, description: "Always `Bearer`." }
-        scope: { type: string, description: "The scopes the token carries, separated by spaces, in any order.", examples: ["receipts.transactions.read receipts.transactions.write"] }
-    AccessTokenError:
-      type: object
-      required: [error]
-      properties:
-        error:
-          type: string
-          description: |
-            - `invalid_client`: the client assertion was refused, or your client is disabled. The reason is never
-              given: check the assertion's `aud` and `typ` first, then its `jti`, `exp` and `kid`.
-            - `invalid_scope`: you asked for a scope your client does not hold. No token is issued, even when the
-              other scopes are fine.
-            - `invalid_request`: the request is malformed, for example a JSON body instead of a form.
-            - `unsupported_grant_type`: `grant_type` is missing or is not `client_credentials`.
-            - `slow_down`: too many token requests (`429`).
-          enum: [invalid_client, invalid_scope, invalid_request, unsupported_grant_type, slow_down]
     Money:
       type: object
       required: [amount, currency]
@@ -2900,7 +2972,7 @@ components:
       required: [type, amounts, transactedAt, merchant]
       properties:
         type: { type: string, enum: [CARD, BANK] }
-        direction: { type: string, enum: [DEBIT, CREDIT], default: DEBIT }
+        direction: { type: string, enum: [DEBIT, CREDIT], default: DEBIT, description: "`CREDIT` is money given back to the card; its amounts stay positive." }
         amounts:
           type: object
           required: [total]
@@ -2966,6 +3038,13 @@ components:
         locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$', examples: [fr-CA] }
         deadlineAt: { type: string, format: date-time, description: "When Smartbills stops retrying a sale that isn't ready. Default 72 hours, at most 7 days." }
         transaction: { $ref: '#/components/schemas/Transaction' }
+    TransactionUpdate:
+      type: object
+      required: [transaction]
+      additionalProperties: false
+      properties:
+        deadlineAt: { type: string, format: date-time, description: "When Smartbills stops retrying a sale that isn't ready. Default 72 hours from now, at most 7 days." }
+        transaction: { $ref: '#/components/schemas/Transaction', description: "The whole transaction as you know it now." }
     Purpose:
       type: string
       enum: [EXPENSE, CARDHOLDER_VIEW, DISPUTE]
@@ -2981,7 +3060,7 @@ components:
       description: |
         Open enum; fall back on `status` for values you don't know. `SPEND_LIMIT_REACHED`: a receipt was found, but
         your team's monthly spend limit can't pay for it. It isn't billed; raise the limit in the developer console
-        and send the transaction again.
+        and update the transaction to search again.
       enum: [NOT_READY, PROVIDER_UNAVAILABLE, NOT_ROUTABLE, NO_MATCHING_SALE, TOO_OLD, VOIDED, RECEIPT_INVALID, SPEND_LIMIT_REACHED, INTERNAL_ERROR]
     ReceiptStatus:
       type: string
@@ -3056,9 +3135,9 @@ components:
         version: { type: integer, minimum: 1 }
         status: { $ref: '#/components/schemas/ReceiptStatus' }
         issuedAt: { type: string, format: date-time }
-        expiresAt: { type: [string, 'null'], format: date-time, description: "When Smartbills deletes its copy (72 hours)." }
+        expiresAt: { type: [string, 'null'], format: date-time, description: "When Smartbills deletes its copy: 72 hours after this version arrived." }
         deletedAt: { type: [string, 'null'], format: date-time, description: "When you deleted Smartbills' copy." }
-        updatesUntilAt: { type: [string, 'null'], format: date-time, description: "Until when `receipt.updated` and `receipt.revoked` are sent (180 days)." }
+        updatesUntilAt: { type: [string, 'null'], format: date-time, description: "Until when `receipt.updated` and `receipt.revoked` are sent: 180 days after the receipt was found. A new version doesn't move it." }
         content:
           anyOf:
             - $ref: '#/components/schemas/Receipt'
@@ -3080,7 +3159,7 @@ components:
       properties:
         baseUrl: { type: string, format: uri, pattern: '^https://', description: "Smartbills calls `{baseUrl}/receipts/search`, `{baseUrl}/receipts/{receiptId}` and `{baseUrl}/health`. Also the `aud` of every token." }
         version: { type: string, examples: ["2027-01-15"] }
-        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50 }
+        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50, description: "The most searches Smartbills sends you in a second. Those over it wait their turn." }
     Endpoint:
       allOf:
         - $ref: '#/components/schemas/EndpointWrite'
@@ -3162,6 +3241,7 @@ components:
     MerchantStatus:
       type: string
       enum: [ACTIVE, OPTED_OUT]
+      description: "`OPTED_OUT` refuses every use. To refuse only some, stay `ACTIVE` and list them in `optedOutPurposes`."
     RoutingStatus:
       type: string
       enum: [PENDING, SEEN, EXCLUDED]
@@ -3199,6 +3279,12 @@ components:
       properties:
         status: { $ref: '#/components/schemas/MerchantStatus' }
         countryCode: { type: string, pattern: '^[A-Z]{2}$' }
+        optedOutPurposes:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Purpose' }
+          description: "The uses an `ACTIVE` merchant refuses, such as `DISPUTE`. Smartbills sends you no search for them. Leave it out, or empty, when it refuses none."
         acceptors: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/Acceptor' } }
     Merchant:
       allOf:
@@ -3361,7 +3447,9 @@ components:
         phone or address, billing or shipping address, loyalty numbers, full card numbers, card fingerprints,
         EMV cryptograms, device or IP data. Names appear only as `stays[].guests[].name`,
         `flights[].passengers[].name` and `rentals[].drivers[].name`.
-      required: [receiptId, date, merchant, payments, total]
+
+        Always itemized: at least one line item, and every tax. A receipt without them is refused.
+      required: [receiptId, date, merchant, lineItems, taxes, payments, total]
       properties:
         receiptId: { type: string, maxLength: 64, description: "Your own ID for the receipt, unique within the merchant and the same in every version." }
         orderNumber: { type: string, maxLength: 64 }
@@ -3396,9 +3484,10 @@ components:
             phoneNumber: { type: string }
             businessCategoryCode: { type: string }
             timezone: { type: string }
-        lineItems: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/LineItem' } }
+        lineItems: { type: array, minItems: 1, maxItems: 1000, items: { $ref: '#/components/schemas/LineItem' } }
         taxes:
           type: array
+          description: Every tax of the sale. An empty list when it has none.
           items:
             type: object
             required: [name, total]
@@ -3429,7 +3518,7 @@ components:
             type: object
             required: [type, total]
             properties:
-              type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL] }
+              type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL], description: "`EXTERNAL`: a gift card, store credit, loyalty points or any other tender." }
               amount: { $ref: '#/components/schemas/Money', description: "Before tip, cashback and surcharge. When absent, total minus those." }
               tip: { $ref: '#/components/schemas/Money' }
               cashback: { $ref: '#/components/schemas/Money' }
@@ -3535,7 +3624,7 @@ components:
         text: { type: string, maxLength: 200000 }
     LineItem:
       type: object
-      required: [name]
+      required: [name, total]
       properties:
         id: { type: string }
         name: { type: string, maxLength: 200 }
@@ -3691,7 +3780,7 @@ components:
         receiptStatus: { $ref: '#/components/schemas/ReceiptStatus' }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
     CardTransaction:
@@ -3716,6 +3805,26 @@ components:
               categoryCode: "5812"
           card: { brand: VISA, first6: "424242", last4: "4242", entryMode: CONTACTLESS, wallet: null }
           references: { retrievalReferenceNumber: "631812345678" }
+    TransactionCleared:
+      summary: The bistro transaction, settled with its tip
+      value:
+        transaction:
+          type: CARD
+          direction: DEBIT
+          amounts: { total: { amount: "27.61", currency: CAD } }
+          transactedAt: "2026-11-14T19:42:00-05:00"
+          settledDate: "2026-11-16"
+          authorizations:
+            - { type: INITIAL, code: A1B2C3, amount: { amount: "23.00", currency: CAD }, authorizedAt: "2026-11-14T19:42:00-05:00" }
+          merchant:
+            acceptor:
+              id: "000441234567"
+              terminalId: T0012
+              descriptor: SQ *EXAMPLE BISTRO MTL
+              location: { city: MONTREAL, region: QC, postalCode: H2X, countryCode: CA }
+              categoryCode: "5812"
+          card: { brand: VISA, first6: "424242", last4: "4242", entryMode: CONTACTLESS, wallet: null }
+          references: { retrievalReferenceNumber: "631812345678", acquirerReferenceNumber: "74537606319123456789012" }
     TransactionPending:
       value:
         id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
@@ -3725,7 +3834,7 @@ components:
         purpose: EXPENSE
         match: null
         receipt: null
-        deadlineAt: "2026-11-19T19:42:02-05:00"
+        deadlineAt: "2026-11-19T08:12:44Z"
         createdAt: "2026-11-16T08:12:44Z"
         completedAt: null
     TransactionFound:
@@ -3761,7 +3870,7 @@ components:
             totalTip: { amount: "4.61", currency: CAD }
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
-        deadlineAt: "2026-11-19T19:42:02-05:00"
+        deadlineAt: "2026-11-19T08:12:44Z"
         createdAt: "2026-11-16T08:12:44Z"
         completedAt: "2026-11-16T08:12:45Z"
     MerchantWrite:
@@ -3975,6 +4084,7 @@ x-smartbills-error-codes:
   - { code: IDEMPOTENCY_KEY_REUSED, status: 409, when: "The key was used with a different body." }
   - { code: IDEMPOTENCY_REQUEST_IN_PROGRESS, status: 409, when: "The first request with this key is still running." }
   - { code: CLIENT_REFERENCE_REUSED, status: 409, when: "This clientReference belongs to another transaction you sent." }
+  - { code: TRANSACTION_CANCELLED, status: 409, when: "Updating a transaction whose search you stopped." }
   - { code: WEBHOOK_NOT_REGISTERED, status: 409, when: "Sending a transaction before a webhook is registered for this client." }
   - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The transaction has no receipt: it is still pending, or ended without one." }
   - { code: RECEIPT_VERSION_MISMATCH, status: 409, when: "Deleting a receipt with a version that isn't the current one." }
@@ -4006,8 +4116,8 @@ x-smartbills-field-error-codes:
   - { code: PAN_DETECTED, when: "A value looks like a full card number." }
   - { code: FORBIDDEN_CONTENT, when: "The receipt contains data it must never carry (customer contact, addresses, cryptograms)." }
   - { code: CURRENCY_MISMATCH, when: "An amount isn't in the currency of the total." }
-  - { code: TOTALS_MISMATCH, when: "The receipt's totals don't add up." }
-  - { code: PAYMENT_MISMATCH, when: "payments[paymentIndex] doesn't agree with the transaction." }
+  - { code: TOTALS_MISMATCH, when: "The receipt's totals don't add up, by more than 0.02." }
+  - { code: PAYMENT_MISMATCH, when: "payments[paymentIndex], or its refund for a CREDIT, doesn't agree with the transaction." }
   - { code: CONFLICTING_FIELDS, when: "Two fields contradict each other." }
   - { code: DUPLICATE, when: "The same value appears twice where it must be unique." }
   - { code: RESERVED_VALUE, when: "A reserved value (merchant IDs batch and imports)." }

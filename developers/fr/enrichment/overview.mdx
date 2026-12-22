@@ -2,7 +2,6 @@
 title: 'Fonctionnement de l’API d’enrichissement'
 sidebarTitle: 'Fonctionnement'
 description: 'Les reçus détaillés des transactions par carte et bancaires, directement du système qui les a émis.'
-noindex: true
 ---
 
 import Environments from '/snippets/enrichment/fr/environments.mdx';
@@ -62,7 +61,7 @@ sequenceDiagram
     Smartbills garde une copie pendant 72 heures, au cas où la plateforme l’aurait manqué, puis la supprime. La plateforme peut la [supprimer](/fr/enrichment/reference/delete-receipt) plus tôt.
   </Step>
   <Step title="Le reçu reste à jour">
-    Pendant 180 jours, la source envoie chaque nouvelle version du reçu, après un remboursement, un échange ou une correction, ou le [retire](/fr/enrichment/reference/withdraw-receipt). La plateforme de cartes reçoit le nouveau reçu complet par webhook. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+    Pendant 180 jours après que le reçu a été trouvé, la source envoie chaque nouvelle version du reçu, après un remboursement, un échange ou une correction, ou le [retire](/fr/enrichment/reference/withdraw-receipt). La plateforme de cartes reçoit le nouveau reçu complet par webhook. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
   </Step>
 </Steps>
 
@@ -70,7 +69,7 @@ sequenceDiagram
 
 - **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que sa source est lente, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
 - **L’envoi des transactions est automatique.** Les plateformes de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
-- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source, et chaque reçu pendant 72 heures au plus. Ensuite, il garde la transaction, sans ce qui a été acheté, pour livrer les mises à jour et les retraits pendant 180 jours.
+- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source, et chaque reçu pendant 72 heures au plus. Ensuite, il garde la transaction, sans ce qui a été acheté, pour livrer les mises à jour et les retraits pendant 180 jours après que le reçu a été trouvé.
 - **Les sources ne signalent que l’utile.** Une source envoie les mises à jour des reçus qu’elle a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
 - **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
 - **Les plateformes de cartes ne savent jamais quelle source sert un marchand**, ni l’identifiant de marchand de la source, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.

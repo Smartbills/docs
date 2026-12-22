@@ -1,7 +1,6 @@
 ---
 title: 'Inscrire des marchands'
 description: 'Inscrivez ce que le réseau de cartes montre de chaque marchand, un à la fois, par lots ou par importation.'
-noindex: true
 ---
 
 Pour les sources de reçus. Smartbills ne vous achemine une transaction que si vous avez inscrit le marchand. Vous inscrivez ce que le réseau de cartes montre déjà de chaque marchand, et rien d’autre : ni nom de marchand, ni adresse civique, ni propriétaire.
@@ -31,6 +30,7 @@ Inscrivez chaque marchand que vous servez, pas seulement les volontaires. Chaque
 | --- | --- |
 | `merchantId` (chemin) | Votre propre identifiant de marchand, jusqu’à 128 caractères, sensible à la casse, encodé pour l’URL. Il revient comme `transaction.merchant.id` dans chaque recherche. `batch` et `imports` sont réservés. |
 | `status` | `ACTIVE`, la valeur par défaut, ou `OPTED_OUT`. Un marchand retiré reste inscrit pour que votre prochaine synchronisation ne l’ajoute pas de nouveau. |
+| `optedOutPurposes[]` | Les usages qu’un marchand `ACTIVE` refuse : `EXPENSE`, `CARDHOLDER_VIEW` ou `DISPUTE`. Omettez-le s’il n’en refuse aucun. |
 | `countryCode` | ISO 3166-1 alpha-2. Sert à la résidence des données et aux règles sur les catégories sensibles. |
 | `acceptors[]` | De 1 à 50 entrées. Chacune exige au moins `id`, `facilitator.subMerchantId` ou `descriptors`. |
 | `acceptors[].id` | Identifiant d’accepteur de carte (DE 42). |
@@ -133,15 +133,17 @@ sequenceDiagram
 ```text merchants.ndjson
 {"operation":"UPSERT","id":"MLX0Z8K4QH","merchant":{"status":"ACTIVE","countryCode":"CA","acceptors":[{"id":"000441234567","terminalIds":["T0012"]}]}}
 {"operation":"UPSERT","id":"MLX0Z8K4QJ","merchant":{"status":"OPTED_OUT","countryCode":"CA","acceptors":[{"descriptors":["EXAMPLE CAFE*"]}]}}
+{"operation":"UPSERT","id":"MLX0Z8K4QK","merchant":{"status":"ACTIVE","optedOutPurposes":["DISPUTE"],"countryCode":"CA","acceptors":[{"id":"000441234568"}]}}
 {"operation":"DELETE","id":"MLX0OLD1"}
 ```
 
 ## Retraits et catégories sensibles
 
 - Un marchand peut se retirer dans vos paramètres ou sur demande. Appliquez-le dans les 24 heures en mettant `status` à `OPTED_OUT`. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
+- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans les 24 heures aussi : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui retire le marchand de tous les usages.
 - Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`; Smartbills marque le marchand comme retiré.
 - Les catégories sensibles sont exclues par défaut, sauf si le marchand y consent : soins médicaux et dentaires (MCC 8011 à 8099), pharmacies (5912), services de counselling et services sociaux (8351, 8398), services juridiques (8111), rencontres (7273), jeux de hasard (7995) et contenu pour adultes.
-- Les plateformes de cartes ne savent jamais qu’un marchand s’est retiré ou a été exclu. Ils voient `NOT_ROUTABLE`.
+- Les plateformes de cartes ne savent jamais qu’un marchand s’est retiré, de tout ou d’un usage, ou a été exclu. Elles voient `NOT_ROUTABLE`.
 
 ## Retirer un marchand
 

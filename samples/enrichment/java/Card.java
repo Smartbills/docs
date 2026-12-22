@@ -63,6 +63,20 @@ class Card {
         // [end getTransaction]
     }
 
+    static void updateTransaction(TransactionEnrichmentClient smartbills) throws Exception {
+        // [start updateTransaction]
+        // The transaction settled, tip included: send it whole, as you know it now.
+        var card = new Transaction("CARD", null,
+                new TransactionAmounts(new Money("27.61", "CAD"), null, null),
+                "2026-11-14T19:42:00-05:00", "2026-11-16", null,
+                new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
+                new TransactionCard("VISA", "424242", "4242", null, null),
+                null);
+        var transaction = smartbills.updateTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
+        System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
+        // [end updateTransaction]
+    }
+
     static void getReceipt(TransactionEnrichmentClient smartbills) throws Exception {
         // [start getReceipt]
         var receipt = smartbills.getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");

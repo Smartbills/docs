@@ -3,5 +3,5 @@
 | Event | When |
 | --- | --- |
 | [`receipt.completed`](/enrichment/reference/event-receipt-completed) | A `PENDING` transaction reached a final status. Not sent when the answer to `POST /v1/transactions` already said so. When `FOUND`, it carries the full receipt, so no further call is needed. |
-| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent for 180 days after delivery. |
-| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent for 180 days after delivery. |
+| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found. |
+| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found. |

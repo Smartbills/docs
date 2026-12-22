@@ -1,7 +1,6 @@
 ---
 title: 'Mises à jour de reçus'
 description: 'Comment une source envoie les remboursements, les échanges et les corrections des reçus qu’elle a renvoyés, ou en retire un.'
-noindex: true
 ---
 
 Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. La source envoie la nouvelle version du reçu complet, et Smartbills la transmet aux plateformes de cartes qui le détiennent.
@@ -26,7 +25,7 @@ sequenceDiagram
 
 ### Savoir quels reçus signaler
 
-Vous ne signalez que les reçus que vous avez renvoyés, pas tous vos remboursements. Chaque recherche porte `watch.until`, une date 180 jours plus tard. Quand vous répondez `FOUND`, enregistrez-la sur la vente :
+Vous ne signalez que les reçus que vous avez renvoyés, pas tous vos remboursements. Chaque recherche porte `watch.until`, 180 jours après la recherche. Quand vous répondez `FOUND`, enregistrez-la sur la vente :
 
 ```js Node.js
 if (result.kind === 'one') {
@@ -104,7 +103,7 @@ Répondez `404` si vous ne connaissez pas le reçu. Répondez `410` si vous l’
 
 ## Pour les plateformes de cartes
 
-Il n’y a rien à activer. Pendant 180 jours après l’émission du reçu, jusqu’à `receipt.updatesUntilAt`, vous recevez :
+Il n’y a rien à activer. Pendant 180 jours après que le reçu a été trouvé, jusqu’à `receipt.updatesUntilAt`, vous recevez :
 
 | Événement | Que faire |
 | --- | --- |

@@ -1,10 +1,9 @@
 ---
 title: 'Use cases'
 description: 'Expense platforms, banking apps and dispute files: what each one sends, receives and builds.'
-noindex: true
 ---
 
-There are three uses. Each one sets `purpose` on the request, which decides what the receipt may contain and lets merchants opt out per purpose later.
+There are three uses. Each one sets `purpose` on the request, which decides what the receipt may contain and lets a merchant [refuse some uses](/enrichment/guides/register-merchants#opt-outs-and-sensitive-categories) and accept the others.
 
 | Use case | Who | `purpose` | When the transaction is sent |
 | --- | --- | --- | --- |
@@ -50,7 +49,7 @@ sequenceDiagram
     When the answer or the `receipt.completed` webhook says `FOUND`, map `lineItems`, `taxes` and `payments` into the expense. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
   </Step>
   <Step title="Apply changes">
-    For 180 days, `receipt.updated` brings the full receipt again after a refund, an exchange or a correction. Replace the stored one, and adjust the expense and the taxes claimed.
+    For 180 days after the receipt was found, `receipt.updated` brings the full receipt again after a refund, an exchange or a correction. Replace the stored one, and adjust the expense and the taxes claimed.
   </Step>
 </Steps>
 

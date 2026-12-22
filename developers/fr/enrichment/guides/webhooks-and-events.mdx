@@ -1,7 +1,6 @@
 ---
 title: 'Webhooks et événements'
 description: 'Recevoir, vérifier et traiter les résultats et les mises à jour de reçus, et rejouer les livraisons manquées.'
-noindex: true
 ---
 
 import EventTypes from '/snippets/enrichment/fr/event-types.mdx';
@@ -11,7 +10,7 @@ Pour les plateformes de cartes. [Trouver le reçu d’une transaction](/fr/enric
 
 - le résultat d’une transaction dont la réponse était `202`, `PENDING`;
 - le résultat de chaque transaction d’un lot, et des transactions `CARDHOLDER_VIEW` et `DISPUTE`, sauf si Smartbills a activé le temps réel pour vous;
-- les nouvelles versions d’un reçu après un remboursement, un échange ou une correction, et son retrait, pendant 180 jours.
+- les nouvelles versions d’un reçu après un remboursement, un échange ou une correction, et son retrait, pendant 180 jours après que le reçu a été trouvé.
 
 Un résultat arrive une seule fois : dans la réponse ou par webhook. Il vous faut un webhook avant tout envoi : sans webhook, la réponse est `409` avec `WEBHOOK_NOT_REGISTERED`.
 
@@ -41,7 +40,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
   </Step>
 </Steps>
 
-Toute réponse autre que `2XX`, ou l’absence de réponse, entraîne de nouvelles tentatives après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures. Après la dernière, l’événement est marqué `FAILED`.
+Toute réponse autre que `2XX`, ou l’absence de réponse, entraîne de nouvelles tentatives pendant 72 heures : 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures, 48 heures et 72 heures après la première. Chaque tentative est signée de nouveau, avec son propre horodatage. Après la dernière, l’événement est marqué `FAILED`.
 
 <CodeGroup>
 ```js Node.js
@@ -103,9 +102,9 @@ La réponse et chaque événement portent la même transaction : la réponse est
 | `data.status` | Que faire |
 | --- | --- |
 | `FOUND` | Conservez `receipt.content` et `receipt.version` avec votre transaction. Lisez `match.confidence` pour décider comment le rattacher. |
-| `NOT_FOUND` | Aucun reçu. Lisez `reason`. Ne renvoyez pas la même transaction, sauf si la raison indique que cela peut aider. |
+| `NOT_FOUND` | Aucun reçu. Lisez `reason`. Quand la transaction est réglée ou que vous apprenez un identifiant, [mettez-la à jour](/fr/enrichment/reference/update-transaction) et Smartbills cherche de nouveau. |
 | `MULTIPLE_FOUND` | Aucun reçu. Plusieurs ventes correspondent et personne n’a deviné. |
-| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard si vous renvoyez la transaction avec un nouveau `clientReference`. `SPEND_LIMIT_REACHED` réussit une fois votre plafond augmenté. `RECEIPT_INVALID`, non. |
+| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard : [mettez la transaction à jour](/fr/enrichment/reference/update-transaction), même avec les mêmes détails, pour chercher de nouveau. `SPEND_LIMIT_REACHED` réussit une fois votre plafond augmenté. `RECEIPT_INVALID`, non. |
 | `CANCELLED` | Vous avez arrêté la recherche. |
 
 Chaque raison est expliquée dans [codes et formats](/fr/enrichment/codes-and-formats#raisons-des-transactions).
@@ -129,7 +128,7 @@ Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous
 | `receipt.updated` | Remplacez le reçu conservé par `data.receipt.content`. C’est le reçu complet, jamais une liste de changements, remboursement ou échange compris. |
 | `receipt.revoked` | Supprimez le reçu conservé et ne le montrez plus. La source l’a retiré, par exemple parce qu’il est allé à la mauvaise transaction. |
 
-Les deux arrivent pendant 180 jours, jusqu’à `receipt.updatesUntilAt`, même si vous avez supprimé la copie de Smartbills. Il n’y a rien à activer.
+Les deux arrivent pendant 180 jours après que le reçu a été trouvé, jusqu’à `receipt.updatesUntilAt`, même si vous avez supprimé la copie de Smartbills. Il n’y a rien à activer.
 
 ## Supprimer le reçu
 
@@ -149,7 +148,7 @@ Sur une transaction `PENDING`, le même appel arrête la recherche : la transact
 
 Les webhooks peuvent être retardés ou, après l’échec de toutes les tentatives, marqués `FAILED`. Une fois par jour :
 
-- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement; le reçu n’y figure que si Smartbills en a encore une copie. Le journal de livraison garde les métadonnées 13 mois, jamais les corps.
+- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement; le reçu n’y figure que si Smartbills en a encore une copie. Le journal de livraison garde les métadonnées 30 jours, jamais les corps.
 - [Listez les transactions](/fr/enrichment/reference/list-transactions) avec `status` `FOUND` pour trouver les reçus que vous n’avez pas conservés. La liste ne montre jamais ce qui a été acheté : pour cela, [obtenez le reçu](/fr/enrichment/reference/get-receipt).
 - Listez les transactions avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
 - [Obtenez une transaction](/fr/enrichment/reference/get-transaction) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.
@@ -158,4 +157,4 @@ Les webhooks peuvent être retardés ou, après l’échec de toutes les tentati
 
 <ReceiptStatuses />
 
-[Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) renvoie la copie que garde Smartbills. Quand le reçu est `EXPIRED`, Smartbills le redemande à la source et renvoie la version actuelle sans la garder, pendant 180 jours; la réponse est `503` avec `Retry-After` quand la source ne peut pas répondre à ce moment. Une fois le reçu supprimé par vous ou retiré par la source, la réponse est `410` avec `RECEIPT_GONE`.
+[Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) renvoie la copie que garde Smartbills. Quand le reçu est `EXPIRED`, Smartbills le redemande à la source et renvoie la version actuelle sans la garder, jusqu’à `receipt.updatesUntilAt`; la réponse est `503` avec `Retry-After` quand la source ne peut pas répondre à ce moment. Une fois le reçu supprimé par vous ou retiré par la source, la réponse est `410` avec `RECEIPT_GONE`.

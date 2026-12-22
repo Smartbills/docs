@@ -70,6 +70,22 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
     // [end getTransaction]
 }
 {
+    // [start updateTransaction]
+    // The transaction settled, tip included: send it whole, as you know it now.
+    var transaction = await smartbills.UpdateTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
+    {
+        Type = "CARD",
+        Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+        TransactedAt = "2026-11-14T19:42:00-05:00",
+        SettledDate = "2026-11-16",
+        Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Id = "000441234567", Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+        Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
+        References = new TransactionReferences { AcquirerReferenceNumber = "74537606319123456789012" },
+    });
+    Console.WriteLine(transaction.Status); // PENDING: the result arrives in a receipt.completed webhook
+    // [end updateTransaction]
+}
+{
     // [start getReceipt]
     var receipt = await smartbills.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
     Console.WriteLine(receipt.Content);

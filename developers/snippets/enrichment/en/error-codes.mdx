@@ -18,7 +18,8 @@
 | `FORMAT_NOT_AVAILABLE` | 406 | The requested format (PDF) isn't enabled. | Ask for application/json, or ask Smartbills to turn on PDF for your client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | The key was used with a different body. | Use a new key for a different request. Reuse a key only to retry the exact same request. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | The first request with this key is still running. | Wait a moment and retry with the same key. |
-| `CLIENT_REFERENCE_REUSED` | 409 | This clientReference belongs to another transaction you sent. | Send each transaction with its own clientReference. To read the first one, list transactions with that clientReference. |
+| `CLIENT_REFERENCE_REUSED` | 409 | This clientReference belongs to another transaction you sent. | Send each transaction with its own clientReference. To send new details of the first one, update it. |
+| `TRANSACTION_CANCELLED` | 409 | Updating a transaction whose search you stopped. | Nothing to do if you meant to stop. To look for the receipt after all, send the transaction with a new clientReference. |
 | `WEBHOOK_NOT_REGISTERED` | 409 | Sending a transaction before a webhook is registered for this client. | Register a webhook in the developer console, then send the transaction again with a new idempotency key. |
 | `RECEIPT_NOT_AVAILABLE` | 409 | The transaction has no receipt: it is still pending, or ended without one. | Read the transaction. Only a FOUND transaction has a receipt. |
 | `RECEIPT_VERSION_MISMATCH` | 409 | Deleting a receipt with a version that isn't the current one. | A newer version arrived. Store it, then delete with its receipt.version. |

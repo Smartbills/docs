@@ -1,7 +1,6 @@
 ---
 title: 'Règles d’appariement de Smartbills'
 description: 'Comment une source décide à quelle vente une transaction appartient, et à quel point l’appariement est sûr.'
-noindex: true
 ---
 
 Pour les sources de reçus. L’appariement décide à quelle vente appartient une transaction. Il se fait dans le seul marchand vers lequel Smartbills a acheminé la recherche, avec les mêmes règles pour chaque source : les plateformes de cartes obtiennent ainsi la même réponse, peu importe où le titulaire a payé.
@@ -111,10 +110,10 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
     Les restaurants autorisent le montant avant pourboire et règlent le montant avec pourboire. Les deux concordent : le total avant pourboire de la vente égale l’autorisation, et son total égale le montant réglé. Si le pourboire est encore ouvert, répondez `NOT_FOUND` avec `NOT_READY` et un `retryAfterSeconds`.
   </Accordion>
   <Accordion title="Paiements fractionnés">
-    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise, quatre derniers chiffres et date, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
+    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise et quatre derniers chiffres, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
   </Accordion>
   <Accordion title="Remboursements">
-    Une transaction avec `direction` `CREDIT` est un remboursement. Appariez le remboursement dans la vente d’origine et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`.
+    Une transaction avec `direction` `CREDIT` est un remboursement. Comparez sa date et son montant au remboursement, pas à la vente, et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`. Pour un retour qui n’est lié à aucune vente, voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine).
   </Accordion>
   <Accordion title="Séjours et locations">
     Un folio ou un contrat de location peut porter plusieurs autorisations : arrivée, incrémentales, départ. Appariez sur le folio ou le contrat (`MERCHANT_REFERENCE`) et renvoyez-le tel qu’il est. La fenêtre de dates est le séjour ou la location, plus 2 jours.
