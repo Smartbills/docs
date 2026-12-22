@@ -151,7 +151,7 @@
                 ]
               },
               {
-                "group": "Get receipts",
+                "group": "Receipt Enrichment API",
                 "pages": [
                   {
                     "group": "Transactions",
@@ -174,7 +174,7 @@
                 ]
               },
               {
-                "group": "Supply receipts",
+                "group": "Receipt Supplier API",
                 "pages": [
                   {
                     "group": "Endpoint and certification",
@@ -347,7 +347,7 @@
                 ]
               },
               {
-                "group": "Obtenir des reçus",
+                "group": "API d’enrichissement de reçus",
                 "pages": [
                   {
                     "group": "Transactions",
@@ -370,7 +370,7 @@
                 ]
               },
               {
-                "group": "Fournir des reçus",
+                "group": "API pour fournisseurs de reçus",
                 "pages": [
                   {
                     "group": "Point de terminaison et certification",
