@@ -31,7 +31,6 @@ Some enums are open: `TransactionReason` says so. Fall back on `status` for a va
 | `Location` | Response | The URL of the transaction you sent. |
 | `Retry-After` | Response | Seconds to wait, on `429` and `503`. |
 | `Content-Type` | Both | `application/json`; `application/problem+json` for errors; `application/x-ndjson` or `application/gzip` for an import file. |
-| `Accept` | Request | `application/pdf` on [Get the receipt of a transaction](/enrichment/reference/get-receipt) for the receipt as a PDF. |
 | `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/enrichment/authentication#smartbills-calling-the-card-platform). |
 
 ## Rate limits
@@ -105,7 +104,7 @@ Errors follow RFC 9457 (`application/problem+json`) in both directions: from Sma
 
 - Branch on `code`. It is stable. `title` and `detail` are for people and may change.
 - `errors` lists each invalid field: `field` is a JSON Pointer into your request, `code` a [field error code](/enrichment/codes-and-formats#field-error-codes).
-- `checks` lists the verification checks on `ENDPOINT_VERIFICATION_FAILED`, and `receiptStatus` says why on `RECEIPT_GONE`.
+- `checks` lists the verification checks on `ENDPOINT_VERIFICATION_FAILED`.
 
 Every code is listed in [codes and formats](/enrichment/codes-and-formats).
 
@@ -134,7 +133,7 @@ Money is always an object with a decimal string and a currency, in requests and 
 | `imp_` | A merchant import | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | A webhook event | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
 
-Smartbills IDs are the prefix and a 26-character ULID, so they sort by creation time. Your own IDs travel as they are: `clientReference` (up to 64 characters, case-sensitive, unique per transaction), the source's merchant ID (up to 128 characters, case-sensitive, URL-encoded in paths; `batch` and `imports` are reserved) and the source's `receiptId` (up to 64 characters, case-sensitive).
+Smartbills IDs are the prefix and a 26-character ULID, so they sort by creation time. Your own IDs travel as they are: `clientReference` (up to 64 characters, case-sensitive, unique per transaction), the source's merchant ID (up to 128 characters, case-sensitive, URL-encoded in paths; `batch` and `imports` are reserved) the source's receipt `id` (up to 64 characters, case-sensitive) and its product IDs (up to 128 characters, case-sensitive).
 
 ## Nested objects
 
@@ -170,8 +169,6 @@ The transaction object is the same in both directions: card platforms send it to
 | Line items per receipt | 1,000 |
 | Search answer, receipt included | 1 MB |
 | Search deadline | 72 hours by default, at most 7 days |
-| Receipt held by Smartbills | 72 hours, or until you delete it |
-| New versions and withdrawals of a receipt | 180 days after the receipt was found |
 | Transactions kept | 13 months; 30 days when no receipt was found |
 | Searches log | 30 days |
 | Webhook delivery log | 30 days, metadata only |

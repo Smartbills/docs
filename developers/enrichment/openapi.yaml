@@ -14,11 +14,10 @@ info:
     3. The source matches the sale with the published rules and returns the full itemized receipt.
     4. Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds
        or less. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed
-       `receipt.completed` webhook. `GET /v1/transactions/{transactionId}` returns the same transaction.
-    5. Smartbills deletes its copy after 72 hours, or as soon as the card platform calls
-       `DELETE /v1/transactions/{transactionId}/receipt`.
-    6. For 180 days after the receipt was found, the source sends each new version of it (a refund, an exchange, a
-       correction) or withdraws it, and the card platform gets a `receipt.updated` or `receipt.revoked` webhook.
+       webhook: `receipt.found`, or `receipt.not_found` when there is none. `GET /v1/transactions/{transactionId}`
+       returns the same transaction.
+    5. When the sale changes later (a refund, an exchange, a correction), the source sends the receipt again, or
+       withdraws it, and the card platform gets a `receipt.updated` or `receipt.revoked` webhook.
 
     When a transaction changes before its receipt is found (it clears, a tip is added), the card platform updates it
     with `PUT /v1/transactions/{transactionId}` and Smartbills searches again.
@@ -28,7 +27,7 @@ info:
 
     **Conventions**: camelCase fields, `UPPER_SNAKE_CASE` enums, timestamps in RFC 3339 with an offset
     (`…At`), dates as `YYYY-MM-DD` (`…Date`), money as `{ "amount": "27.61", "currency": "CAD" }` with the
-    amount a decimal string, typed IDs (`txn_`, `srch_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
+    amount a decimal string, typed IDs (`txn_`, `prod_`, `srch_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
     `Idempotency-Key` on every `POST`, and the API version in the `Smartbills-Version` header.
 
     **Two safeguards against duplicates**: `Idempotency-Key` protects one call for 24 hours. `clientReference`, your
@@ -231,8 +230,8 @@ paths:
               { idempotencyKey: 'card-8f2a41c0' },
             );
 
-            if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt?.content);
-            // PENDING: the result arrives in a receipt.completed webhook.
+            if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt);
+            // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         - lang: python
           label: Python
           source: |
@@ -254,8 +253,8 @@ paths:
 
             receipt = transaction.get("receipt")
             if transaction["status"] == "FOUND" and receipt:
-                store(transaction["id"], receipt["content"])
-            # PENDING: the result arrives in a receipt.completed webhook.
+                store(transaction["id"], receipt)
+            # PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         - lang: csharp
           label: .NET
           source: |
@@ -274,8 +273,8 @@ paths:
                 },
             }, new RequestOptions { IdempotencyKey = "card-8f2a41c0" });
 
-            if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt?.Content);
-            // PENDING: the result arrives in a receipt.completed webhook.
+            if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt);
+            // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         - lang: java
           label: Java
           source: |
@@ -290,8 +289,8 @@ paths:
                     new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
                     "card-8f2a41c0"); // the idempotency key
 
-            if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt().content());
-            // PENDING: the result arrives in a receipt.completed webhook.
+            if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt());
+            // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         - lang: go
           label: Go
           source: |
@@ -312,9 +311,9 @@ paths:
             }
 
             if transaction.Status == "FOUND" {
-                store(transaction.ID, transaction.Receipt.Content)
+                store(transaction.ID, transaction.Receipt)
             }
-            // PENDING: the result arrives in a receipt.completed webhook.
+            // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         - lang: php
           label: PHP
           source: |
@@ -332,17 +331,17 @@ paths:
             ], 'card-8f2a41c0'); // the idempotency key
 
             if ($transaction['status'] === 'FOUND') {
-                store($transaction['id'], $transaction['receipt']['content']);
+                store($transaction['id'], $transaction['receipt']);
             }
-            // PENDING: the result arrives in a receipt.completed webhook.
+            // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
       summary: Find the receipt of a transaction
       description: |
         Sends one card or bank transaction and returns its itemized receipt, in real time when it can.
 
         - `200`: the transaction reached a final status within about 4 seconds. When `FOUND`, the full receipt
-          is in `receipt.content`. No webhook follows.
+          is in `receipt`, and what it cost you in `cost`. No webhook follows.
         - `202`: it is still `PENDING`, because the sale isn't final yet or its source is slow. The result
-          arrives in a `receipt.completed` webhook.
+          arrives in a `receipt.found` or `receipt.not_found` webhook.
 
         Register a webhook first: without one the answer is `409 WEBHOOK_NOT_REGISTERED`. `EXPENSE`
         transactions are answered in real time. `CARDHOLDER_VIEW` and `DISPUTE` transactions answer `202`
@@ -450,13 +449,12 @@ paths:
             // Next page: add 'cursor' => $page['nextCursor']. For every page, use transactions->each.
       summary: List transactions
       description: |
-        Each transaction shows whether it has a receipt, its version, its status and when it expires, never what was
-        bought. Get that with `GET /v1/transactions/{transactionId}/receipt`.
+        Each transaction has its status, its match and its cost, never what was bought. Get that with
+        `GET /v1/transactions/{transactionId}/receipt`.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/TransactionStatus' } }
-        - { name: receiptStatus, in: query, schema: { $ref: '#/components/schemas/ReceiptStatus' } }
         - { name: clientReference, in: query, schema: { type: string, maxLength: 64 } }
         - { name: createdAfter, in: query, schema: { type: string, format: date-time } }
         - { name: createdBefore, in: query, schema: { type: string, format: date-time } }
@@ -604,7 +602,7 @@ paths:
       description: |
         Not atomic. Each item is answered on its own, in request order. A transaction no registered merchant
         matches ends in the answer, `NOT_FOUND` with `NOT_ROUTABLE`, and has no webhook. Every other one is
-        `PENDING`, and its result arrives in a `receipt.completed` webhook. (With a purpose Smartbills answers only
+        `PENDING`, and its result arrives in a `receipt.found` or `receipt.not_found` webhook. (With a purpose Smartbills answers only
         by webhook for your application, all are `PENDING`.) Needs a registered webhook. An item whose
         `clientReference` you sent before returns the first transaction, counted in `existing`.
       security: [{ oauth2: [receipts.transactions.write] }]
@@ -669,25 +667,25 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             const transaction = await smartbills.transactions.getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-            console.log(transaction.status, transaction.receipt?.content);
+            console.log(transaction.status, transaction.cost, transaction.receipt);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             transaction = smartbills.transactions.get_by_id("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-            print(transaction["status"], transaction.get("receipt"))
+            print(transaction["status"], transaction.get("cost"), transaction.get("receipt"))
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             var transaction = await smartbills.Transactions.GetByIdAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-            Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
+            Console.WriteLine($"{transaction.Status} {transaction.Cost?.Amount} {transaction.Receipt}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             var transaction = smartbills.transactions().getById("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-            System.out.println(transaction.status() + " " + transaction.receipt());
+            System.out.println(transaction.status() + " " + transaction.cost() + " " + transaction.receipt());
         - lang: go
           label: Go
           source: |
@@ -696,16 +694,16 @@ paths:
             if err != nil {
                 return err
             }
-            fmt.Println(transaction.Status, transaction.Receipt)
+            fmt.Println(transaction.Status, transaction.Cost, transaction.Receipt)
         - lang: php
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
             $transaction = $smartbills->transactions->getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-            print_r([$transaction['status'], $transaction['receipt'] ?? null]);
+            print_r([$transaction['status'], $transaction['cost'] ?? null, $transaction['receipt'] ?? null]);
       summary: Get a transaction
       description: |
-        The status of the receipt search, the match, and the receipt while it is `AVAILABLE`.
+        The status of the receipt search, the match, what it cost and the receipt.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -743,7 +741,7 @@ paths:
               card: { brand: 'VISA', first6: '424242', last4: '4242' },
               references: { acquirerReferenceNumber: '74537606319123456789012' },
             });
-            console.log(transaction.status); // PENDING: the result arrives in a receipt.completed webhook
+            console.log(transaction.status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         - lang: python
           label: Python
           source: |
@@ -761,7 +759,7 @@ paths:
                     "references": {"acquirerReferenceNumber": "74537606319123456789012"},
                 },
             )
-            print(transaction["status"])  # PENDING: the result arrives in a receipt.completed webhook
+            print(transaction["status"])  # PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         - lang: csharp
           label: .NET
           source: |
@@ -777,7 +775,7 @@ paths:
                 Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
                 References = new TransactionReferences { AcquirerReferenceNumber = "74537606319123456789012" },
             });
-            Console.WriteLine(transaction.Status); // PENDING: the result arrives in a receipt.completed webhook
+            Console.WriteLine(transaction.Status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         - lang: java
           label: Java
           source: |
@@ -790,7 +788,7 @@ paths:
                     new TransactionCard("VISA", "424242", "4242", null, null),
                     null);
             var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
-            System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
+            System.out.println(transaction.status()); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         - lang: go
           label: Go
           source: |
@@ -807,7 +805,7 @@ paths:
             if err != nil {
                 return err
             }
-            fmt.Println(transaction.Status) // PENDING: the result arrives in a receipt.completed webhook
+            fmt.Println(transaction.Status) // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         - lang: php
           label: PHP
           source: |
@@ -822,7 +820,7 @@ paths:
                 'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
                 'references' => ['acquirerReferenceNumber' => '74537606319123456789012'],
             ]);
-            print_r($transaction['status']); // PENDING: the result arrives in a receipt.completed webhook
+            print_r($transaction['status']); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
       summary: Update a transaction
       description: |
         Sends the transaction again, whole, as you know it now: it cleared, a tip was added, a hotel authorized more,
@@ -836,7 +834,7 @@ paths:
         - `CANCELLED`: `409 TRANSACTION_CANCELLED`. You stopped the search.
 
         Answers like `POST /v1/transactions`: `200` with the result when it is ready within about 4 seconds, else
-        `202` with `PENDING`, and the result arrives in a `receipt.completed` webhook. A new search has a new
+        `202` with `PENDING`, and the result arrives by webhook. A new search has a new
         `deadlineAt`, 72 hours from now unless you send one. Repeating the call while it is `PENDING` with the same
         details changes nothing. `purpose` and `locale` can't change.
 
@@ -888,37 +886,25 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             const receipt = await smartbills.transactions.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-            console.log(receipt.content);
-
-            // The same receipt as a PDF:
-            writeFileSync('receipt.pdf', await smartbills.transactions.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+            console.log(receipt.lineItems, receipt.attachment?.url);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             receipt = smartbills.transactions.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-            print(receipt["content"])
-
-            # The same receipt as a PDF:
-            Path("receipt.pdf").write_bytes(smartbills.transactions.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+            print(receipt["lineItems"], receipt.get("attachment"))
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             var receipt = await smartbills.Transactions.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-            Console.WriteLine(receipt.Content);
-
-            // The same receipt as a PDF:
-            await File.WriteAllBytesAsync("receipt.pdf", await smartbills.Transactions.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+            Console.WriteLine($"{receipt.LineItems?.Count} items, {receipt.Attachment?.Url}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             var receipt = smartbills.transactions().getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-            System.out.println(receipt.content());
-
-            // The same receipt as a PDF:
-            Files.write(Path.of("receipt.pdf"), smartbills.transactions().getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+            System.out.println(receipt.lineItems() + " " + receipt.attachment());
         - lang: go
           label: Go
           source: |
@@ -927,32 +913,20 @@ paths:
             if err != nil {
                 return err
             }
-            fmt.Println(receipt.Content)
-
-            // The same receipt as a PDF:
-            pdf, err := smartbills.Transactions.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-            if err != nil {
-                return err
-            }
-            os.WriteFile("receipt.pdf", pdf, 0o600)
+            fmt.Println(receipt.LineItems, receipt.Attachment)
         - lang: php
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
             $receipt = $smartbills->transactions->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-            print_r($receipt['content']);
-
-            // The same receipt as a PDF:
-            file_put_contents('receipt.pdf', $smartbills->transactions->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+            print_r([$receipt['lineItems'], $receipt['attachment']['url'] ?? null]);
       summary: Get the receipt of a transaction
       description: |
-        The itemized receipt, the same object as the transaction's `receipt`. After 72 hours Smartbills no longer has
-        a copy (`EXPIRED`): until `updatesUntilAt`, 180 days after the receipt was found, this call asks the receipt source for it and returns it
-        without keeping it. Use it to recover a receipt you lost, not each time someone opens a purchase.
+        The itemized receipt, the same object as the transaction's `receipt`. Use it to get a receipt again, or new
+        links to its `attachment`, not each time someone opens a purchase.
 
-        Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when you deleted
-        the receipt, the source withdrew it, or `updatesUntilAt` passed; `503` when the source can't answer right now.
-        With `Accept: application/pdf`, the receipt rendered as a PDF, where enabled.
+        Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when the source
+        withdrew the receipt or can no longer be asked for it; `503` when the source can't answer right now.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -962,53 +936,53 @@ paths:
           description: The receipt.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TransactionReceipt' }
-            application/pdf:
-              schema: { type: string, format: binary }
+              schema: { $ref: '#/components/schemas/Receipt' }
+              examples:
+                receipt: { $ref: '#/components/examples/ReceiptDelivered' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '406': { $ref: '#/components/responses/NotAcceptable' }
         '409': { $ref: '#/components/responses/StateConflict' }
         '410': { $ref: '#/components/responses/ReceiptGone' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-    delete:
+  /v1/transactions/{transactionId}/cancel:
+    post:
       tags: [Transactions]
-      operationId: deleteReceipt
+      operationId: cancelTransaction
       x-codeSamples:
         - lang: typescript
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            // Pass the version you stored: a newer one is never deleted unseen.
-            await smartbills.transactions.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+            // Stops the search, for example when the authorization was reversed.
+            await smartbills.transactions.cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            # Pass the version you stored: a newer one is never deleted unseen.
-            smartbills.transactions.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+            # Stops the search, for example when the authorization was reversed.
+            smartbills.transactions.cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            // Pass the version you stored: a newer one is never deleted unseen.
-            await smartbills.Transactions.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
+            // Stops the search, for example when the authorization was reversed.
+            await smartbills.Transactions.CancelAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            // Pass the version you stored: a newer one is never deleted unseen.
-            smartbills.transactions().deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
+            // Stops the search, for example when the authorization was reversed.
+            smartbills.transactions().cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", null);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            // Pass the version you stored: a newer one is never deleted unseen.
-            _, err := smartbills.Transactions.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+            // Stops the search, for example when the authorization was reversed.
+            _, err := smartbills.Transactions.Cancel(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", nil)
             if err != nil {
                 return err
             }
@@ -1016,29 +990,27 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            // Pass the version you stored: a newer one is never deleted unseen.
-            $smartbills->transactions->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
-      summary: Delete the receipt
+            // Stops the search, for example when the authorization was reversed.
+            $smartbills->transactions->cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+      summary: Cancel a transaction
       description: |
-        Once you saved the receipt, deletes Smartbills' copy now instead of after 72 hours. Optional. While the
-        transaction is `PENDING`, it stops the search instead and the transaction becomes `CANCELLED`.
+        Stops the search of a `PENDING` transaction, for example when the authorization was reversed. It becomes
+        `CANCELLED`, and no webhook follows. It never touches the payment.
 
-        The transaction stays, and `receipt.updated` and `receipt.revoked` still come. Calling it again returns the
-        same answer. It never touches the payment.
+        Calling it again returns the same answer. Once the search ended there is nothing to stop: `409 TRANSACTION_ENDED`.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
+        - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/TransactionId'
-        - name: version
-          in: query
-          description: The receipt version you saved. When Smartbills has another one, nothing is deleted and the answer is `409 RECEIPT_VERSION_MISMATCH`.
-          schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: The transaction, its receipt now `DELETED`, or the transaction now `CANCELLED`.
+          description: The transaction, now `CANCELLED`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TransactionResult' }
+              examples:
+                cancelled: { $ref: '#/components/examples/TransactionCancelled' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
@@ -1105,7 +1077,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: transactionId, in: query, schema: { type: string } }
-        - { name: type, in: query, schema: { type: string, enum: [receipt.completed, receipt.updated, receipt.revoked] } }
+        - { name: type, in: query, schema: { type: string, enum: [receipt.found, receipt.not_found, receipt.updated, receipt.revoked] } }
         - { name: deliveryStatus, in: query, schema: { $ref: '#/components/schemas/EventDeliveryStatus' } }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -2513,7 +2485,7 @@ paths:
         `receiptVersion`. Every card platform that has it gets a `receipt.updated` webhook with the new version.
 
         **Which receipts to send**: only those you returned as `FOUND` in a search, until the `watch.until` of that
-        search, 180 days after it. Save `watch.until` on the sale when you answer; a sale without it never needs a call.
+        search. Save `watch.until` on the sale when you answer; a sale without it never needs a call.
 
         The receipt is checked right away and errors come back as `422`. Otherwise the answer is `204`, whether or
         not a card platform has the receipt. A receipt nobody has isn't kept, and a version that isn't higher than
@@ -2581,7 +2553,7 @@ paths:
       summary: Withdraw a receipt
       description: |
         The receipt must no longer be used: it was matched to the wrong transaction, or the merchant took it back.
-        Every card platform that has it gets a `receipt.revoked` webhook and must delete its copy. A refund isn't a
+        Every card platform that has it gets a `receipt.revoked` webhook and must stop using it. A refund isn't a
         withdrawal: send a new version instead. A sale voided after you returned its receipt is one: the customer was
         never charged.
 
@@ -2712,344 +2684,6 @@ paths:
                 base_url="https://pos.example.com/smartbills",  # the baseUrl you registered, exactly
                 environment_name="sandbox",
             )
-
-
-            @app.post("/receipts/search")
-            async def search(request: Request) -> JSONResponse:
-                raw = await request.body()  # the raw bytes, before any JSON parsing
-                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "POST", "/receipts/search", raw))
-                if not call.ok:
-                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
-
-                body = json.loads(raw)
-                matches = find_matches(body["transaction"])  # your sales, by the matching rules
-
-                if not matches:
-                    return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
-                if len(matches) > 1:
-                    return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
-
-                match = matches[0]
-                save_watch(match.sale, body["watch"]["until"])  # report its changes until then
-                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
-        - lang: csharp
-          label: .NET
-          source: |
-            using System.Text.Json;
-            using Smartbills.ReceiptSource;
-
-            var app = WebApplication.Create();
-            var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
-            {
-                BaseUrl = "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                Environment = SmartbillsEnvironment.Sandbox,
-            });
-
-            IResult Json(object body, int status = 200) =>
-                Results.Json(body, SmartbillsJson.Options, status < 400 ? "application/json" : "application/problem+json", status);
-
-            app.MapPost("/receipts/search", async (HttpRequest http) =>
-            {
-                using var buffer = new MemoryStream();
-                await http.Body.CopyToAsync(buffer); // the raw bytes, before any JSON parsing
-                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "POST", "/receipts/search", buffer.ToArray()));
-                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
-
-                var request = JsonSerializer.Deserialize<SearchRequest>(buffer.ToArray(), SmartbillsJson.Options)!;
-                var matches = await FindMatchesAsync(request.Transaction); // your sales, by the matching rules
-
-                if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
-                if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
-
-                var (sale, rule, paymentIndex) = matches[0];
-                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
-                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
-            });
-        - lang: java
-          label: Java
-          source: |
-            private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
-                    "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                    SmartbillsEnvironment.SANDBOX);
-
-            private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
-                return ResponseEntity.status(status)
-                        .contentType(MediaType.parseMediaType(status < 400 ? "application/json" : "application/problem+json"))
-                        .body(SmartbillsJson.MAPPER.writeValueAsBytes(body));
-            }
-
-            @PostMapping("/receipts/search")
-            public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String authorization, @RequestBody byte[] raw) throws Exception {
-                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "POST", "/receipts/search", raw));
-                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
-
-                var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
-                var matches = findMatches(request.transaction()); // your sales, by the matching rules
-
-                if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
-                if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
-
-                var match = matches.get(0);
-                saveWatch(match.sale(), request.watch().until()); // report its changes until then
-                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
-            }
-        - lang: go
-          label: Go
-          source: |
-            var verifier = rs.NewVerifier(rs.VerifierOptions{
-                BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                Environment: rs.Sandbox,
-            })
-
-            func writeJSON(w http.ResponseWriter, status int, body any) {
-                w.Header().Set("Content-Type", "application/json")
-                if status >= 400 {
-                    w.Header().Set("Content-Type", "application/problem+json")
-                }
-                w.WriteHeader(status)
-                json.NewEncoder(w).Encode(body)
-            }
-
-            func search(w http.ResponseWriter, r *http.Request) {
-                raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
-                if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
-                    return
-                }
-
-                var request rs.SearchRequest
-                if err := json.Unmarshal(raw, &request); err != nil {
-                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
-                    return
-                }
-                matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
-
-                switch len(matches) {
-                case 0:
-                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
-                case 1:
-                    m := matches[0]
-                    saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
-                default:
-                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
-                }
-            }
-
-            // http.HandleFunc("POST /receipts/search", search)
-        - lang: php
-          label: PHP
-          source: |
-            use Smartbills\ReceiptSource\Environment;
-            use Smartbills\ReceiptSource\RemoteKeySource;
-            use Smartbills\ReceiptSource\SearchAnswers;
-            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
-
-            $verifier = new SmartbillsTokenVerifier(
-                'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
-                Environment::sandbox(),
-                keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
-                replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
-            );
-
-            function respond(int $status, array $body): never
-            {
-                http_response_code($status);
-                header('Content-Type: ' . ($status < 400 ? 'application/json' : 'application/problem+json'));
-                echo json_encode($body, JSON_UNESCAPED_SLASHES);
-                exit;
-            }
-
-            // POST /receipts/search
-            $raw = file_get_contents('php://input'); // the raw body, before any JSON parsing
-            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'POST', '/receipts/search', $raw);
-            if (!$call['ok']) {
-                respond(401, SearchAnswers::unauthorized());
-            }
-
-            $request = json_decode($raw, true);
-            $matches = findMatches($request['transaction']); // your sales, by the matching rules
-
-            if (count($matches) === 0) {
-                respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
-            }
-            if (count($matches) > 1) {
-                respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
-            }
-
-            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
-            saveWatch($sale, $request['watch']['until']); // report its changes until then
-            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
-
-
-            @app.post("/receipts/search")
-            async def search(request: Request) -> JSONResponse:
-                raw = await request.body()  # the raw bytes, before any JSON parsing
-                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "POST", "/receipts/search", raw))
-                if not call.ok:
-                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
-
-                body = json.loads(raw)
-                matches = find_matches(body["transaction"])  # your sales, by the matching rules
-
-                if not matches:
-                    return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
-                if len(matches) > 1:
-                    return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
-
-                match = matches[0]
-                save_watch(match.sale, body["watch"]["until"])  # report its changes until then
-                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
-        - lang: csharp
-          label: .NET
-          source: |
-            using System.Text.Json;
-            using Smartbills.ReceiptSource;
-
-            var app = WebApplication.Create();
-            var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
-            {
-                BaseUrl = "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                Environment = SmartbillsEnvironment.Sandbox,
-            });
-
-            IResult Json(object body, int status = 200) =>
-                Results.Json(body, SmartbillsJson.Options, status < 400 ? "application/json" : "application/problem+json", status);
-
-            app.MapPost("/receipts/search", async (HttpRequest http) =>
-            {
-                using var buffer = new MemoryStream();
-                await http.Body.CopyToAsync(buffer); // the raw bytes, before any JSON parsing
-                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "POST", "/receipts/search", buffer.ToArray()));
-                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
-
-                var request = JsonSerializer.Deserialize<SearchRequest>(buffer.ToArray(), SmartbillsJson.Options)!;
-                var matches = await FindMatchesAsync(request.Transaction); // your sales, by the matching rules
-
-                if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
-                if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
-
-                var (sale, rule, paymentIndex) = matches[0];
-                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
-                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
-            });
-        - lang: java
-          label: Java
-          source: |
-            private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
-                    "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                    SmartbillsEnvironment.SANDBOX);
-
-            private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
-                return ResponseEntity.status(status)
-                        .contentType(MediaType.parseMediaType(status < 400 ? "application/json" : "application/problem+json"))
-                        .body(SmartbillsJson.MAPPER.writeValueAsBytes(body));
-            }
-
-            @PostMapping("/receipts/search")
-            public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String authorization, @RequestBody byte[] raw) throws Exception {
-                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "POST", "/receipts/search", raw));
-                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
-
-                var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
-                var matches = findMatches(request.transaction()); // your sales, by the matching rules
-
-                if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
-                if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
-
-                var match = matches.get(0);
-                saveWatch(match.sale(), request.watch().until()); // report its changes until then
-                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
-            }
-        - lang: go
-          label: Go
-          source: |
-            var verifier = rs.NewVerifier(rs.VerifierOptions{
-                BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                Environment: rs.Sandbox,
-            })
-
-            func writeJSON(w http.ResponseWriter, status int, body any) {
-                w.Header().Set("Content-Type", "application/json")
-                if status >= 400 {
-                    w.Header().Set("Content-Type", "application/problem+json")
-                }
-                w.WriteHeader(status)
-                json.NewEncoder(w).Encode(body)
-            }
-
-            func search(w http.ResponseWriter, r *http.Request) {
-                raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
-                if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
-                    return
-                }
-
-                var request rs.SearchRequest
-                if err := json.Unmarshal(raw, &request); err != nil {
-                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
-                    return
-                }
-                matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
-
-                switch len(matches) {
-                case 0:
-                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
-                case 1:
-                    m := matches[0]
-                    saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
-                default:
-                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
-                }
-            }
-
-            // http.HandleFunc("POST /receipts/search", search)
-        - lang: php
-          label: PHP
-          source: |
-            use Smartbills\ReceiptSource\Environment;
-            use Smartbills\ReceiptSource\RemoteKeySource;
-            use Smartbills\ReceiptSource\SearchAnswers;
-            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
-
-            $verifier = new SmartbillsTokenVerifier(
-                'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
-                Environment::sandbox(),
-                keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
-                replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
-            );
-
-            function respond(int $status, array $body): never
-            {
-                http_response_code($status);
-                header('Content-Type: ' . ($status < 400 ? 'application/json' : 'application/problem+json'));
-                echo json_encode($body, JSON_UNESCAPED_SLASHES);
-                exit;
-            }
-
-            // POST /receipts/search
-            $raw = file_get_contents('php://input'); // the raw body, before any JSON parsing
-            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'POST', '/receipts/search', $raw);
-            if (!$call['ok']) {
-                respond(401, SearchAnswers::unauthorized());
-            }
-
-            $request = json_decode($raw, true);
-            $matches = findMatches($request['transaction']); // your sales, by the matching rules
-
-            if (count($matches) === 0) {
-                respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
-            }
-            if (count($matches) > 1) {
-                respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
-            }
-
-            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
-            saveWatch($sale, $request['watch']['until']); // report its changes until then
-            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
 
 
             @app.post("/receipts/search")
@@ -3412,202 +3046,13 @@ paths:
             }
 
             respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
-
-
-            @app.get("/receipts/{receipt_id}")
-            def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
-                path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
-                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
-                if not call.ok:
-                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
-
-                sale = get_sale(merchantId, receipt_id)
-                if sale is None:
-                    return JSONResponse(problem(404, "NOT_FOUND", "Not found"), status_code=404, media_type="application/problem+json")
-                if sale.withdrawn:
-                    return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
-
-                return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
-        - lang: csharp
-          label: .NET
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, string merchantId) =>
-            {
-                var path = http.Path.ToUriComponent() + http.QueryString.ToUriComponent(); // relative to your baseUrl, query string included
-                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "GET", path, default));
-                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
-
-                var sale = await GetSaleAsync(merchantId, receiptId);
-                if (sale is null) return Json(SearchAnswers.Problem(404, "NOT_FOUND", "Not found"), 404);
-                if (sale.Withdrawn) return Json(SearchAnswers.Problem(410, "RECEIPT_GONE", "Receipt gone"), 410);
-
-                return Json(new ReceiptWrite(sale.Version, BuildReceipt(sale)));
-            });
-        - lang: java
-          label: Java
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            @GetMapping("/receipts/{receiptId}")
-            public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
-                    @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
-                var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
-                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
-                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
-
-                var sale = getSale(merchantId, receiptId);
-                if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
-                if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
-
-                return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
-            }
-        - lang: go
-          label: Go
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            func getReceipt(w http.ResponseWriter, r *http.Request) {
-                path := r.URL.RequestURI() // relative to your baseUrl, query string included
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
-                if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
-                    return
-                }
-
-                sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
-                switch {
-                case sale == nil:
-                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
-                case sale.withdrawn:
-                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
-                default:
-                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
-                }
-            }
-
-            // http.HandleFunc("GET /receipts/{receiptId}", getReceipt)
-        - lang: php
-          label: PHP
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            // GET /receipts/{receiptId}?merchantId=...
-            $path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
-            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
-            if (!$call['ok']) {
-                respond(401, SearchAnswers::unauthorized());
-            }
-
-            $receiptId = rawurldecode(basename(parse_url($path, PHP_URL_PATH)));
-            $sale = getSale($_GET['merchantId'], $receiptId);
-            if ($sale === null) {
-                respond(404, SearchAnswers::problem(404, 'NOT_FOUND', 'Not found'));
-            }
-            if ($sale['withdrawn']) {
-                respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
-            }
-
-            respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
-
-
-            @app.get("/receipts/{receipt_id}")
-            def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
-                path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
-                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
-                if not call.ok:
-                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
-
-                sale = get_sale(merchantId, receipt_id)
-                if sale is None:
-                    return JSONResponse(problem(404, "NOT_FOUND", "Not found"), status_code=404, media_type="application/problem+json")
-                if sale.withdrawn:
-                    return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
-
-                return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
-        - lang: csharp
-          label: .NET
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, string merchantId) =>
-            {
-                var path = http.Path.ToUriComponent() + http.QueryString.ToUriComponent(); // relative to your baseUrl, query string included
-                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "GET", path, default));
-                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
-
-                var sale = await GetSaleAsync(merchantId, receiptId);
-                if (sale is null) return Json(SearchAnswers.Problem(404, "NOT_FOUND", "Not found"), 404);
-                if (sale.Withdrawn) return Json(SearchAnswers.Problem(410, "RECEIPT_GONE", "Receipt gone"), 410);
-
-                return Json(new ReceiptWrite(sale.Version, BuildReceipt(sale)));
-            });
-        - lang: java
-          label: Java
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            @GetMapping("/receipts/{receiptId}")
-            public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
-                    @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
-                var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
-                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
-                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
-
-                var sale = getSale(merchantId, receiptId);
-                if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
-                if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
-
-                return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
-            }
-        - lang: go
-          label: Go
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            func getReceipt(w http.ResponseWriter, r *http.Request) {
-                path := r.URL.RequestURI() // relative to your baseUrl, query string included
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
-                if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
-                    return
-                }
-
-                sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
-                switch {
-                case sale == nil:
-                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
-                case sale.withdrawn:
-                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
-                default:
-                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
-                }
-            }
-
-            // http.HandleFunc("GET /receipts/{receiptId}", getReceipt)
-        - lang: php
-          label: PHP
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            // GET /receipts/{receiptId}?merchantId=...
-            $path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
-            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
-            if (!$call['ok']) {
-                respond(401, SearchAnswers::unauthorized());
-            }
-
-            $receiptId = rawurldecode(basename(parse_url($path, PHP_URL_PATH)));
-            $sale = getSale($_GET['merchantId'], $receiptId);
-            if ($sale === null) {
-                respond(404, SearchAnswers::problem(404, 'NOT_FOUND', 'Not found'));
-            }
-            if ($sale['withdrawn']) {
-                respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
-            }
-
-            respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
       summary: "GET {baseUrl}/receipts/{receiptId}"
       servers:
         - url: https://pos.example.com/smartbills
           description: Your registered baseUrl
       security: [{ smartbillsToken: [] }]
       description: |
-        Smartbills asks again for a receipt you returned, when a card platform lost its copy and Smartbills no longer
-        has one. Rare, and only until the `watch.until` of the search. Return the current version. Answer `410` when
+        Smartbills can ask again for a receipt you returned. Rare, and only until the `watch.until` of the search. Return the current version. Answer `410` when
         the receipt was withdrawn: Smartbills then tells every card platform that has it. Same authentication as the
         search.
       parameters:
@@ -3678,72 +3123,6 @@ paths:
             // The setup is in the sample of Search for a receipt.
             // GET /health
             respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
-
-
-            @app.get("/health")
-            def get_health() -> JSONResponse:
-                return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
-        - lang: csharp
-          label: .NET
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
-        - lang: java
-          label: Java
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            @GetMapping("/health")
-            public ResponseEntity<byte[]> health() throws Exception {
-                return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
-            }
-        - lang: go
-          label: Go
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            func health(w http.ResponseWriter, r *http.Request) {
-                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
-            }
-
-            // http.HandleFunc("GET /health", health)
-        - lang: php
-          label: PHP
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            // GET /health
-            respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
-
-
-            @app.get("/health")
-            def get_health() -> JSONResponse:
-                return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
-        - lang: csharp
-          label: .NET
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
-        - lang: java
-          label: Java
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            @GetMapping("/health")
-            public ResponseEntity<byte[]> health() throws Exception {
-                return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
-            }
-        - lang: go
-          label: Go
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            func health(w http.ResponseWriter, r *http.Request) {
-                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
-            }
-
-            // http.HandleFunc("GET /health", health)
-        - lang: php
-          label: PHP
-          source: |
-            // The setup is in the sample of Search for a receipt.
-            // GET /health
-            respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
       summary: "GET {baseUrl}/health"
       servers:
         - url: https://pos.example.com/smartbills
@@ -3770,17 +3149,41 @@ paths:
               schema: { $ref: '#/components/schemas/Health' }
 
 webhooks:
-  receiptCompleted:
+  receiptFound:
     post:
       tags: [Events]
-      operationId: eventReceiptCompleted
-      summary: receipt.completed
-      description: A `PENDING` transaction reached a final status. Not sent when the answer to `POST /v1/transactions` already said so. When `FOUND`, it carries the full receipt, so no further call is needed.
+      operationId: eventReceiptFound
+      summary: receipt.found
+      security: []
+      description: |
+        The receipt of a `PENDING` transaction was found. The transaction carries the full receipt and what it cost, so
+        no further call is needed. Not sent when the answer to your request already had it.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/TransactionEvent' }
+            examples:
+              event: { $ref: '#/components/examples/EventFound' }
+      responses:
+        '2XX': { description: "Received. Any other answer is retried for 72 hours." }
+  receiptNotFound:
+    post:
+      tags: [Events]
+      operationId: eventReceiptNotFound
+      summary: receipt.not_found
+      security: []
+      description: |
+        The search for a `PENDING` transaction ended without a receipt. `status` says how: `NOT_FOUND`, `MULTIPLE_FOUND`
+        when several sales fit, or `FAILED`; `reason` says why. Nothing is charged. When you learn more about the
+        transaction, update it to search again. Not sent when the answer to your request already said so.
+      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionEvent' }
+            examples:
+              event: { $ref: '#/components/examples/EventNotFound' }
       responses:
         '2XX': { description: "Received. Any other answer is retried for 72 hours." }
   receiptUpdated:
@@ -3788,12 +3191,17 @@ webhooks:
       tags: [Events]
       operationId: eventReceiptUpdated
       summary: receipt.updated
-      description: A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found.
+      security: []
+      description: |
+        A receipt you got changed: a refund, an exchange or a correction. The transaction carries the whole receipt as it
+        now stands; replace yours with it.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/TransactionEvent' }
+            examples:
+              event: { $ref: '#/components/examples/EventUpdated' }
       responses:
         '2XX': { description: "Received." }
   receiptRevoked:
@@ -3801,12 +3209,17 @@ webhooks:
       tags: [Events]
       operationId: eventReceiptRevoked
       summary: receipt.revoked
-      description: The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found.
+      security: []
+      description: |
+        The source withdrew a receipt you got: it was a wrong match, or the merchant took it back. The transaction is
+        `REVOKED` and has no receipt any more. Stop using yours.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/TransactionEvent' }
+            examples:
+              event: { $ref: '#/components/examples/EventRevoked' }
       responses:
         '2XX': { description: "Received." }
 
@@ -3839,7 +3252,7 @@ components:
         clientCredentials:
           tokenUrl: https://api.smartbills.io/auth/connect/token
           scopes:
-            receipts.transactions.write: Send transactions, stop a search, delete receipts.
+            receipts.transactions.write: Send, update and cancel transactions.
             receipts.transactions.read: Read transactions and receipts.
             receipts.endpoint.read: Read your endpoint and its certification.
             receipts.endpoint.write: Register your endpoint and run test searches.
@@ -3889,7 +3302,7 @@ components:
       name: receiptId
       in: path
       required: true
-      description: The `receiptId` of the receipt you returned, URL-encoded, case-sensitive.
+      description: The `id` of the receipt you returned, URL-encoded, case-sensitive.
       schema: { type: string, minLength: 1, maxLength: 64 }
     ImportId:
       name: importId
@@ -3948,11 +3361,6 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
-    NotAcceptable:
-      description: The requested format isn't available.
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
     IdempotencyConflict:
       description: The idempotency key was reused with another body, or its first request is still running; or the `clientReference` belongs to another transaction; or, when sending a transaction, no webhook is registered.
       content:
@@ -3964,7 +3372,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     ReceiptGone:
-      description: You deleted the receipt, the source withdrew it, or it can no longer be asked for. `receiptStatus` says which.
+      description: The source withdrew the receipt, or can no longer be asked for it.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -4184,7 +3592,8 @@ components:
         dispute file; carries no dispute data.
     TransactionStatus:
       type: string
-      enum: [PENDING, FOUND, NOT_FOUND, MULTIPLE_FOUND, CANCELLED, FAILED]
+      enum: [PENDING, FOUND, NOT_FOUND, MULTIPLE_FOUND, CANCELLED, FAILED, REVOKED]
+      description: "`REVOKED`: the receipt was found, then its source withdrew it. Stop using it."
     TransactionReason:
       type: string
       description: |
@@ -4192,12 +3601,6 @@ components:
         your team's monthly spend limit can't pay for it. It isn't billed; raise the limit in the developer console
         and update the transaction to search again.
       enum: [NOT_READY, PROVIDER_UNAVAILABLE, NOT_ROUTABLE, NO_MATCHING_SALE, TOO_OLD, VOIDED, RECEIPT_INVALID, SPEND_LIMIT_REACHED, INTERNAL_ERROR]
-    ReceiptStatus:
-      type: string
-      enum: [AVAILABLE, DELETED, EXPIRED, REVOKED]
-      description: |
-        `AVAILABLE`: Smartbills has a copy. `DELETED`: you deleted it. `EXPIRED`: Smartbills deleted its copy after
-        72 hours. `REVOKED`: the source withdrew the receipt; delete yours.
     MatchRule:
       type: string
       description: |
@@ -4233,7 +3636,7 @@ components:
     TransactionResult:
       type: object
       description: A transaction you sent, with the status of its receipt search, the match and the receipt.
-      required: [id, status, purpose, createdAt]
+      required: [id, status, purpose, createdAt, updatedAt]
       properties:
         id: { type: string, examples: [txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F] }
         status: { $ref: '#/components/schemas/TransactionStatus' }
@@ -4250,35 +3653,27 @@ components:
                 routingTier: { $ref: '#/components/schemas/RoutingTier' }
             - { type: 'null' }
         candidateCount: { type: [integer, 'null'], description: "Present for `MULTIPLE_FOUND`." }
-        receipt:
+        cost:
           anyOf:
-            - $ref: '#/components/schemas/TransactionReceipt'
+            - $ref: '#/components/schemas/Money'
             - { type: 'null' }
-        nextAttemptAt: { type: [string, 'null'], format: date-time }
-        deadlineAt: { type: string, format: date-time }
-        createdAt: { type: string, format: date-time }
-        completedAt: { type: [string, 'null'], format: date-time }
-    TransactionReceipt:
-      type: object
-      required: [version, status]
-      properties:
-        version: { type: integer, minimum: 1 }
-        status: { $ref: '#/components/schemas/ReceiptStatus' }
-        issuedAt: { type: string, format: date-time }
-        expiresAt: { type: [string, 'null'], format: date-time, description: "When Smartbills deletes its copy: 72 hours after this version arrived." }
-        deletedAt: { type: [string, 'null'], format: date-time, description: "When you deleted Smartbills' copy." }
-        updatesUntilAt: { type: [string, 'null'], format: date-time, description: "Until when `receipt.updated` and `receipt.revoked` are sent: 180 days after the receipt was found. A new version doesn't move it." }
-        content:
+          description: What Smartbills charges you for the receipt, before tax. Set once, when it is found, and never changed after. `0.00` in the sandbox.
+        receipt:
           anyOf:
             - $ref: '#/components/schemas/Receipt'
             - { type: 'null' }
-          description: The full receipt while `AVAILABLE`, and when `GET /v1/transactions/{transactionId}/receipt` asked the source again.
+          description: The receipt of a `FOUND` transaction. When it isn't here, as in a list, get it with `GET /v1/transactions/{transactionId}/receipt`.
+        nextAttemptAt: { type: [string, 'null'], format: date-time }
+        deadlineAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, description: "When the status or the receipt last changed. Webhooks can arrive out of order: keep the transaction with the latest one." }
+        completedAt: { type: [string, 'null'], format: date-time }
     TransactionEvent:
       type: object
       required: [id, type, createdAt, data]
       properties:
         id: { type: string, examples: [evt_01JF3ZKA0B1C2D3E4F5G6H7J8K] }
-        type: { type: string, enum: [receipt.completed, receipt.updated, receipt.revoked] }
+        type: { type: string, enum: [receipt.found, receipt.not_found, receipt.updated, receipt.revoked] }
         createdAt: { type: string, format: date-time }
         data: { $ref: '#/components/schemas/TransactionResult' }
 
@@ -4359,7 +3754,7 @@ components:
       required: [id, type, transactionId, deliveryStatus, attempts, createdAt]
       properties:
         id: { type: string, examples: [evt_01JF3ZKA0B1C2D3E4F5G6H7J8K] }
-        type: { type: string, enum: [receipt.completed, receipt.updated, receipt.revoked] }
+        type: { type: string, enum: [receipt.found, receipt.not_found, receipt.updated, receipt.revoked] }
         transactionId: { type: string }
         deliveryStatus: { $ref: '#/components/schemas/EventDeliveryStatus' }
         attempts: { type: integer }
@@ -4579,14 +3974,15 @@ components:
         `flights[].passengers[].name` and `rentals[].drivers[].name`.
 
         Always itemized: at least one line item, and every tax. A receipt without them is refused.
-      required: [receiptId, date, merchant, lineItems, taxes, payments, total]
+      required: [id, date, merchant, lineItems, taxes, payments, total]
       properties:
-        receiptId: { type: string, maxLength: 64, description: "Your own ID for the receipt, unique within the merchant and the same in every version." }
+        id: { type: string, maxLength: 64, description: "The receipt source's own ID for the receipt, unique within the merchant and the same each time the receipt is sent." }
         orderNumber: { type: string, maxLength: 64 }
         date: { type: string, format: date-time }
         merchant:
           type: object
           required: [name]
+          description: Who charged the card. For an order placed through a delivery app or a marketplace, the app; who sold it is `seller`.
           properties:
             name: { type: string, maxLength: 200 }
             logo: { type: string, pattern: '^https://' }
@@ -4606,6 +4002,9 @@ components:
                 returns: { $ref: '#/components/schemas/Policy' }
                 cancellation: { $ref: '#/components/schemas/Policy' }
                 terms: { $ref: '#/components/schemas/Policy' }
+        seller:
+          $ref: '#/components/schemas/Seller'
+          description: Who sold it, when that isn't the merchant that charged the card, such as the restaurant of a delivery order.
         location:
           type: object
           properties:
@@ -4627,14 +4026,7 @@ components:
               total: { $ref: '#/components/schemas/Money' }
               taxIncluded: { type: boolean }
               taxIdentificationNumber: { type: string }
-        discounts:
-          type: array
-          items:
-            type: object
-            properties:
-              name: { type: string }
-              percentage: { type: string }
-              total: { $ref: '#/components/schemas/Money' }
+        discounts: { type: array, description: "Discounts on the whole sale. One on a single item is on its line.", items: { $ref: '#/components/schemas/Discount' } }
         fees:
           type: array
           items:
@@ -4676,6 +4068,12 @@ components:
                     properties:
                       applicationId: { type: string }
                       applicationName: { type: string }
+        returns:
+          $ref: '#/components/schemas/ReturnPolicy'
+          description: Whether what was bought can be returned. An item with its own `returns` follows that instead.
+        attachment:
+          $ref: '#/components/schemas/Attachment'
+          description: The original receipt, as the customer got it.
         refunds:
           type: array
           description: Money given back, oldest first. The receipt's own line items and totals stay as they were sold.
@@ -4685,7 +4083,7 @@ components:
           description: Items swapped for others, oldest first. An even exchange has no payment of its own, so it appears only here.
           items: { $ref: '#/components/schemas/Exchange' }
         subTotal: { $ref: '#/components/schemas/Money' }
-        totalDiscounts: { $ref: '#/components/schemas/Money' }
+        totalDiscounts: { $ref: '#/components/schemas/Money', description: "Every discount, on the items and on the whole sale." }
         totalTaxes: { $ref: '#/components/schemas/Money' }
         totalTip: { $ref: '#/components/schemas/Money' }
         totalFees: { $ref: '#/components/schemas/Money' }
@@ -4759,15 +4157,80 @@ components:
         id: { type: string }
         name: { type: string, maxLength: 200 }
         type: { type: string, enum: [PRODUCT, SERVICE, LODGING, FLIGHT, RENTAL, RIDE, FEE, SUBSCRIPTION, DEPOSIT, GIFT_CARD] }
-        sku: { type: string }
+        product:
+          $ref: '#/components/schemas/Product'
+        seller:
+          $ref: '#/components/schemas/Seller'
+          description: Who sold this item, when the receipt has items from several sellers.
         quantity: { type: string, description: "Decimal string." }
         unit: { type: string, enum: [EACH, NIGHT, LITER, KWH, HOUR, KILOMETER, MILE, KILOGRAM] }
         price: { $ref: '#/components/schemas/Money' }
+        discounts: { type: array, description: "The discounts on this item.", items: { $ref: '#/components/schemas/Discount' } }
         totalDiscounts: { $ref: '#/components/schemas/Money' }
         subTotal: { $ref: '#/components/schemas/Money' }
         totalTaxes: { $ref: '#/components/schemas/Money' }
         total: { $ref: '#/components/schemas/Money' }
+        returns:
+          $ref: '#/components/schemas/ReturnPolicy'
+          description: Whether this item can be returned, when that differs from the rest of the receipt.
         relatedId: { type: string, description: "The `id` of a stay, flight, rental, ride, fulfillment or subscription." }
+    Product:
+      type: object
+      description: What the item is. Leave it out for a service, a fee, or an item with neither an ID nor a barcode.
+      properties:
+        id:
+          type: string
+          maxLength: 128
+          description: |
+            **When you get receipts**: Smartbills' ID for the product (`prod_`). A product with a barcode has the same
+            ID at every store. One without has an ID of its own at each merchant. Absent when the source named neither.
+
+            **When you supply receipts**: your own ID for the exact product sold, down to its size and color. It never
+            changes and is never reused. Card platforms don't see it: they get Smartbills' ID instead.
+        sku: { type: string, maxLength: 128, description: "The merchant's stock number, passed on as it is." }
+        gtin: { type: string, maxLength: 128, description: "The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. One that isn't a valid barcode number is taken out." }
+    Discount:
+      type: object
+      required: [name, total]
+      properties:
+        name: { type: string }
+        percentage: { type: string, description: "Percent as a decimal string, e.g. \"25\"." }
+        total: { $ref: '#/components/schemas/Money', description: "What was taken off." }
+    Seller:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 200 }
+        website: { type: string }
+        phoneNumber: { type: string }
+        address: { $ref: '#/components/schemas/Address' }
+    ReturnPolicy:
+      type: object
+      required: [type]
+      properties:
+        type: { $ref: '#/components/schemas/ReturnType' }
+        until: { type: string, format: date, description: "The last day it can be returned. Not with `FINAL_SALE`." }
+    ReturnType:
+      type: string
+      enum: [RETURNABLE, STORE_CREDIT, EXCHANGE_ONLY, FINAL_SALE]
+      description: |
+        `RETURNABLE`: for the money back. `STORE_CREDIT`: for store credit only. `EXCHANGE_ONLY`: for another item
+        only. `FINAL_SALE`: not at all. The conditions in words are in `merchant.policies.returns`.
+    Attachment:
+      type: object
+      required: [contentType, url]
+      properties:
+        fileName: { type: string, maxLength: 255 }
+        contentType: { type: string, enum: [application/pdf, image/png, image/jpeg, image/webp] }
+        url:
+          type: string
+          description: |
+            **When you get receipts**: a Smartbills link to the file. It needs no token and works for 1 hour; get the
+            receipt again for a new one.
+
+            **When you supply receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
+            signing in for as long as you can be asked for the receipt. Card platforms never see it.
+        thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
       type: object
       properties:
@@ -4907,10 +4370,9 @@ components:
               name: { type: string, enum: [HEALTH, PROBE_SEARCH, INVALID_TOKEN_PROBE] }
               passed: { type: boolean }
               detail: { type: string }
-        receiptStatus: { $ref: '#/components/schemas/ReceiptStatus' }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, TRANSACTION_ENDED, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
     CardTransaction:
@@ -4963,9 +4425,11 @@ components:
         clientReference: card-8f2a41c0
         purpose: EXPENSE
         match: null
+        cost: null
         receipt: null
         deadlineAt: "2026-11-19T08:12:44Z"
         createdAt: "2026-11-16T08:12:44Z"
+        updatedAt: "2026-11-16T08:12:44Z"
         completedAt: null
     TransactionFound:
       value:
@@ -4975,34 +4439,191 @@ components:
         clientReference: card-8f2a41c0
         purpose: EXPENSE
         match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+        cost: { amount: "1.00", currency: CAD }
         receipt:
-          version: 1
-          status: AVAILABLE
-          issuedAt: "2026-11-16T08:12:45Z"
-          expiresAt: "2026-11-19T08:12:45Z"
-          updatesUntilAt: "2027-05-15T08:12:45Z"
-          content:
-            receiptId: rcpt_8f41c2
+          id: rcpt_8f41c2
+          orderNumber: "1042"
+          date: "2026-11-14T19:41:37-05:00"
+          merchant: { name: Example Bistro, website: https://examplebistro.ca }
+          location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
+          lineItems:
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+          taxes:
+            - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
+            - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
+          payments:
+            - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+          subTotal: { amount: "20.50", currency: CAD }
+          totalDiscounts: { amount: "0.50", currency: CAD }
+          totalTaxes: { amount: "3.00", currency: CAD }
+          totalTip: { amount: "4.61", currency: CAD }
+          total: { amount: "27.61", currency: CAD }
+          taxesIncluded: false
+          returns: { type: FINAL_SALE }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
+        deadlineAt: "2026-11-19T08:12:44Z"
+        createdAt: "2026-11-16T08:12:44Z"
+        updatedAt: "2026-11-16T08:12:45Z"
+        completedAt: "2026-11-16T08:12:45Z"
+    ReceiptDelivered:
+      value:
+        id: rcpt_8f41c2
+        orderNumber: "1042"
+        date: "2026-11-14T19:41:37-05:00"
+        merchant: { name: Example Bistro, website: https://examplebistro.ca }
+        location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
+        lineItems:
+          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+        taxes:
+          - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
+          - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
+        payments:
+          - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+        subTotal: { amount: "20.50", currency: CAD }
+        totalDiscounts: { amount: "0.50", currency: CAD }
+        totalTaxes: { amount: "3.00", currency: CAD }
+        totalTip: { amount: "4.61", currency: CAD }
+        total: { amount: "27.61", currency: CAD }
+        taxesIncluded: false
+        returns: { type: FINAL_SALE }
+        attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
+    TransactionCancelled:
+      value:
+        id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+        status: CANCELLED
+        reason: null
+        clientReference: card-8f2a41c0
+        purpose: EXPENSE
+        match: null
+        cost: null
+        receipt: null
+        deadlineAt: "2026-11-19T08:12:44Z"
+        createdAt: "2026-11-16T08:12:44Z"
+        updatedAt: "2026-11-16T09:30:00Z"
+        completedAt: "2026-11-16T09:30:00Z"
+    EventFound:
+      value:
+        id: evt_01JF3ZKA0B1C2D3E4F5G6H7J8K
+        type: receipt.found
+        createdAt: "2026-11-16T08:12:45Z"
+        data:
+          id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+          status: FOUND
+          reason: null
+          clientReference: card-8f2a41c0
+          purpose: EXPENSE
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          cost: { amount: "1.00", currency: CAD }
+          receipt:
+            id: rcpt_8f41c2
             orderNumber: "1042"
             date: "2026-11-14T19:41:37-05:00"
             merchant: { name: Example Bistro, website: https://examplebistro.ca }
             location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
             lineItems:
-              - { id: li_1, name: Margherita pizza, type: PRODUCT, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-              - { id: li_2, name: Espresso, type: PRODUCT, quantity: "2", price: { amount: "2.00", currency: CAD }, subTotal: { amount: "4.00", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
             taxes:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
             payments:
               - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
-            subTotal: { amount: "20.00", currency: CAD }
+            subTotal: { amount: "20.50", currency: CAD }
+            totalDiscounts: { amount: "0.50", currency: CAD }
             totalTaxes: { amount: "3.00", currency: CAD }
             totalTip: { amount: "4.61", currency: CAD }
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
-        deadlineAt: "2026-11-19T08:12:44Z"
-        createdAt: "2026-11-16T08:12:44Z"
-        completedAt: "2026-11-16T08:12:45Z"
+            returns: { type: FINAL_SALE }
+            attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
+          deadlineAt: "2026-11-19T08:12:44Z"
+          createdAt: "2026-11-16T08:12:44Z"
+          updatedAt: "2026-11-16T08:12:45Z"
+          completedAt: "2026-11-16T08:12:45Z"
+    EventNotFound:
+      value:
+        id: evt_01JF3ZKA0B1C2D3E4F5G6H7J8K
+        type: receipt.not_found
+        createdAt: "2026-11-16T08:12:45Z"
+        data:
+          id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+          status: NOT_FOUND
+          reason: NO_MATCHING_SALE
+          clientReference: card-8f2a41c0
+          purpose: EXPENSE
+          match: null
+          cost: null
+          receipt: null
+          deadlineAt: "2026-11-19T08:12:44Z"
+          createdAt: "2026-11-16T08:12:44Z"
+          updatedAt: "2026-11-16T08:12:45Z"
+          completedAt: "2026-11-16T08:12:45Z"
+    EventUpdated:
+      value:
+        id: evt_01JF7V0C4M8N2P6R9T3W5X7Y1Z
+        type: receipt.updated
+        createdAt: "2026-11-20T17:05:03Z"
+        data:
+          id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+          status: FOUND
+          reason: null
+          clientReference: card-8f2a41c0
+          purpose: EXPENSE
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          cost: { amount: "1.00", currency: CAD }
+          receipt:
+            id: rcpt_8f41c2
+            orderNumber: "1042"
+            date: "2026-11-14T19:41:37-05:00"
+            merchant: { name: Example Bistro, website: https://examplebistro.ca }
+            location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
+            lineItems:
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            taxes:
+              - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
+              - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
+            payments:
+              - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+            subTotal: { amount: "20.50", currency: CAD }
+            totalDiscounts: { amount: "0.50", currency: CAD }
+            totalTaxes: { amount: "3.00", currency: CAD }
+            totalTip: { amount: "4.61", currency: CAD }
+            total: { amount: "27.61", currency: CAD }
+            taxesIncluded: false
+            returns: { type: FINAL_SALE }
+            attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
+            refunds:
+              - id: rf_1
+                refundedAt: "2026-11-20T12:05:00-05:00"
+                items: [ { lineItemId: li_2, name: Espresso, quantity: "1", subTotal: { amount: "2.00", currency: CAD }, totalTaxes: { amount: "0.30", currency: CAD }, total: { amount: "2.30", currency: CAD } } ]
+                taxes: [ { name: GST, rate: "5", total: { amount: "0.10", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.20", currency: CAD } } ]
+                total: { amount: "2.30", currency: CAD }
+                paymentIndex: 0
+          deadlineAt: "2026-11-19T08:12:44Z"
+          createdAt: "2026-11-16T08:12:44Z"
+          updatedAt: "2026-11-20T17:05:03Z"
+          completedAt: "2026-11-16T08:12:45Z"
+    EventRevoked:
+      value:
+        id: evt_01JF7V0C4M8N2P6R9T3W5X7Y1Z
+        type: receipt.revoked
+        createdAt: "2026-11-20T17:05:03Z"
+        data:
+          id: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
+          status: REVOKED
+          reason: null
+          clientReference: card-8f2a41c0
+          purpose: EXPENSE
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          cost: { amount: "1.00", currency: CAD }
+          receipt: null
+          deadlineAt: "2026-11-19T08:12:44Z"
+          createdAt: "2026-11-16T08:12:44Z"
+          updatedAt: "2026-11-20T17:05:03Z"
+          completedAt: "2026-11-16T08:12:45Z"
     MerchantWrite:
       value:
         status: ACTIVE
@@ -5048,31 +4669,34 @@ components:
         match: { rule: AUTHORIZATION_CODE, paymentIndex: 0 }
         receiptVersion: 1
         receipt:
-          receiptId: rcpt_8f41c2
+          id: rcpt_8f41c2
           orderNumber: "1042"
           date: "2026-11-14T19:41:37-05:00"
           merchant: { name: Example Bistro, website: https://examplebistro.ca }
           location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, quantity: "2", price: { amount: "2.00", currency: CAD }, subTotal: { amount: "4.00", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
           payments:
             - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
-          subTotal: { amount: "20.00", currency: CAD }
+          subTotal: { amount: "20.50", currency: CAD }
+          totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
           totalTip: { amount: "4.61", currency: CAD }
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
+          returns: { type: FINAL_SALE }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
     SearchNotReady:
       value: { searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD, status: NOT_FOUND, reason: NOT_READY, retryAfterSeconds: 900 }
     SearchMultiple:
       value: { searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD, status: MULTIPLE_FOUND, candidateCount: 2 }
     Receipt:
       value:
-        receiptId: rcpt_8f41c2
+        id: rcpt_8f41c2
         orderNumber: "1042"
         date: "2026-11-14T19:41:37-05:00"
         merchant:
@@ -5089,8 +4713,8 @@ components:
           businessCategoryCode: "5812"
           timezone: America/Toronto
         lineItems:
-          - { id: li_1, name: Margherita pizza, type: PRODUCT, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-          - { id: li_2, name: Espresso, type: PRODUCT, quantity: "2", price: { amount: "2.00", currency: CAD }, subTotal: { amount: "4.00", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
         taxes:
           - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
           - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
@@ -5101,16 +4725,19 @@ components:
             total: { amount: "27.61", currency: CAD }
             statementDescriptor: SQ *EXAMPLE BISTRO MTL
             card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
-        subTotal: { amount: "20.00", currency: CAD }
+        subTotal: { amount: "20.50", currency: CAD }
+        totalDiscounts: { amount: "0.50", currency: CAD }
         totalTaxes: { amount: "3.00", currency: CAD }
         totalTip: { amount: "4.61", currency: CAD }
         total: { amount: "27.61", currency: CAD }
         taxesIncluded: false
+        returns: { type: FINAL_SALE }
+        attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
     ReceiptRefunded:
       value:
         receiptVersion: 2
         receipt:
-          receiptId: rcpt_8f41c2
+          id: rcpt_8f41c2
           orderNumber: "1042"
           date: "2026-11-14T19:41:37-05:00"
           merchant:
@@ -5127,8 +4754,8 @@ components:
             businessCategoryCode: "5812"
             timezone: America/Toronto
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, quantity: "2", price: { amount: "2.00", currency: CAD }, subTotal: { amount: "4.00", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
@@ -5139,11 +4766,14 @@ components:
               total: { amount: "27.61", currency: CAD }
               statementDescriptor: SQ *EXAMPLE BISTRO MTL
               card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
-          subTotal: { amount: "20.00", currency: CAD }
+          subTotal: { amount: "20.50", currency: CAD }
+          totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
           totalTip: { amount: "4.61", currency: CAD }
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
+          returns: { type: FINAL_SALE }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
           refunds:
             - id: rf_1
               refundedAt: "2026-11-20T12:05:00-05:00"
@@ -5155,7 +4785,7 @@ components:
       value:
         receiptVersion: 2
         receipt:
-          receiptId: rcpt_8f41c2
+          id: rcpt_8f41c2
           orderNumber: "1042"
           date: "2026-11-14T19:41:37-05:00"
           merchant:
@@ -5172,8 +4802,8 @@ components:
             businessCategoryCode: "5812"
             timezone: America/Toronto
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, quantity: "2", price: { amount: "2.00", currency: CAD }, subTotal: { amount: "4.00", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
@@ -5184,11 +4814,14 @@ components:
               total: { amount: "27.61", currency: CAD }
               statementDescriptor: SQ *EXAMPLE BISTRO MTL
               card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
-          subTotal: { amount: "20.00", currency: CAD }
+          subTotal: { amount: "20.50", currency: CAD }
+          totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
           totalTip: { amount: "4.61", currency: CAD }
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
+          returns: { type: FINAL_SALE }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
           exchanges:
             - id: ex_1
               exchangedAt: "2026-11-20T12:05:00-05:00"
@@ -5210,16 +4843,15 @@ x-smartbills-error-codes:
   - { code: MERCHANT_NOT_FOUND, status: 404, when: "No such merchant for this receipt source." }
   - { code: IMPORT_NOT_FOUND, status: 404, when: "No such import for this receipt source." }
   - { code: ENDPOINT_NOT_REGISTERED, status: 404, when: "The receipt source has no endpoint yet." }
-  - { code: FORMAT_NOT_AVAILABLE, status: 406, when: "The requested format (PDF) isn't enabled." }
   - { code: IDEMPOTENCY_KEY_REUSED, status: 409, when: "The key was used with a different body." }
   - { code: IDEMPOTENCY_REQUEST_IN_PROGRESS, status: 409, when: "The first request with this key is still running." }
   - { code: CLIENT_REFERENCE_REUSED, status: 409, when: "This clientReference belongs to another transaction you sent." }
   - { code: TRANSACTION_CANCELLED, status: 409, when: "Updating a transaction whose search you stopped." }
   - { code: WEBHOOK_NOT_REGISTERED, status: 409, when: "Sending a transaction before a webhook is registered for this client." }
   - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The transaction has no receipt: it is still pending, or ended without one." }
-  - { code: RECEIPT_VERSION_MISMATCH, status: 409, when: "Deleting a receipt with a version that isn't the current one." }
+  - { code: TRANSACTION_ENDED, status: 409, when: "Cancelling a transaction whose search already ended." }
   - { code: IMPORT_STATE_CONFLICT, status: 409, when: "Upload, confirm or cancel in the wrong import state." }
-  - { code: RECEIPT_GONE, status: 410, when: "You deleted the receipt, the source withdrew it, or it can no longer be asked for." }
+  - { code: RECEIPT_GONE, status: 410, when: "The source withdrew the receipt, or can no longer be asked for it." }
   - { code: PRECONDITION_FAILED, status: 412, when: "If-Match doesn't match the ETag." }
   - { code: PAYLOAD_TOO_LARGE, status: 413, when: "Over a size or item-count limit." }
   - { code: UNSUPPORTED_MEDIA_TYPE, status: 415, when: "Wrong Content-Type for the endpoint." }
@@ -5252,7 +4884,7 @@ x-smartbills-field-error-codes:
   - { code: DUPLICATE, when: "The same value appears twice where it must be unique." }
   - { code: RESERVED_VALUE, when: "A reserved value (merchant IDs batch and imports)." }
 x-smartbills-sandbox-scenarios:
-  description: In the sandbox, a transaction whose merchant.acceptor.descriptor is one of these values skips routing and ends as described. No source stands behind these receipts, so they can't be asked for again once they expired.
+  description: In the sandbox, a transaction whose merchant.acceptor.descriptor is one of these values skips routing and ends as described.
   scenarios:
     - { descriptor: SBTEST *FOUND, outcome: "FOUND within a second." }
     - { descriptor: SBTEST *FOUND SLOW, outcome: "PENDING for 20 seconds, then FOUND." }

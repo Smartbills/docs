@@ -9,7 +9,7 @@
 | [Obtenir une transaction](/fr/enrichment/reference/get-transaction) | `GET /v1/transactions/{transactionId}` | Transactions |
 | [Mettre une transaction à jour](/fr/enrichment/reference/update-transaction) | `PUT /v1/transactions/{transactionId}` | Transactions |
 | [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) | `GET /v1/transactions/{transactionId}/receipt` | Transactions |
-| [Supprimer le reçu](/fr/enrichment/reference/delete-receipt) | `DELETE /v1/transactions/{transactionId}/receipt` | Transactions |
+| [Annuler une transaction](/fr/enrichment/reference/cancel-transaction) | `POST /v1/transactions/{transactionId}/cancel` | Transactions |
 | [Lister les événements webhook et leur livraison](/fr/enrichment/reference/list-events) | `GET /v1/events` | Livraison des événements |
 | [Renvoyer un événement](/fr/enrichment/reference/redeliver-event) | `POST /v1/events/{eventId}/redeliver` | Livraison des événements |
 | [Obtenir votre point de terminaison](/fr/enrichment/reference/get-endpoint) | `GET /v1/endpoint` | Point de terminaison et certification |
@@ -34,6 +34,7 @@
 | [Chercher un reçu](/fr/enrichment/reference/hosted-receipt-search) | `POST {baseUrl}/receipts/search` | Points de terminaison que vous hébergez |
 | [Obtenir la version actuelle d’un reçu](/fr/enrichment/reference/hosted-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Points de terminaison que vous hébergez |
 | [Indiquer son état](/fr/enrichment/reference/hosted-health) | `GET {baseUrl}/health` | Points de terminaison que vous hébergez |
-| [receipt.completed](/fr/enrichment/reference/event-receipt-completed) | `receipt.completed` | Événements webhook |
+| [receipt.found](/fr/enrichment/reference/event-receipt-found) | `receipt.found` | Événements webhook |
+| [receipt.not_found](/fr/enrichment/reference/event-receipt-not-found) | `receipt.not_found` | Événements webhook |
 | [receipt.updated](/fr/enrichment/reference/event-receipt-updated) | `receipt.updated` | Événements webhook |
 | [receipt.revoked](/fr/enrichment/reference/event-receipt-revoked) | `receipt.revoked` | Événements webhook |

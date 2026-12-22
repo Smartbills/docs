@@ -18,7 +18,7 @@ If you want the receipt sooner, send it when it is authorized, then [update it](
 | Tip added | The same: the cleared amount includes the tip. | The receipt with its tip. |
 | One more authorization | Update it, with every authorization in `authorizations[]`. | A new search with the new details. |
 | Captured in several parts | Send one transaction per capture. | The same receipt for each, with a different `match.paymentIndex`. |
-| Reversed, never cleared | [Stop the search](/enrichment/reference/delete-receipt) while it is `PENDING`. | `CANCELLED`. |
+| Reversed, never cleared | [Cancel the transaction](/enrichment/reference/cancel-transaction) while it is `PENDING`. | `CANCELLED`. |
 | Refunded | Nothing, or send the credit as its own transaction. | `receipt.updated`, or the sale's receipt with the refund in it. |
 
 ## Update a transaction
@@ -52,7 +52,7 @@ curl -X PUT "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
 | `CANCELLED` | `409` with `TRANSACTION_CANCELLED`. You stopped the search. |
 
 - The ID and the `clientReference` stay the same, and so do `purpose` and `locale`.
-- The answer is the same as for a new transaction: `200` with the result, or `202` with `PENDING` and a `receipt.completed` webhook. Expect one result per search.
+- The answer is the same as for a new transaction: `200` with the result, or `202` with `PENDING` and a webhook later. Expect one result per search.
 - A new search has a new `deadlineAt`: 72 hours, or up to 7 days if you ask.
 - A transaction that ended without a receipt can be updated for 30 days.
 
@@ -72,10 +72,10 @@ An online shop authorizes 100.00 once, ships in two boxes and captures 60.00, th
 
 1. Send each capture as its own transaction, with its own `clientReference` and its own amount in `amounts.total`.
 2. Put the one authorization, 100.00, in `authorizations[]` of both.
-3. Both can end `FOUND` with the same receipt: the same `receipt.content.receiptId`. `match.paymentIndex` says which entry of `payments[]` is the capture you sent.
+3. Both can end `FOUND` with the same receipt: the same `receipt.id`. `match.paymentIndex` says which entry of `payments[]` is the capture you sent.
 
 <Warning>
-Do not expense the receipt's `total` twice. When two transactions have the same `receiptId`, book `payments[match.paymentIndex].total` for each.
+Do not expense the receipt's `total` twice. When two transactions have the same `receipt.id`, book `payments[match.paymentIndex].total` for each.
 </Warning>
 
 When only a part is captured and the rest never ships, send the captured amount in `amounts.total`. The shop returns the sale as it now stands.
@@ -84,13 +84,13 @@ When only a part is captured and the rest never ships, send the captured amount 
 
 A reversed authorization never clears, so there is nothing to expense.
 
-- Still `PENDING`: call [Delete the receipt](/enrichment/reference/delete-receipt). It stops the search and the transaction becomes `CANCELLED`. It never touches the payment.
+- Still `PENDING`: call [Cancel a transaction](/enrichment/reference/cancel-transaction). The search stops and the transaction becomes `CANCELLED`. It never touches the payment.
 - Already `FOUND`: drop the receipt on your side. If the shop voided the sale, you also get `receipt.revoked`.
 - Reversed in part: update the transaction with the amount that is left.
 
 ## Refunds
 
-For 180 days after the receipt was found, a refund comes to you in `receipt.updated`, in the `refunds[]` of the sale's receipt. You do not have to send anything.
+A refund comes to you in `receipt.updated`, in the `refunds[]` of the sale's receipt. You do not have to send anything.
 
 You can also send the credit on the statement as its own transaction, for example when you never had the purchase:
 

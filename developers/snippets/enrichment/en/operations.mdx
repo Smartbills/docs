@@ -9,7 +9,7 @@
 | [Get a transaction](/enrichment/reference/get-transaction) | `GET /v1/transactions/{transactionId}` | Transactions |
 | [Update a transaction](/enrichment/reference/update-transaction) | `PUT /v1/transactions/{transactionId}` | Transactions |
 | [Get the receipt of a transaction](/enrichment/reference/get-receipt) | `GET /v1/transactions/{transactionId}/receipt` | Transactions |
-| [Delete the receipt](/enrichment/reference/delete-receipt) | `DELETE /v1/transactions/{transactionId}/receipt` | Transactions |
+| [Cancel a transaction](/enrichment/reference/cancel-transaction) | `POST /v1/transactions/{transactionId}/cancel` | Transactions |
 | [List webhook events and their delivery](/enrichment/reference/list-events) | `GET /v1/events` | Event deliveries |
 | [Send an event again](/enrichment/reference/redeliver-event) | `POST /v1/events/{eventId}/redeliver` | Event deliveries |
 | [Get your registered endpoint](/enrichment/reference/get-endpoint) | `GET /v1/endpoint` | Endpoint and certification |
@@ -34,6 +34,7 @@
 | [Search for a receipt](/enrichment/reference/hosted-receipt-search) | `POST {baseUrl}/receipts/search` | Endpoints you host |
 | [Get the current version of a receipt](/enrichment/reference/hosted-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Endpoints you host |
 | [Report health](/enrichment/reference/hosted-health) | `GET {baseUrl}/health` | Endpoints you host |
-| [receipt.completed](/enrichment/reference/event-receipt-completed) | `receipt.completed` | Webhook events |
+| [receipt.found](/enrichment/reference/event-receipt-found) | `receipt.found` | Webhook events |
+| [receipt.not_found](/enrichment/reference/event-receipt-not-found) | `receipt.not_found` | Webhook events |
 | [receipt.updated](/enrichment/reference/event-receipt-updated) | `receipt.updated` | Webhook events |
 | [receipt.revoked](/enrichment/reference/event-receipt-revoked) | `receipt.revoked` | Webhook events |

@@ -72,11 +72,12 @@ Every `FOUND` answer carries the full, itemized receipt. There is no summary for
 
 | Must send | Why |
 | --- | --- |
-| `receiptId`, `orderNumber` | The store's own numbers. You send new versions under the same `receiptId`. |
+| `id`, `orderNumber` | The store's own numbers. You send new versions under the same `id`. |
 | `date` | Sale date and time, with its offset. |
 | `merchant.name` | What the cardholder recognizes. Add `website`, `phoneNumber` and an HTTPS `logo` when you have them. |
 | `location` | The store: name, address, phone number, category code and time zone. |
 | `lineItems[]` | Every line, with `type`, `quantity`, unit `price` and `total`. |
+| `lineItems[].product` | Your ID for the product, and its barcode when it has one, so card platforms recognize it. See [products](/enrichment/guides/receipt-fields#products). |
 | `taxes[]` | Every tax as printed: name, rate, total, whether included, and the tax number when printed. |
 | `payments[]` | Each payment with its `amount`, `tip` and `total`; for a card, the authorization code, entry method, brand and last four. |
 | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | The totals, which must add up. |

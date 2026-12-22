@@ -41,7 +41,7 @@ What to check:
 - [ ] `SBTEST *REVOKED` deletes your stored receipt.
 - [ ] `SBTEST *NOT READY` and `SBTEST *FOUND SLOW` stay `PENDING` in your system without errors or timeouts.
 - [ ] `SBTEST *HOTEL` and `SBTEST *RIDE` show their industry blocks correctly.
-- [ ] [Delete the receipt](/enrichment/reference/delete-receipt) of a `FOUND` transaction leaves it `DELETED`, and of a `PENDING` one leaves it `CANCELLED`.
+- [ ] [Cancelling](/enrichment/reference/cancel-transaction) a `PENDING` transaction leaves it `CANCELLED`.
 
 ## Conformance scenarios for receipt sources
 
@@ -162,4 +162,4 @@ After 5 failed searches in a row, Smartbills pauses searches to that source for 
 ## Logs that help
 
 - Receipt sources read [List searches sent to you](/enrichment/reference/list-searches): the last 30 days, with status, reason, match rule and confidence, routing tier, attempts, duration and HTTP status. `REJECTED` entries list why Smartbills refused your receipt. No transaction or card data is kept in this log.
-- Card platforms read [List transactions](/enrichment/reference/list-transactions), filtered by `status`, `receiptStatus` or `clientReference`, and [List webhook events](/enrichment/reference/list-events) for each delivery, its attempts and the last status code your endpoint answered.
+- Card platforms read [List transactions](/enrichment/reference/list-transactions), filtered by `status` or `clientReference`, and [List webhook events](/enrichment/reference/list-events) for each delivery, its attempts and the last status code your endpoint answered.

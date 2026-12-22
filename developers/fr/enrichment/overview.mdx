@@ -24,14 +24,9 @@ sequenceDiagram
         SB-->>CP: 200, FOUND avec le reçu
     else Vente pas encore finale, ou source lente
         SB-->>CP: 202, PENDING
-        SB->>CP: Webhook receipt.completed, plus tard
+        SB->>CP: Webhook receipt.found, plus tard
     end
     Note over CP: Conserve le reçu
-    Note over SB: Supprime sa copie après 72 heures
-    opt La vente change dans les 180 jours
-        RS->>SB: PUT de la nouvelle version du reçu
-        SB->>CP: Webhook receipt.updated
-    end
 ```
 
 ## Qui fait quoi
@@ -39,7 +34,7 @@ sequenceDiagram
 | Rôle | Qui | Ce qu’il construit |
 | --- | --- | --- |
 | Plateforme de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Envoie ses propres transactions, reçoit le reçu dans la réponse ou par webhook, et le conserve. |
-| Smartbills | Le service entre les deux. | Achemine chaque transaction vers la source de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
+| Smartbills | Le service entre les deux. | Achemine chaque transaction vers la source de reçus qui a inscrit le marchand, vérifie le reçu et le livre. |
 | Source de reçus | Les systèmes de point de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. | Héberge un point de terminaison de recherche, inscrit les valeurs de routage de ses marchands et envoie les nouvelles versions des reçus qu’elle a renvoyés. |
 
 ## Le déroulement d’une recherche
@@ -55,13 +50,10 @@ sequenceDiagram
     La source applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) et répond avec le reçu détaillé complet, ou indique pourquoi elle ne peut pas.
   </Step>
   <Step title="Smartbills livre le reçu">
-    Smartbills valide le reçu et le renvoie dans la réponse, `200`, quand cela prend environ 4 secondes ou moins. Sinon, il répond `202` avec la transaction `PENDING`, et envoie le résultat dans un webhook signé [`receipt.completed`](/fr/enrichment/reference/event-receipt-completed). [Obtenir une transaction](/fr/enrichment/reference/get-transaction) renvoie la même transaction pour le rapprochement.
+    Smartbills valide le reçu et le renvoie dans la réponse, `200`, quand cela prend environ 4 secondes ou moins. Sinon, il répond `202` avec la transaction `PENDING`, et envoie le résultat dans un webhook signé, [`receipt.found`](/fr/enrichment/reference/event-receipt-found) ou [`receipt.not_found`](/fr/enrichment/reference/event-receipt-not-found). [Obtenir une transaction](/fr/enrichment/reference/get-transaction) renvoie la même transaction pour le rapprochement.
   </Step>
   <Step title="La plateforme de cartes le conserve">
-    Smartbills garde une copie pendant 72 heures, au cas où la plateforme l’aurait manqué, puis la supprime. La plateforme peut la [supprimer](/fr/enrichment/reference/delete-receipt) plus tôt.
-  </Step>
-  <Step title="Le reçu reste à jour">
-    Pendant 180 jours après que le reçu a été trouvé, la source envoie chaque nouvelle version du reçu, après un remboursement, un échange ou une correction, ou le [retire](/fr/enrichment/reference/withdraw-receipt). La plateforme de cartes reçoit le nouveau reçu complet par webhook. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+    Conservez le reçu avec votre transaction, et servez-vous de `match.confidence` pour décider comment le rattacher.
   </Step>
 </Steps>
 
@@ -69,7 +61,7 @@ sequenceDiagram
 
 - **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que sa source est lente, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
 - **L’envoi des transactions est automatique.** Les plateformes de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
-- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source, et chaque reçu pendant 72 heures au plus. Ensuite, il garde la transaction, sans ce qui a été acheté, pour livrer les mises à jour et les retraits pendant 180 jours après que le reçu a été trouvé.
+- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source et les identifiants des produits qu’elle vend, jamais qui les a achetés.
 - **Les sources ne signalent que l’utile.** Une source envoie les mises à jour des reçus qu’elle a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
 - **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
 - **Les plateformes de cartes ne savent jamais quelle source sert un marchand**, ni l’identifiant de marchand de la source, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.

@@ -21,7 +21,6 @@ Entendez-vous avec Smartbills sur ce que vous allez construire et sur ce dont ch
     - [ ] Choisissez vos usages : `EXPENSE` pour les rapports de dépenses et la comptabilité, `CARDHOLDER_VIEW` pour les reçus montrés dans une application bancaire ou de carte, `DISPUTE` pour un dossier de litige. Voir les [cas d’usage](/fr/enrichment/use-cases).
     - [ ] Décidez quand votre système envoie les transactions. Ce doit être automatique, à partir de vos données, par exemple à la comptabilisation ou au règlement. Jamais en réponse à une question d’un titulaire.
     - [ ] Faites correspondre vos données de transaction à l’objet transaction de [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt), et comparez-les aux [recommandations de champs](/fr/enrichment/field-recommendations). Plus vous envoyez d’identifiants, plus vous obtenez de reçus.
-    - [ ] Décidez comment un reçu conservé change dans votre système : pendant 180 jours après qu’il a été trouvé, vous recevez ses remboursements, ses échanges, ses corrections et tout retrait.
     - [ ] Signez l’entente de partenariat et l’entente de traitement des données.
     - [ ] Donnez à Smartbills la clé publique qui signera vos assertions client. Recevez votre identifiant client du bac à sable.
   </Tab>
@@ -49,7 +48,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] [Mettez la transaction à jour](/fr/enrichment/reference/update-transaction) quand elle change avant que son reçu soit trouvé : elle est réglée, un pourboire s’ajoute. Voir le [cycle de vie d’une transaction par carte](/fr/enrichment/guides/card-lifecycle).
     - [ ] Hébergez un point de terminaison de webhook et inscrivez son URL dans la [console développeur](https://developers.smartbills.io) (la page Webhooks de votre intégration) avant d’envoyer des transactions. Conservez le secret de signature, affiché une seule fois.
     - [ ] Vérifiez `X-Smartbills-Signature-V2`, refusez les livraisons de plus de 5 minutes, dédoublonnez sur `X-Smartbills-Event-Id`. Voir [webhooks et événements](/fr/enrichment/guides/webhooks-and-events).
-    - [ ] Conservez le reçu. Smartbills en garde une copie pendant 72 heures; [supprimez-la](/fr/enrichment/reference/delete-receipt) plus tôt si vous préférez. Servez-vous de `match.confidence` pour décider comment rattacher le reçu.
+    - [ ] Conservez le reçu. Servez-vous de `match.confidence` pour décider comment rattacher le reçu.
     - [ ] Traitez chaque statut final : `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` et `CANCELLED`, et chaque [raison](/fr/enrichment/codes-and-formats#raisons-des-transactions).
     - [ ] Traitez `receipt.updated`, qui remplace le reçu conservé, et `receipt.revoked`, qui le supprime.
     - [ ] Faites un rapprochement quotidien avec [Lister les transactions](/fr/enrichment/reference/list-transactions) et [Lister les événements webhook](/fr/enrichment/reference/list-events).

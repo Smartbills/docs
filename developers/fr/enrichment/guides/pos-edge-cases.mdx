@@ -33,11 +33,11 @@ Mettez dans `date` l’heure de la vente, pas celle du téléversement.
 
 Quand vous connaissez la vente d’origine, un retour est un remboursement : il va dans `refunds[]` du reçu de cette vente.
 
-Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la vente est trop ancienne. Donnez-lui son propre `receiptId`, mettez ses montants en négatif et gardez des quantités positives :
+Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la vente est trop ancienne. Donnez-lui son propre `id`, mettez ses montants en négatif et gardez des quantités positives :
 
 ```json Un chandail retourné sans son reçu
 {
-  "receiptId": "rcpt_return_77",
+  "id": "rcpt_return_77",
   "date": "2026-11-20T12:05:00-05:00",
   "merchant": { "name": "Example Shop" },
   "lineItems": [

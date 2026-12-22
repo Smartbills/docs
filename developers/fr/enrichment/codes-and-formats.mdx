@@ -10,7 +10,6 @@ import TransactionStatuses from '/snippets/enrichment/fr/transaction-statuses.md
 import TransactionReasons from '/snippets/enrichment/fr/transaction-reasons.mdx';
 import SearchStatuses from '/snippets/enrichment/fr/search-statuses.mdx';
 import SearchLogStatuses from '/snippets/enrichment/fr/search-log-statuses.mdx';
-import ReceiptStatuses from '/snippets/enrichment/fr/receipt-statuses.mdx';
 import VerificationChecks from '/snippets/enrichment/fr/verification-checks.mdx';
 import NamedEnums from '/snippets/enrichment/fr/named-enums.mdx';
 import NestedEnums from '/snippets/enrichment/fr/nested-enums.mdx';
@@ -57,17 +56,13 @@ Le statut de chaque entrée de [Lister les recherches qui vous ont été envoyé
 
 <SearchLogStatuses />
 
-## Statuts des reçus
-
-<ReceiptStatuses />
-
 ## Vérifications du point de terminaison
 
 <VerificationChecks />
 
 ## Toutes les énumérations
 
-Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, des noms à points comme `receipt.completed`. Dans une même version, Smartbills peut ajouter des valeurs; ignorez celles que vous ne connaissez pas.
+Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, des noms à points comme `receipt.found`. Dans une même version, Smartbills peut ajouter des valeurs; ignorez celles que vous ne connaissez pas.
 
 ### Énumérations nommées
 
@@ -104,7 +99,6 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 | `409` avec `IDEMPOTENCY_KEY_REUSED` | La même clé a servi pour deux transactions différentes. | Dérivez la clé de votre identifiant de transaction, pas d’un compteur qui se réinitialise. |
 | Les signatures de webhook ne correspondent jamais | Le corps a été décodé et resérialisé avant le hachage, ou l’horodatage et le point ont été omis. | Signez l’horodatage, un point et les octets bruts. |
 | Des événements sont `FAILED` dans le journal de livraison | Votre point de terminaison n’a pas répondu `2XX` durant les 8 tentatives. | Corrigez-le, puis [renvoyez chaque événement](/fr/enrichment/reference/redeliver-event). |
-| Un reçu est `EXPIRED` avant que vous l’ayez conservé | Votre point de terminaison de webhook était hors service, ou ne conservait le reçu qu’après une étape lente. | [Obtenez le reçu](/fr/enrichment/reference/get-receipt) : Smartbills le redemande à sa source. |
 | `429` avec `RATE_LIMITED` de Smartbills | Vous dépassez les [limites de débit](/fr/enrichment/conventions#limites-de-débit). | Attendez `Retry-After`. Utilisez les points de terminaison par lot pour les gros volumes. |
 | La source répond `401` à chaque recherche | `aud` comparé à l’hôte plutôt qu’à la `baseUrl` complète, hachage calculé après décodage, ou hexadécimal au lieu de base64url. | Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token). |
 | La source répond `401` à chaque récupération de reçu | `htu` comparé sans la chaîne de requête, ou `body_sha256` exigé sur un `GET`. | Comparez `htu` à l’URL complète, requête comprise. Un `GET` ne porte pas de `body_sha256`. |

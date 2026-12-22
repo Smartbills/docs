@@ -9,7 +9,7 @@ Pour les sources de reçus qui construisent les reçus, et les plateformes de ca
 
 ```json Example Bistro, souper pour un
 {
-  "receiptId": "rcpt_8f41c2",
+  "id": "rcpt_8f41c2",
   "orderNumber": "1042",
   "date": "2026-11-14T19:41:37-05:00",
   "merchant": {
@@ -28,8 +28,8 @@ Pour les sources de reçus qui construisent les reçus, et les plateformes de ca
     "timezone": "America/Toronto"
   },
   "lineItems": [
-    { "id": "li_1", "name": "Pizza margherita", "type": "PRODUCT", "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
-    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "quantity": "2", "price": { "amount": "2.00", "currency": "CAD" }, "subTotal": { "amount": "4.00", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
+    { "id": "li_1", "name": "Pizza margherita", "type": "PRODUCT", "product": { "id": "menu-118", "sku": "PIZZA-MARG" }, "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
+    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "product": { "id": "menu-204" }, "quantity": "2", "price": { "amount": "2.25", "currency": "CAD" }, "subTotal": { "amount": "4.50", "currency": "CAD" }, "discounts": [ { "name": "5 à 7", "total": { "amount": "0.50", "currency": "CAD" } } ], "totalDiscounts": { "amount": "0.50", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
   ],
   "taxes": [
     { "name": "TPS", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false, "taxIdentificationNumber": "123456789 RT0001" },
@@ -45,15 +45,18 @@ Pour les sources de reçus qui construisent les reçus, et les plateformes de ca
       "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" }, "emv": { "applicationId": "A0000000031010", "applicationName": "VISA CREDIT" } }
     }
   ],
-  "subTotal": { "amount": "20.00", "currency": "CAD" },
+  "subTotal": { "amount": "20.50", "currency": "CAD" },
+  "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
   "totalTaxes": { "amount": "3.00", "currency": "CAD" },
   "totalTip": { "amount": "4.61", "currency": "CAD" },
   "total": { "amount": "27.61", "currency": "CAD" },
-  "taxesIncluded": false
+  "taxesIncluded": false,
+  "returns": { "type": "FINAL_SALE" },
+  "attachment": { "fileName": "receipt-1042.pdf", "contentType": "application/pdf", "url": "https://files.examplepos.com/receipts/8f41c2.pdf" }
 }
 ```
 
-Les totaux concordent : `20.00` de lignes plus `3.00` de taxes donnent `23.00` payés, plus `4.61` de pourboire font les `27.61` portés à la carte.
+Les totaux concordent : `20.50` de lignes, moins un rabais de `0.50`, plus `3.00` de taxes donnent `23.00` payés, plus `4.61` de pourboire font les `27.61` portés à la carte.
 
 ## Champs de base
 
@@ -61,12 +64,12 @@ Les totaux concordent : `20.00` de lignes plus `3.00` de taxes donnent `23.00` p
 
 | Exigence | Champ | Comment le remplir |
 | --- | --- | --- |
-| Requis | `receiptId` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous envoyez les nouvelles versions sous ce numéro. |
+| Requis | `id` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous envoyez les nouvelles versions sous ce numéro. |
 | Attendu | `orderNumber` | Le numéro de commande du magasin. |
 | Requis | `date` | Date et heure de la vente, avec décalage. |
 | Requis | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
 | Attendu | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `totalDiscounts`, `totalTaxes` et `sku` si connus; `relatedId` vers un bloc sectoriel. |
+| Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `product`, `discounts[]`, `totalDiscounts` et `totalTaxes` si connus; `relatedId` vers un bloc sectoriel. |
 | Requis | `taxes[]` | Chaque taxe telle qu’imprimée, ou une liste vide si la vente n’en a pas. `name` et `total` sont requis sur chacune; ajoutez `rate` (pourcentage en chaîne), `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
 | Requis | `payments[]` | `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
 | Requis | `total` | Le montant de la vente. |
@@ -74,13 +77,71 @@ Les totaux concordent : `20.00` de lignes plus `3.00` de taxes donnent `23.00` p
 | Attendu | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` (taxes comprises) et `paymentIndex`, le paiement remboursé. Ajoutez `items[]` et `taxes[]` quand des articles sont revenus, et `reason`. |
 | Attendu | `exchanges[]` | Chaque échange : `id`, `exchangedAt`, `returnedItems[]`, `newItems[]` et la `difference` payée, négative quand de l’argent a été rendu. |
 | Attendu | Bloc sectoriel | Quand la vente est un séjour, un vol, une location, une course, une expédition ou un abonnement. |
-| Recommandé | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | Quand la vente en a. Chaque rabais et chaque frais a un `name` et un `total`. |
+| Attendu | `seller` | Qui a vendu, quand vous avez débité la carte pour une autre entreprise. Voir [applications de livraison et places de marché](#applications-de-livraison-et-places-de-marché). |
+| Recommandé | `returns` | Si l’achat peut être retourné, et jusqu’à quand. Voir [politique de retour](#politique-de-retour). |
+| Recommandé | `attachment` | Le PDF ou l’image d’origine. Voir [le reçu d’origine](#le-reçu-d’origine). |
+| Recommandé | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | Quand la vente en a. Chaque rabais et chaque frais a un `name` et un `total`. Le rabais d’un seul article va sur sa ligne; `totalDiscounts` les compte tous. |
 | Recommandé | `payments[].card.emv` | `applicationId` et `applicationName`, tels qu’imprimés sur les reçus à puce. |
 | Recommandé | `merchant.support` | Service à la clientèle : `phoneNumber`, `email`, `website` et `instructions`. |
 | Recommandé | `merchant.policies` | `returns`, `cancellation` et `terms`, chacune avec un `summary` de 250 caractères au plus, une `url` et le `text` complet si disponible (200 000 caractères au plus). |
 | Recommandé | `note` | Le message du magasin, tel qu’imprimé. |
 
 Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, et `EXTERNAL` pour une carte-cadeau, un crédit en magasin, des points ou tout autre mode.
+
+## Produits
+
+`lineItems[].product` dit exactement ce qui a été vendu, pour qu’une plateforme de cartes reconnaisse le même produit sur un autre reçu.
+
+| Champ | Comment le remplir |
+| --- | --- |
+| `id` | Votre propre identifiant du produit exact, jusqu’à sa taille et sa couleur, 128 caractères au plus. Il ne change jamais et ne sert jamais à un autre produit. |
+| `gtin` | Le numéro sous le code-barres : UPC, EAN, ISBN-13 ou GTIN-14, en chiffres seulement. |
+| `sku` | Le numéro d’inventaire du marchand, transmis tel quel. |
+
+Les plateformes de cartes ne voient jamais votre `id`. Smartbills leur donne le sien : le même dans tous les magasins pour un produit qui a un code-barres, un par marchand pour les autres. Envoyez le `gtin` chaque fois que vous l’avez, même si vous envoyez aussi votre `id`. Un code-barres que le magasin imprime lui-même, comme pour les produits pesés, ne vaut que chez ce marchand. Un `gtin` qui n’est pas un numéro de code-barres valide est retiré, et le reçu est accepté quand même.
+
+Omettez `product` pour un service, des frais ou un article saisi à la main au comptoir.
+
+## Applications de livraison et places de marché
+
+Vous avez débité la carte pour quelque chose qu’une autre entreprise a vendu : vous êtes le `merchant`, et cette entreprise est le `seller`.
+
+```json Une commande livrée
+{
+  "merchant": { "name": "Example Eats", "website": "https://eats.example.com" },
+  "seller": { "name": "Example Bistro", "address": { "line1": "1200 Rue Example", "city": "Montréal", "state": "QC", "postalCode": "H2X 1Y4", "countryCode": "CA" } },
+  "fees": [
+    { "name": "Frais de livraison", "total": { "amount": "3.99", "currency": "CAD" } },
+    { "name": "Frais de service", "total": { "amount": "2.50", "currency": "CAD" } }
+  ]
+}
+```
+
+Quand un panier a des articles de plusieurs vendeurs, mettez plutôt `seller` sur chaque article. Le point de vente du restaurant n’est pas interrogé : ce n’est pas lui qui a débité la carte.
+
+## Politique de retour
+
+`returns` dit si l’achat peut être retourné. Mettez-la sur le reçu, et sur un article seulement s’il diffère.
+
+```json Retour jusqu’au 14 décembre, sauf un article
+{
+  "returns": { "type": "RETURNABLE", "until": "2026-12-14" },
+  "lineItems": [
+    { "name": "Manteau de laine", "total": { "amount": "150.00", "currency": "CAD" } },
+    { "name": "Boucles d’oreilles", "total": { "amount": "20.00", "currency": "CAD" }, "returns": { "type": "FINAL_SALE" } }
+  ]
+}
+```
+
+- `RETURNABLE` : contre remboursement. `STORE_CREDIT` : contre un crédit en magasin seulement. `EXCHANGE_ONLY` : contre un autre article seulement. `FINAL_SALE` : pas du tout.
+- `until` est le dernier jour, sous forme de date. Calculez-la à partir de la vente : envoyez `2026-12-14`, pas « 30 jours ».
+- Gardez les conditions en toutes lettres dans `merchant.policies.returns`.
+
+## Le reçu d’origine
+
+`attachment` est le PDF ou l’image que le client a reçu. Donnez à Smartbills une `url` HTTPS lisible sans connexion, et son `contentType` : `application/pdf`, `image/png`, `image/jpeg` ou `image/webp`, 10 Mo au plus. Ajoutez une `thumbnailUrl` si vous en avez une petite image.
+
+Les plateformes de cartes ne voient jamais votre adresse : elles reçoivent un lien Smartbills qui lit le fichier chez vous quand quelqu’un l’ouvre. Gardez le fichier en place tant qu’on peut vous redemander le reçu.
 
 ## Les règles vérifiées par Smartbills
 

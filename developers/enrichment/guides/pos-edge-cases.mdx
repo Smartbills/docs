@@ -33,11 +33,11 @@ Use the time of the sale in `date`, not the time of the upload.
 
 When you know the original sale, a return is a refund: it goes in the `refunds[]` of that sale's receipt.
 
-When you do not, the return is its own receipt. The customer had no receipt, or the sale is too old. Give it its own `receiptId`, make its amounts negative and keep quantities positive:
+When you do not, the return is its own receipt. The customer had no receipt, or the sale is too old. Give it its own `id`, make its amounts negative and keep quantities positive:
 
 ```json A sweater returned without its receipt
 {
-  "receiptId": "rcpt_return_77",
+  "id": "rcpt_return_77",
   "date": "2026-11-20T12:05:00-05:00",
   "merchant": { "name": "Example Shop" },
   "lineItems": [

@@ -9,14 +9,14 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 
 **Obtenir des reçus**
 
-- Transactions : en envoyer une ou jusqu’à 100, les mettre à jour, les obtenir, les lister; obtenir le reçu et le supprimer. `clientReference` est unique par transaction.
+- Transactions : en envoyer une ou jusqu’à 100, les mettre à jour, les annuler, les obtenir, les lister; obtenir le reçu. `clientReference` est unique par transaction.
 - Usages `EXPENSE`, `CARDHOLDER_VIEW` et `DISPUTE`.
 - Reçus dans la réponse quand ils sont prêts en environ 4 secondes, sinon par webhook signé.
-- Événements webhook : `receipt.completed`, `receipt.updated` et `receipt.revoked`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
+- Événements webhook : `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
 - Webhooks réessayés pendant 72 heures, journal de livraison gardé 30 jours, et renvoi d’un événement.
 - `match.confidence` sur chaque appariement : `CERTAIN`, `STRONG` ou `LIKELY`.
-- Reçus gardés 72 heures; nouvelles versions, avec remboursements et échanges, et retraits envoyés pendant 180 jours après que le reçu a été trouvé. Après 72 heures, Smartbills redemande le reçu à la source, sur demande.
-- Reçu en PDF avec `Accept: application/pdf`, si activé.
+- `cost` sur chaque transaction dont le reçu a été trouvé.
+- Sur un reçu : identifiants de produit Smartbills, rabais et politique de retour de chaque article, vendeur derrière une application de livraison ou une place de marché, et lien vers le reçu d’origine.
 
 **Fournir des reçus**
 

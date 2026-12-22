@@ -1,4 +1,3 @@
-import { writeFileSync } from 'node:fs';
 import type { Receipt } from '@smartbills/transaction-enrichment';
 
 declare function store(transactionId: string, receipt: Receipt | null | undefined): Promise<void>;
@@ -42,8 +41,8 @@ const smartbills = new TransactionEnrichmentClient({
     { idempotencyKey: 'card-8f2a41c0' },
   );
 
-  if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt?.content);
-  // PENDING: the result arrives in a receipt.completed webhook.
+  if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt);
+  // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
   // [end findReceipt]
 }
 {
@@ -75,7 +74,7 @@ const smartbills = new TransactionEnrichmentClient({
 {
   // [start getTransaction]
   const transaction = await smartbills.transactions.getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-  console.log(transaction.status, transaction.receipt?.content);
+  console.log(transaction.status, transaction.cost, transaction.receipt);
   // [end getTransaction]
 }
 {
@@ -90,23 +89,20 @@ const smartbills = new TransactionEnrichmentClient({
     card: { brand: 'VISA', first6: '424242', last4: '4242' },
     references: { acquirerReferenceNumber: '74537606319123456789012' },
   });
-  console.log(transaction.status); // PENDING: the result arrives in a receipt.completed webhook
+  console.log(transaction.status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
   // [end updateTransaction]
 }
 {
   // [start getReceipt]
   const receipt = await smartbills.transactions.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-  console.log(receipt.content);
-
-  // The same receipt as a PDF:
-  writeFileSync('receipt.pdf', await smartbills.transactions.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+  console.log(receipt.lineItems, receipt.attachment?.url);
   // [end getReceipt]
 }
 {
-  // [start deleteReceipt]
-  // Pass the version you stored: a newer one is never deleted unseen.
-  await smartbills.transactions.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
-  // [end deleteReceipt]
+  // [start cancelTransaction]
+  // Stops the search, for example when the authorization was reversed.
+  await smartbills.transactions.cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+  // [end cancelTransaction]
 }
 {
   // [start listEvents]

@@ -12,7 +12,7 @@ Pour les sources de reçus. Vous hébergez trois points de terminaison sous une 
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/fr/enrichment/reference/hosted-receipt-search) | Obligatoire | Smartbills demande le reçu d’une transaction, déjà acheminée vers un de vos marchands. | 2,5 s |
 | [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Pour la surveillance seulement. | 1 s |
-| [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt) | Obligatoire | Smartbills récupère la version actuelle d’un reçu qu’une plateforme de cartes demande après 72 heures. | 2,5 s |
+| [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt) | Obligatoire | Smartbills récupère la version actuelle d’un reçu que vous avez renvoyé. | 2,5 s |
 
 Les recherches et les récupérations de reçus portent un jeton à [vérifier](/fr/enrichment/guides/verify-smartbills-token). Les trois points de terminaison doivent ignorer les champs inconnus.
 
@@ -49,7 +49,7 @@ Smartbills envoie une transaction par recherche, déjà acheminée vers un march
 
 - `transaction.merchant.id` est votre propre identifiant de marchand, toujours présent.
 - `requester` donne le type de la plateforme de cartes et un identifiant pseudonyme stable, jamais son nom, sauf s’il l’autorise.
-- `watch.until` indique jusqu’à quand le reçu est suivi : 180 jours après la recherche. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
+- `watch.until` indique jusqu’à quand le reçu est suivi. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
 - Tout champ sauf `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` et `transaction.merchant.id` peut être `null` ou absent.
 
 ## Rendre les nouvelles tentatives sûres
@@ -83,7 +83,7 @@ Répondez à chaque recherche que vous avez pu évaluer par HTTP `200`, un `stat
   "status": "FOUND",
   "match": { "rule": "AUTHORIZATION_CODE", "paymentIndex": 0 },
   "receiptVersion": 1,
-  "receipt": { "receiptId": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
+  "receipt": { "id": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
 }
 ```
 

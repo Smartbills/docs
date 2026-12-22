@@ -9,7 +9,7 @@ For receipt sources building receipts, and card platforms reading them. Every `F
 
 ```json Example Bistro, dinner for one
 {
-  "receiptId": "rcpt_8f41c2",
+  "id": "rcpt_8f41c2",
   "orderNumber": "1042",
   "date": "2026-11-14T19:41:37-05:00",
   "merchant": {
@@ -28,8 +28,8 @@ For receipt sources building receipts, and card platforms reading them. Every `F
     "timezone": "America/Toronto"
   },
   "lineItems": [
-    { "id": "li_1", "name": "Margherita pizza", "type": "PRODUCT", "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
-    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "quantity": "2", "price": { "amount": "2.00", "currency": "CAD" }, "subTotal": { "amount": "4.00", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
+    { "id": "li_1", "name": "Margherita pizza", "type": "PRODUCT", "product": { "id": "menu-118", "sku": "PIZZA-MARG" }, "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
+    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "product": { "id": "menu-204" }, "quantity": "2", "price": { "amount": "2.25", "currency": "CAD" }, "subTotal": { "amount": "4.50", "currency": "CAD" }, "discounts": [ { "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } } ], "totalDiscounts": { "amount": "0.50", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
   ],
   "taxes": [
     { "name": "GST", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false, "taxIdentificationNumber": "123456789 RT0001" },
@@ -45,15 +45,18 @@ For receipt sources building receipts, and card platforms reading them. Every `F
       "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" }, "emv": { "applicationId": "A0000000031010", "applicationName": "VISA CREDIT" } }
     }
   ],
-  "subTotal": { "amount": "20.00", "currency": "CAD" },
+  "subTotal": { "amount": "20.50", "currency": "CAD" },
+  "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
   "totalTaxes": { "amount": "3.00", "currency": "CAD" },
   "totalTip": { "amount": "4.61", "currency": "CAD" },
   "total": { "amount": "27.61", "currency": "CAD" },
-  "taxesIncluded": false
+  "taxesIncluded": false,
+  "returns": { "type": "FINAL_SALE" },
+  "attachment": { "fileName": "receipt-1042.pdf", "contentType": "application/pdf", "url": "https://files.examplepos.com/receipts/8f41c2.pdf" }
 }
 ```
 
-The totals add up: `20.00` of line items plus `3.00` of taxes is `23.00` paid, plus a `4.61` tip makes the `27.61` the card was charged.
+The totals add up: `20.50` of line items, less a `0.50` discount, plus `3.00` of taxes is `23.00` paid, plus a `4.61` tip makes the `27.61` the card was charged.
 
 ## Core fields
 
@@ -61,12 +64,12 @@ The totals add up: `20.00` of line items plus `3.00` of taxes is `23.00` paid, p
 
 | Required | Field | How to fill it |
 | --- | --- | --- |
-| Required | `receiptId` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
+| Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
 | Expected | `orderNumber` | The store's own order number. |
 | Required | `date` | Sale date and time, with its offset. |
 | Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
 | Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `totalDiscounts`, `totalTaxes` and `sku` when known; `relatedId` pointing to an industry block. |
+| Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
 | Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
 | Required | `payments[]` | `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
 | Required | `total` | What the sale came to. |
@@ -74,13 +77,71 @@ The totals add up: `20.00` of line items plus `3.00` of taxes is `23.00` paid, p
 | Expected | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentIndex`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
 | Expected | `exchanges[]` | Each exchange: `id`, `exchangedAt`, `returnedItems[]`, `newItems[]`, and the `difference` paid, negative when money was given back. |
 | Expected | Industry block | When the sale is a stay, flight, rental, ride, shipment or subscription. |
-| Should | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | When the sale has them. Each discount and fee has a `name` and a `total`. |
+| Expected | `seller` | Who sold it, when you charged the card for another business. See [delivery apps and marketplaces](#delivery-apps-and-marketplaces). |
+| Should | `returns` | Whether it can be returned, and until when. See [return policy](#return-policy). |
+| Should | `attachment` | The original PDF or image. See [the original receipt](#the-original-receipt). |
+| Should | `discounts[]`, `fees[]`, `totalDiscounts`, `totalFees` | When the sale has them. Each discount and fee has a `name` and a `total`. A discount on one item goes on its line; `totalDiscounts` counts them all. |
 | Should | `payments[].card.emv` | `applicationId` and `applicationName`, as printed on chip receipts. |
 | Should | `merchant.support` | Customer service `phoneNumber`, `email`, `website` and `instructions`. |
 | Should | `merchant.policies` | `returns`, `cancellation` and `terms`, each with a `summary` up to 250 characters, a `url`, and the full `text` up to 200,000 characters when available. |
 | Should | `note` | The store's message, as printed. |
 
 Line item types: `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Units: `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Payment types: `CARD`, `CASH`, `BANK_ACCOUNT`, and `EXTERNAL` for a gift card, store credit, points or any other tender.
+
+## Products
+
+`lineItems[].product` says exactly what was sold, so a card platform recognizes the same product on another receipt.
+
+| Field | How to fill it |
+| --- | --- |
+| `id` | Your own ID for the exact product, down to its size and color, at most 128 characters. It never changes and is never reused for another product. |
+| `gtin` | The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. |
+| `sku` | The merchant's stock number, passed on as it is. |
+
+Card platforms never see your `id`. Smartbills gives them its own instead: the same at every store for a product with a barcode, one per merchant for the others. Send the `gtin` whenever you have it, even when you also send your `id`. A barcode the store prints itself, such as for weighed produce, counts at that merchant only. A `gtin` that isn't a valid barcode number is taken out, and the receipt is still accepted.
+
+Leave `product` out for a service, a fee, or an item typed in at the counter.
+
+## Delivery apps and marketplaces
+
+You charged the card for something another business sold: you are the `merchant`, and that business is the `seller`.
+
+```json A delivery order
+{
+  "merchant": { "name": "Example Eats", "website": "https://eats.example.com" },
+  "seller": { "name": "Example Bistro", "address": { "line1": "1200 Rue Example", "city": "Montréal", "state": "QC", "postalCode": "H2X 1Y4", "countryCode": "CA" } },
+  "fees": [
+    { "name": "Delivery fee", "total": { "amount": "3.99", "currency": "CAD" } },
+    { "name": "Service fee", "total": { "amount": "2.50", "currency": "CAD" } }
+  ]
+}
+```
+
+When one cart has items from several sellers, put `seller` on each line item instead. The restaurant's own point of sale is not asked: it did not charge the card.
+
+## Return policy
+
+`returns` says whether the purchase can be returned. Put it on the receipt, and on a line item only where it differs.
+
+```json Returnable until December 14, except one item
+{
+  "returns": { "type": "RETURNABLE", "until": "2026-12-14" },
+  "lineItems": [
+    { "name": "Wool coat", "total": { "amount": "150.00", "currency": "CAD" } },
+    { "name": "Earrings", "total": { "amount": "20.00", "currency": "CAD" }, "returns": { "type": "FINAL_SALE" } }
+  ]
+}
+```
+
+- `RETURNABLE`: for the money back. `STORE_CREDIT`: for store credit only. `EXCHANGE_ONLY`: for another item only. `FINAL_SALE`: not at all.
+- `until` is the last day, as a date. Work it out from the sale: send `2026-12-14`, not "30 days".
+- Keep the conditions in words in `merchant.policies.returns`.
+
+## The original receipt
+
+`attachment` is the PDF or image the customer got. Give Smartbills an HTTPS `url` it can read without signing in, and its `contentType`: `application/pdf`, `image/png`, `image/jpeg` or `image/webp`, up to 10 MB. Add a `thumbnailUrl` when you have a small image of it.
+
+Card platforms never see your address: they get a Smartbills link that reads the file from you when someone opens it. Keep the file there for as long as you can be asked for the receipt.
 
 ## Rules Smartbills checks
 

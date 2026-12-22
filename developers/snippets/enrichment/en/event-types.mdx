@@ -2,6 +2,7 @@
 
 | Event | When |
 | --- | --- |
-| [`receipt.completed`](/enrichment/reference/event-receipt-completed) | A `PENDING` transaction reached a final status. Not sent when the answer to `POST /v1/transactions` already said so. When `FOUND`, it carries the full receipt, so no further call is needed. |
-| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | A receipt you got has a new version, after a refund, an exchange or a correction. The transaction carries the whole receipt with a higher `version`. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found. |
-| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | The receipt source withdrew a receipt you got (a wrong match, or the merchant took it back). Delete your copy. Sent until `receipt.updatesUntilAt`, 180 days after the receipt was found. |
+| [`receipt.found`](/enrichment/reference/event-receipt-found) | The receipt of a `PENDING` transaction was found. The transaction carries the full receipt and what it cost, so no further call is needed. Not sent when the answer to your request already had it. |
+| [`receipt.not_found`](/enrichment/reference/event-receipt-not-found) | The search for a `PENDING` transaction ended without a receipt. `status` says how: `NOT_FOUND`, `MULTIPLE_FOUND` when several sales fit, or `FAILED`; `reason` says why. Nothing is charged. When you learn more about the transaction, update it to search again. Not sent when the answer to your request already said so. |
+| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | A receipt you got changed: a refund, an exchange or a correction. The transaction carries the whole receipt as it now stands; replace yours with it. |
+| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | The source withdrew a receipt you got: it was a wrong match, or the merchant took it back. The transaction is `REVOKED` and has no receipt any more. Stop using yours. |

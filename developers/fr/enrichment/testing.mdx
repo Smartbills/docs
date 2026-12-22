@@ -41,7 +41,7 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions" \
 - [ ] `SBTEST *REVOKED` supprime votre reçu conservé.
 - [ ] `SBTEST *NOT READY` et `SBTEST *FOUND SLOW` restent `PENDING` dans votre système, sans erreur ni délai dépassé.
 - [ ] `SBTEST *HOTEL` et `SBTEST *RIDE` affichent correctement leurs blocs sectoriels.
-- [ ] [Supprimer le reçu](/fr/enrichment/reference/delete-receipt) d’une transaction `FOUND` le laisse `DELETED`; pour une transaction `PENDING`, elle devient `CANCELLED`.
+- [ ] [Annuler](/fr/enrichment/reference/cancel-transaction) une transaction `PENDING` la laisse `CANCELLED`.
 
 ## Scénarios de conformité pour les sources
 
@@ -162,4 +162,4 @@ Après 5 recherches en échec de suite, Smartbills met en pause les recherches v
 ## Journaux utiles
 
 - Les sources de reçus lisent [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
-- Les plateformes de cartes lisent [Lister les transactions](/fr/enrichment/reference/list-transactions), filtrées par `status`, `receiptStatus` ou `clientReference`, et [Lister les événements webhook](/fr/enrichment/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.
+- Les plateformes de cartes lisent [Lister les transactions](/fr/enrichment/reference/list-transactions), filtrées par `status` ou `clientReference`, et [Lister les événements webhook](/fr/enrichment/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.

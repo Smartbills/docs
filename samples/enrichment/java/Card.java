@@ -37,8 +37,8 @@ class Card {
                 new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
                 "card-8f2a41c0"); // the idempotency key
 
-        if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt().content());
-        // PENDING: the result arrives in a receipt.completed webhook.
+        if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt());
+        // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         // [end findReceipt]
     }
 
@@ -68,7 +68,7 @@ class Card {
     static void getTransaction(TransactionEnrichmentClient smartbills) throws Exception {
         // [start getTransaction]
         var transaction = smartbills.transactions().getById("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-        System.out.println(transaction.status() + " " + transaction.receipt());
+        System.out.println(transaction.status() + " " + transaction.cost() + " " + transaction.receipt());
         // [end getTransaction]
     }
 
@@ -82,25 +82,22 @@ class Card {
                 new TransactionCard("VISA", "424242", "4242", null, null),
                 null);
         var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
-        System.out.println(transaction.status()); // PENDING: the result arrives in a receipt.completed webhook
+        System.out.println(transaction.status()); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
         // [end updateTransaction]
     }
 
     static void getReceipt(TransactionEnrichmentClient smartbills) throws Exception {
         // [start getReceipt]
         var receipt = smartbills.transactions().getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-        System.out.println(receipt.content());
-
-        // The same receipt as a PDF:
-        Files.write(Path.of("receipt.pdf"), smartbills.transactions().getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+        System.out.println(receipt.lineItems() + " " + receipt.attachment());
         // [end getReceipt]
     }
 
-    static void deleteReceipt(TransactionEnrichmentClient smartbills) throws Exception {
-        // [start deleteReceipt]
-        // Pass the version you stored: a newer one is never deleted unseen.
-        smartbills.transactions().deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
-        // [end deleteReceipt]
+    static void cancelTransaction(TransactionEnrichmentClient smartbills) throws Exception {
+        // [start cancelTransaction]
+        // Stops the search, for example when the authorization was reversed.
+        smartbills.transactions().cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", null);
+        // [end cancelTransaction]
     }
 
     static void listEvents(TransactionEnrichmentClient smartbills) throws Exception {

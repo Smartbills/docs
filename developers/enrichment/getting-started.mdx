@@ -21,7 +21,6 @@ Agree with Smartbills on what you will build and what you need from each other.
     - [ ] Choose your purposes: `EXPENSE` for expense reports and accounting, `CARDHOLDER_VIEW` for receipts shown in a banking or card app, `DISPUTE` for a dispute file. See [use cases](/enrichment/use-cases).
     - [ ] Decide when your system sends transactions. It must be automatic, from your own records, for example when a transaction posts or settles. Never on a cardholder's question.
     - [ ] Map the transaction data you hold to the transaction object of [Find the receipt of a transaction](/enrichment/reference/find-receipt), and check it against the [field recommendations](/enrichment/field-recommendations). The more identifiers you send, the more receipts you get.
-    - [ ] Decide how a stored receipt changes in your system: for 180 days after it was found, you receive its refunds, exchanges and corrections, and any withdrawal.
     - [ ] Sign the partner agreement and the data processing agreement.
     - [ ] Give Smartbills the public key you will sign client assertions with. Receive your sandbox client ID.
   </Tab>
@@ -49,7 +48,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
     - [ ] [Update the transaction](/enrichment/reference/update-transaction) when it changes before its receipt is found: it cleared, a tip was added. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
     - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (the Webhooks page of your integration) before you send transactions. Keep the signing secret it shows once.
     - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on `X-Smartbills-Event-Id`. See [webhooks and events](/enrichment/guides/webhooks-and-events).
-    - [ ] Store the receipt. Smartbills keeps a copy for 72 hours; [delete it](/enrichment/reference/delete-receipt) sooner if you prefer. Use `match.confidence` to decide how to attach it.
+    - [ ] Store the receipt. Use `match.confidence` to decide how to attach it.
     - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/enrichment/codes-and-formats#transaction-reasons).
     - [ ] Handle `receipt.updated`, which replaces your stored receipt, and `receipt.revoked`, which deletes it.
     - [ ] Reconcile daily with [List transactions](/enrichment/reference/list-transactions) and [List webhook events](/enrichment/reference/list-events).

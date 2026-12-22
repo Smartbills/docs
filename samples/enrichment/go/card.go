@@ -61,9 +61,9 @@ func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	}
 
 	if transaction.Status == "FOUND" {
-		store(transaction.ID, transaction.Receipt.Content)
+		store(transaction.ID, transaction.Receipt)
 	}
-	// PENDING: the result arrives in a receipt.completed webhook.
+	// PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 	// [end findReceipt]
 	return nil
 }
@@ -112,7 +112,7 @@ func getTransaction(ctx context.Context, smartbills *te.Client) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(transaction.Status, transaction.Receipt)
+	fmt.Println(transaction.Status, transaction.Cost, transaction.Receipt)
 	// [end getTransaction]
 	return nil
 }
@@ -131,7 +131,7 @@ func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(transaction.Status) // PENDING: the result arrives in a receipt.completed webhook
+	fmt.Println(transaction.Status) // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
 	// [end updateTransaction]
 	return nil
 }
@@ -142,26 +142,19 @@ func getReceipt(ctx context.Context, smartbills *te.Client) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println(receipt.Content)
-
-	// The same receipt as a PDF:
-	pdf, err := smartbills.Transactions.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-	if err != nil {
-		return err
-	}
-	os.WriteFile("receipt.pdf", pdf, 0o600)
+	fmt.Println(receipt.LineItems, receipt.Attachment)
 	// [end getReceipt]
 	return nil
 }
 
-func deleteReceipt(ctx context.Context, smartbills *te.Client) error {
-	// [start deleteReceipt]
-	// Pass the version you stored: a newer one is never deleted unseen.
-	_, err := smartbills.Transactions.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+func cancelTransaction(ctx context.Context, smartbills *te.Client) error {
+	// [start cancelTransaction]
+	// Stops the search, for example when the authorization was reversed.
+	_, err := smartbills.Transactions.Cancel(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", nil)
 	if err != nil {
 		return err
 	}
-	// [end deleteReceipt]
+	// [end cancelTransaction]
 	return nil
 }
 

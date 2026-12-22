@@ -9,7 +9,7 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
 
 <AccordionGroup>
   <Accordion title="Do I get the receipt in the answer?">
-    Yes, when it is ready within about 4 seconds: the answer is `200` with the full receipt, and no webhook follows. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed `receipt.completed` webhook. `CARDHOLDER_VIEW` and `DISPUTE` transactions always answer `202`, unless Smartbills turned real time on for you.
+    Yes, when it is ready within about 4 seconds: the answer is `200` with the full receipt, and no webhook follows. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed webhook, `receipt.found` or `receipt.not_found`. `CARDHOLDER_VIEW` and `DISPUTE` transactions always answer `202`, unless Smartbills turned real time on for you.
   </Accordion>
   <Accordion title="Can we look up a receipt when a cardholder taps a transaction?">
     No. Send transactions automatically from your own records, for example when the transaction posts. When the cardholder taps it, show the receipt you already stored. A request never carries free text or anything the cardholder typed.
@@ -23,23 +23,20 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
   <Accordion title="Why NOT_ROUTABLE when the merchant uses a source we know is connected?">
     Either that merchant is not registered yet, it opted out, it is in a sensitive category, or the transaction did not carry the routing values its source registered. You are never told which. Send more routing values; see [field recommendations](/enrichment/field-recommendations).
   </Accordion>
-  <Accordion title="Can we get the receipt again if we lost it?">
-    Yes, for 180 days after it was found. Smartbills returns its copy during the first 72 hours. After that, [Get the receipt of a transaction](/enrichment/reference/get-receipt) asks the source again and returns the current version. It answers `410` when you deleted the receipt yourself or the source withdrew it. Use it to recover a receipt, not each time someone opens a purchase.
-  </Accordion>
-  <Accordion title="Do we have to delete receipts?">
-    No. Smartbills deletes its copy after 72 hours. [Delete the receipt](/enrichment/reference/delete-receipt) does it now, once you stored yours. Refunds and corrections still reach you.
-  </Accordion>
-  <Accordion title="What happens after a refund or an exchange?">
-    The source sends the new version of the receipt and you get `receipt.updated`, with the full receipt and the refund or exchange in it, for 180 days after the receipt was found. There is nothing to turn on.
-  </Accordion>
   <Accordion title="What happens if our webhook endpoint is down?">
-    Smartbills retries for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt. Then it marks the event `FAILED`. [List webhook events](/enrichment/reference/list-events) shows each delivery, and [Send an event again](/enrichment/reference/redeliver-event) redelivers one once you are back. If the receipt expired in the meantime, [get it](/enrichment/reference/get-receipt): Smartbills asks its source again.
+    Smartbills retries for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt. Then it marks the event `FAILED`. [List webhook events](/enrichment/reference/list-events) shows each delivery, and [Send an event again](/enrichment/reference/redeliver-event) redelivers one once you are back.
   </Accordion>
   <Accordion title="Where do we set our webhook URL?">
     In the [developer console](https://developers.smartbills.io), on the Webhooks page of each integration. The signing secret is shown once, when you first save the URL, and you can rotate it there.
   </Accordion>
-  <Accordion title="Can we get a PDF?">
-    [Get the receipt of a transaction](/enrichment/reference/get-receipt) with `Accept: application/pdf` returns the receipt rendered as a PDF while it is `AVAILABLE`, if PDF is enabled for your client. Otherwise it answers `406` with `FORMAT_NOT_AVAILABLE`.
+  <Accordion title="Can we get the original receipt, such as the PDF?">
+    Yes, when its source has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
+  </Accordion>
+  <Accordion title="What does a receipt cost us?">
+    `cost` on the transaction is what Smartbills charges you for its receipt, before tax. It is set when the receipt is found and never changes after, so it always agrees with your invoice. A search that finds nothing costs nothing, and neither does the sandbox.
+  </Accordion>
+  <Accordion title="Is a product the same at every store?">
+    A product with a barcode has the same `product.id` everywhere. One without, such as a dish on a menu, has an ID of its own at each merchant. An item its source did not identify has none: Smartbills never guesses from a name.
   </Accordion>
   <Accordion title="Which source served the receipt?">
     You are not told: card platforms never learn which source served a merchant or the source's merchant ID. The receipt names the merchant and the store.

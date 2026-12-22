@@ -3,8 +3,9 @@
 | Statut | Final | Signification |
 | --- | --- | --- |
 | `PENDING` | Non | Smartbills cherche encore. reason peut indiquer NOT_READY en attendant que la vente soit finalisée. |
-| `FOUND` | Oui | Une vente correspond. Le reçu est dans receipt.content jusqu’à ce que vous le supprimiez ou que 72 heures passent. |
+| `FOUND` | Oui | Une vente correspond. Le reçu est dans receipt, et ce qu’il vous a coûté dans cost. |
 | `NOT_FOUND` | Oui | Aucun reçu. reason indique pourquoi. |
 | `MULTIPLE_FOUND` | Oui | Plusieurs ventes correspondent et personne ne devine. candidateCount indique combien. Aucun reçu. |
-| `CANCELLED` | Oui | Vous avez arrêté la recherche en supprimant le reçu pendant qu’elle était PENDING. |
+| `CANCELLED` | Oui | Vous avez arrêté la recherche pendant qu’elle était PENDING. |
 | `FAILED` | Oui | Smartbills n’a pas pu terminer : la source de reçus est restée indisponible ou son reçu a échoué à la validation. |
+| `REVOKED` | Oui | Le reçu a été trouvé, puis sa source l’a retiré. Ne l’utilisez plus. |

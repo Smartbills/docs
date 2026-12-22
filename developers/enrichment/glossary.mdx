@@ -49,7 +49,7 @@ A point-of-sale, hotel, rental, ride, airline or e-commerce system that supplies
 
 ## Receipt update
 
-A new version of a receipt that its source sends after a refund, an exchange or a correction. The card platform gets it in `receipt.updated`, for 180 days after the receipt was found. [More](/enrichment/guides/receipt-updates)
+A new version of a receipt that its source sends after a refund, an exchange or a correction. The card platform gets it in `receipt.updated`. [More](/enrichment/guides/receipt-updates)
 
 ## Routing values
 
@@ -77,8 +77,8 @@ A card or bank transaction you send to get its receipt. The answer is `200` with
 
 ## Webhook
 
-A signed event Smartbills sends to a card platform: `receipt.completed`, `receipt.updated` or `receipt.revoked`. [More](/enrichment/guides/webhooks-and-events)
+A signed event Smartbills sends to a card platform: `receipt.found`, `receipt.not_found`, `receipt.updated` or `receipt.revoked`. [More](/enrichment/guides/webhooks-and-events)
 
 ## Withdrawal
 
-A source takes a receipt back, for example because it went to the wrong transaction. Card platforms get `receipt.revoked` and delete it. [More](/enrichment/guides/receipt-updates)
+A source takes a receipt back, for example because it went to the wrong transaction. Card platforms get `receipt.revoked` and stop using it. [More](/enrichment/guides/receipt-updates)

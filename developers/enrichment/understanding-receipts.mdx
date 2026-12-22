@@ -1,6 +1,6 @@
 ---
 title: 'Understanding receipts'
-description: 'What a receipt contains: line items, every tax, the tip, payments, refunds, exchanges and industry details, and how sure each match is.'
+description: 'What a receipt contains: line items with their products, every tax, the tip, payments, refunds, exchanges and industry details, and how sure each match is.'
 ---
 
 Every `FOUND` transaction carries one full, itemized receipt in the Smartbills shape. There is no summary form: receipt sources fill every part that applies, and card platforms get it as is. The [receipt fields guide](/enrichment/guides/receipt-fields) has every field and an example.
@@ -10,13 +10,27 @@ Every `FOUND` transaction carries one full, itemized receipt in the Smartbills s
 | Part | What it holds |
 | --- | --- |
 | Merchant and location | The business name, the store's address and phone number, its category code and time zone. |
-| Line items | Each line as sold: name, type, quantity with its unit, unit price and total, with its discounts, taxes and SKU when known. |
+| Line items | Each line as sold: name, type, quantity with its unit, unit price and total, with its product, discounts and taxes when known. |
 | Taxes | Each tax as printed: name, rate, amount, whether it is included in prices, and the tax number when the receipt shows one. |
 | Payments | How the sale was paid: the amount before tip, the tip, cash back and surcharge, what the payment charged, and for a card the authorization code and how it was presented. |
 | Totals | Subtotal, total taxes, total tip and total. |
 | Refunds and exchanges | Each refund and exchange, when it happened, the items and the payment involved. |
+| Returns | Until when it can be returned, and how: for the money back, store credit or an exchange only, or not at all. An item can differ from the rest. |
+| Original receipt | A link to the PDF or image the customer got, when the source has it. |
 
 Discounts, fees, the merchant's support contacts and policies, and the store's note come too when the sale has them.
+
+## Products
+
+An item's `product.id` is Smartbills' own ID. A product with a barcode has the same ID at every store, whichever source sent the receipt, so you can recognize it from one purchase to the next. A product without one, such as a dish on a menu, has an ID of its own at each merchant. When the source did not identify the item, there is no ID: a name is never enough.
+
+## Delivery apps and marketplaces
+
+`merchant` is who charged the card, so it agrees with the card statement. When someone else sold the items, such as the restaurant of a delivery order, `seller` names them. When a receipt has items from several sellers, each item has its own `seller`.
+
+## What the receipt costs
+
+`cost` on the transaction is what Smartbills charges you for the receipt. It is set when the receipt is found and is the amount on your invoice.
 
 ## How the totals add up
 
@@ -50,7 +64,3 @@ The receipt source says which [matching rule](/enrichment/guides/matching-rules)
 | `LIKELY` | The card's first six and last four, or the amount, date and last four | Ask the cardholder to confirm the receipt before attaching it. |
 
 When more than one sale fits, nobody guesses: the transaction ends `MULTIPLE_FOUND`, with no receipt.
-
-## After delivery
-
-Store the receipt when you get it. Smartbills keeps a copy for 72 hours, or until you [delete it](/enrichment/reference/delete-receipt). For 180 days after the receipt was found, the source sends each new version, after a refund, an exchange or a correction, and any withdrawal: see [receipt updates](/enrichment/guides/receipt-updates).

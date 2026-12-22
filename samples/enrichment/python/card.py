@@ -41,8 +41,8 @@ transaction = smartbills.transactions.find_receipt(
 
 receipt = transaction.get("receipt")
 if transaction["status"] == "FOUND" and receipt:
-    store(transaction["id"], receipt["content"])
-# PENDING: the result arrives in a receipt.completed webhook.
+    store(transaction["id"], receipt)
+# PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 # [end findReceipt]
 
 # [start findReceipts]
@@ -72,7 +72,7 @@ for transaction in page["data"]:
 
 # [start getTransaction]
 transaction = smartbills.transactions.get_by_id("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-print(transaction["status"], transaction.get("receipt"))
+print(transaction["status"], transaction.get("cost"), transaction.get("receipt"))
 # [end getTransaction]
 
 # [start updateTransaction]
@@ -89,21 +89,18 @@ transaction = smartbills.transactions.update(
         "references": {"acquirerReferenceNumber": "74537606319123456789012"},
     },
 )
-print(transaction["status"])  # PENDING: the result arrives in a receipt.completed webhook
+print(transaction["status"])  # PENDING: the result arrives by webhook, receipt.found or receipt.not_found
 # [end updateTransaction]
 
 # [start getReceipt]
 receipt = smartbills.transactions.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-print(receipt["content"])
-
-# The same receipt as a PDF:
-Path("receipt.pdf").write_bytes(smartbills.transactions.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+print(receipt["lineItems"], receipt.get("attachment"))
 # [end getReceipt]
 
-# [start deleteReceipt]
-# Pass the version you stored: a newer one is never deleted unseen.
-smartbills.transactions.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
-# [end deleteReceipt]
+# [start cancelTransaction]
+# Stops the search, for example when the authorization was reversed.
+smartbills.transactions.cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+# [end cancelTransaction]
 
 # [start listEvents]
 page = smartbills.events.list(delivery_status="FAILED", limit=50)

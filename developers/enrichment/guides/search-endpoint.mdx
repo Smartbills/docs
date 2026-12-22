@@ -12,7 +12,7 @@ For receipt sources. You host three endpoints under one HTTPS base URL, register
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/enrichment/reference/hosted-receipt-search) | Must | Smartbills asks for the receipt of one transaction, already routed to one of your merchants. | 2.5 s |
 | [`GET {baseUrl}/health`](/enrichment/reference/hosted-health) | Must | Answers `UP`, `DEGRADED` or `DOWN` with your clock. For monitoring only. | 1 s |
-| [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt) | Must | Smartbills fetches the current version of a receipt that a card platform asks for after 72 hours. | 2.5 s |
+| [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt) | Must | Smartbills fetches the current version of a receipt you returned. | 2.5 s |
 
 Searches and receipt fetches carry a token to [verify](/enrichment/guides/verify-smartbills-token). All three endpoints must ignore fields they do not know.
 
@@ -49,7 +49,7 @@ Smartbills sends one transaction per search, already routed to one merchant, so 
 
 - `transaction.merchant.id` is your own merchant ID, always present.
 - `requester` gives the card platform's type and a stable pseudonymous ID, never its name unless the card platform allows it.
-- `watch.until` tells you how long the receipt is watched: 180 days after the search. If you answer `FOUND`, save it on the sale: it marks the receipts whose changes you [report](/enrichment/guides/receipt-updates).
+- `watch.until` tells you how long the receipt is watched. If you answer `FOUND`, save it on the sale: it marks the receipts whose changes you [report](/enrichment/guides/receipt-updates).
 - Any field except `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` and `transaction.merchant.id` may be `null` or absent.
 
 ## Make retries safe
@@ -83,7 +83,7 @@ Answer every search you could evaluate with HTTP `200`, a `status` and the `sear
   "status": "FOUND",
   "match": { "rule": "AUTHORIZATION_CODE", "paymentIndex": 0 },
   "receiptVersion": 1,
-  "receipt": { "receiptId": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
+  "receipt": { "id": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
 }
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: 'Comprendre les reçus'
-description: 'Ce que contient un reçu : articles, chaque taxe, pourboire, paiements, remboursements, échanges et détails sectoriels, et le degré de certitude de chaque correspondance.'
+description: 'Ce que contient un reçu : articles et leurs produits, chaque taxe, pourboire, paiements, remboursements, échanges et détails sectoriels, et le degré de certitude de chaque correspondance.'
 ---
 
 Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format Smartbills. Il n’existe pas de version abrégée : les sources de reçus remplissent chaque partie qui s’applique, et les plateformes de cartes le reçoivent tel quel. Le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields) décrit chaque champ, avec un exemple.
@@ -10,13 +10,27 @@ Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format 
 | Partie | Contenu |
 | --- | --- |
 | Marchand et emplacement | Le nom de l’entreprise, l’adresse et le téléphone du magasin, son code de catégorie et son fuseau horaire. |
-| Articles | Chaque ligne telle que vendue : nom, type, quantité avec son unité, prix unitaire et total, avec ses rabais, ses taxes et son code SKU s’ils sont connus. |
+| Articles | Chaque ligne telle que vendue : nom, type, quantité avec son unité, prix unitaire et total, avec son produit, ses rabais et ses taxes s’ils sont connus. |
 | Taxes | Chaque taxe telle qu’imprimée : nom, taux, montant, si elle est incluse dans les prix, et le numéro de taxe quand le reçu l’affiche. |
 | Paiements | Comment la vente a été payée : le montant avant pourboire, le pourboire, l’argent remis et les frais supplémentaires, le montant débité, et pour une carte, le code d’autorisation et la façon dont elle a été présentée. |
 | Totaux | Sous-total, total des taxes, total des pourboires et total. |
 | Remboursements et échanges | Chaque remboursement et chaque échange, sa date, les articles et le paiement concernés. |
+| Retours | Jusqu’à quand et comment on peut retourner l’achat : contre remboursement, crédit en magasin ou échange seulement, ou pas du tout. Un article peut différer des autres. |
+| Reçu d’origine | Un lien vers le PDF ou l’image que le client a reçu, quand la source l’a. |
 
 Les rabais, les frais, les coordonnées du service à la clientèle et les politiques du marchand, ainsi que la note du magasin, s’ajoutent quand la vente en a.
+
+## Produits
+
+Le `product.id` d’un article est l’identifiant de Smartbills. Un produit qui a un code-barres a le même identifiant dans tous les magasins, quelle que soit la source du reçu : vous le reconnaissez donc d’un achat à l’autre. Un produit sans code-barres, comme un plat au menu, a son propre identifiant chez chaque marchand. Si la source n’a pas identifié l’article, il n’a pas d’identifiant : un nom ne suffit jamais.
+
+## Applications de livraison et places de marché
+
+`merchant` est celui qui a débité la carte : il correspond donc au relevé. Quand quelqu’un d’autre a vendu les articles, comme le restaurant d’une commande livrée, `seller` le nomme. Quand un reçu a des articles de plusieurs vendeurs, chaque article a son propre `seller`.
+
+## Ce que coûte le reçu
+
+`cost`, sur la transaction, est ce que Smartbills vous facture pour le reçu. Il est fixé quand le reçu est trouvé, et c’est le montant de votre facture.
 
 ## Comment les totaux s’additionnent
 
@@ -50,7 +64,3 @@ La source de reçus indique quelle [règle d’appariement](/fr/enrichment/guide
 | `LIKELY` | Les six premiers et quatre derniers chiffres de la carte, ou le montant, la date et les quatre derniers chiffres | Demander au titulaire de confirmer le reçu avant de le joindre. |
 
 Quand plus d’une vente correspond, personne ne devine : la transaction se termine en `MULTIPLE_FOUND`, sans reçu.
-
-## Après la livraison
-
-Conservez le reçu dès que vous le recevez. Smartbills en garde une copie pendant 72 heures, ou jusqu’à ce que vous la [supprimiez](/fr/enrichment/reference/delete-receipt). Pendant 180 jours après que le reçu a été trouvé, la source envoie chaque nouvelle version, après un remboursement, un échange ou une correction, et tout retrait : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).

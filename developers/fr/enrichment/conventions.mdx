@@ -31,7 +31,6 @@ Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous
 | `Location` | Réponse | L’URL de la transaction envoyée. |
 | `Retry-After` | Réponse | Secondes d’attente, sur `429` et `503`. |
 | `Content-Type` | Les deux | `application/json`; `application/problem+json` pour les erreurs; `application/x-ndjson` ou `application/gzip` pour un fichier d’importation. |
-| `Accept` | Requête | `application/pdf` sur [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) pour le reçu en PDF. |
 | `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | Voir l’[authentification](/fr/enrichment/authentication#smartbills-appelle-la-plateforme-de-cartes). |
 
 ## Limites de débit
@@ -105,7 +104,7 @@ Les erreurs suivent la RFC 9457 (`application/problem+json`) dans les deux sens 
 
 - Fiez-vous à `code`, qui est stable. `title` et `detail` s’adressent aux personnes et peuvent changer.
 - `errors` liste chaque champ invalide : `field` est un pointeur JSON dans votre requête, `code` un [code d’erreur de champ](/fr/enrichment/codes-and-formats#erreurs-de-champ).
-- `checks` liste les vérifications sur `ENDPOINT_VERIFICATION_FAILED`, et `receiptStatus` indique la raison sur `RECEIPT_GONE`.
+- `checks` liste les vérifications sur `ENDPOINT_VERIFICATION_FAILED`.
 
 Chaque code est listé dans [codes et formats](/fr/enrichment/codes-and-formats).
 
@@ -134,7 +133,7 @@ Un montant est toujours un objet avec une chaîne décimale et une devise, dans 
 | `imp_` | Une importation de marchands | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | Un événement webhook | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
 
-Les identifiants Smartbills sont le préfixe suivi d’un ULID de 26 caractères; ils se trient donc par date de création. Vos propres identifiants voyagent tels quels : `clientReference` (jusqu’à 64 caractères, sensible à la casse, unique par transaction), l’identifiant de marchand de la source (jusqu’à 128 caractères, sensible à la casse, encodé dans les chemins; `batch` et `imports` sont réservés) et le `receiptId` de la source (jusqu’à 64 caractères, sensible à la casse).
+Les identifiants Smartbills sont le préfixe suivi d’un ULID de 26 caractères; ils se trient donc par date de création. Vos propres identifiants voyagent tels quels : `clientReference` (jusqu’à 64 caractères, sensible à la casse, unique par transaction), l’identifiant de marchand de la source (jusqu’à 128 caractères, sensible à la casse, encodé dans les chemins; `batch` et `imports` sont réservés) l’`id` de reçu de la source (jusqu’à 64 caractères, sensible à la casse) et ses identifiants de produit (jusqu’à 128 caractères, sensibles à la casse).
 
 ## Objets imbriqués
 
@@ -170,8 +169,6 @@ L’objet transaction est le même dans les deux sens : les plateformes de carte
 | Lignes par reçu | 1 000 |
 | Réponse de recherche, reçu compris | 1 Mo |
 | Échéance de la recherche | 72 heures par défaut, 7 jours au plus |
-| Reçu gardé par Smartbills | 72 heures, ou jusqu’à ce que vous le supprimiez |
-| Nouvelles versions et retraits d’un reçu | 180 jours après que le reçu a été trouvé |
 | Conservation des transactions | 13 mois; 30 jours quand aucun reçu n’a été trouvé |
 | Journal des recherches | 30 jours |
 | Journal de livraison des webhooks | 30 jours, métadonnées seulement |

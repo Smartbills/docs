@@ -72,11 +72,12 @@ Chaque réponse `FOUND` porte le reçu détaillé complet. Il n’existe pas de 
 
 | À envoyer | Pourquoi |
 | --- | --- |
-| `receiptId`, `orderNumber` | Les numéros du magasin. Vous envoyez les nouvelles versions sous le même `receiptId`. |
+| `id`, `orderNumber` | Les numéros du magasin. Vous envoyez les nouvelles versions sous le même `id`. |
 | `date` | Date et heure de la vente, avec décalage. |
 | `merchant.name` | Ce que le titulaire reconnaît. Ajoutez `website`, `phoneNumber` et un `logo` HTTPS quand vous les avez. |
 | `location` | Le magasin : nom, adresse, téléphone, code de catégorie et fuseau horaire. |
 | `lineItems[]` | Chaque ligne, avec `type`, `quantity`, `price` unitaire et `total`. |
+| `lineItems[].product` | Votre identifiant du produit, et son code-barres s’il en a un, pour que les plateformes de cartes le reconnaissent. Voir les [produits](/fr/enrichment/guides/receipt-fields#produits). |
 | `taxes[]` | Chaque taxe telle qu’imprimée : nom, taux, total, incluse ou non, et numéro de taxe s’il est imprimé. |
 | `payments[]` | Chaque paiement avec son `amount`, son `tip` et son `total`; pour une carte, le code d’autorisation, le mode de saisie, la marque et les quatre derniers chiffres. |
 | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | Les totaux, qui doivent concorder. |

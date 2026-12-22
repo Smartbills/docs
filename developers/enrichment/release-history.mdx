@@ -9,14 +9,14 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 
 **Get receipts**
 
-- Transactions: send one or up to 100, update, get, list; get and delete the receipt. `clientReference` is unique per transaction.
+- Transactions: send one or up to 100, update, cancel, get, list; get the receipt. `clientReference` is unique per transaction.
 - Purposes `EXPENSE`, `CARDHOLDER_VIEW` and `DISPUTE`.
 - Receipts in the answer when ready within about 4 seconds, by signed webhook otherwise.
-- Webhook events: `receipt.completed`, `receipt.updated` and `receipt.revoked`, signed with `X-Smartbills-Signature-V2`. Webhook URL and secret set in the developer console.
+- Webhook events: `receipt.found`, `receipt.not_found`, `receipt.updated` and `receipt.revoked`, signed with `X-Smartbills-Signature-V2`. Webhook URL and secret set in the developer console.
 - Webhooks retried for 72 hours, a delivery log kept 30 days, and redelivery of an event.
 - `match.confidence` on every match: `CERTAIN`, `STRONG` or `LIKELY`.
-- Receipts held 72 hours; new versions, with refunds and exchanges, and withdrawals sent for 180 days after the receipt was found. After 72 hours, Smartbills asks the source again on request.
-- Receipt as a PDF with `Accept: application/pdf`, where enabled.
+- `cost` on every transaction whose receipt was found.
+- On a receipt: Smartbills product IDs, discounts and return policy for each item, the seller behind a delivery app or marketplace, and a link to the original receipt.
 
 **Supply receipts**
 

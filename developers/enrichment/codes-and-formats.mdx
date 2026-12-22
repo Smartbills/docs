@@ -10,7 +10,6 @@ import TransactionStatuses from '/snippets/enrichment/en/transaction-statuses.md
 import TransactionReasons from '/snippets/enrichment/en/transaction-reasons.mdx';
 import SearchStatuses from '/snippets/enrichment/en/search-statuses.mdx';
 import SearchLogStatuses from '/snippets/enrichment/en/search-log-statuses.mdx';
-import ReceiptStatuses from '/snippets/enrichment/en/receipt-statuses.mdx';
 import VerificationChecks from '/snippets/enrichment/en/verification-checks.mdx';
 import NamedEnums from '/snippets/enrichment/en/named-enums.mdx';
 import NestedEnums from '/snippets/enrichment/en/nested-enums.mdx';
@@ -57,17 +56,13 @@ The status of each entry in [List searches sent to you](/enrichment/reference/li
 
 <SearchLogStatuses />
 
-## Receipt statuses
-
-<ReceiptStatuses />
-
 ## Endpoint verification checks
 
 <VerificationChecks />
 
 ## Every enum
 
-Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as `receipt.completed`. Within a version, Smartbills may add values; ignore values you do not know.
+Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as `receipt.found`. Within a version, Smartbills may add values; ignore values you do not know.
 
 ### Named enums
 
@@ -104,7 +99,6 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | `409` with `IDEMPOTENCY_KEY_REUSED` | The same key was used for two different transactions. | Derive the key from your transaction ID, not from a counter that resets. |
 | Webhook signatures never match | The body was parsed and re-serialized before hashing, or the timestamp and the dot were left out. | Sign the timestamp, a dot and the raw bytes. |
 | Events show `FAILED` in the delivery log | Your webhook endpoint did not answer `2XX` through all 8 retries. | Fix the endpoint, then [send each event again](/enrichment/reference/redeliver-event). |
-| A receipt is `EXPIRED` before you stored it | Your webhook endpoint was down, or stored it only after a slow step. | [Get the receipt](/enrichment/reference/get-receipt): Smartbills asks its source again. |
 | `429` with `RATE_LIMITED` from Smartbills | Over the [rate limits](/enrichment/conventions#rate-limits). | Wait `Retry-After`. Use the batch endpoints for bulk work. |
 | The source answers `401` to every search | `aud` compared with the host instead of the full `baseUrl`, the body hash taken after parsing, or hex instead of base64url. | See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token). |
 | The source answers `401` to every receipt fetch | `htu` compared without the query string, or a `body_sha256` required on a `GET`. | Compare `htu` with the full URL, query included. A `GET` carries no `body_sha256`. |

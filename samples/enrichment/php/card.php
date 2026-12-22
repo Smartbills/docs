@@ -34,9 +34,9 @@ $transaction = $smartbills->transactions->findReceipt([
 ], 'card-8f2a41c0'); // the idempotency key
 
 if ($transaction['status'] === 'FOUND') {
-    store($transaction['id'], $transaction['receipt']['content']);
+    store($transaction['id'], $transaction['receipt']);
 }
-// PENDING: the result arrives in a receipt.completed webhook.
+// PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 // [end findReceipt]
 
 // [start findReceipts]
@@ -67,7 +67,7 @@ foreach ($page['data'] as $transaction) {
 
 // [start getTransaction]
 $transaction = $smartbills->transactions->getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-print_r([$transaction['status'], $transaction['receipt'] ?? null]);
+print_r([$transaction['status'], $transaction['cost'] ?? null, $transaction['receipt'] ?? null]);
 // [end getTransaction]
 
 // [start updateTransaction]
@@ -81,21 +81,18 @@ $transaction = $smartbills->transactions->update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
     'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
     'references' => ['acquirerReferenceNumber' => '74537606319123456789012'],
 ]);
-print_r($transaction['status']); // PENDING: the result arrives in a receipt.completed webhook
+print_r($transaction['status']); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
 // [end updateTransaction]
 
 // [start getReceipt]
 $receipt = $smartbills->transactions->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
-print_r($receipt['content']);
-
-// The same receipt as a PDF:
-file_put_contents('receipt.pdf', $smartbills->transactions->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+print_r([$receipt['lineItems'], $receipt['attachment']['url'] ?? null]);
 // [end getReceipt]
 
-// [start deleteReceipt]
-// Pass the version you stored: a newer one is never deleted unseen.
-$smartbills->transactions->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
-// [end deleteReceipt]
+// [start cancelTransaction]
+// Stops the search, for example when the authorization was reversed.
+$smartbills->transactions->cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+// [end cancelTransaction]
 
 // [start listEvents]
 $page = $smartbills->events->list(['deliveryStatus' => 'FAILED', 'limit' => 50]);

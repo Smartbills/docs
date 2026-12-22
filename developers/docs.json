@@ -164,7 +164,7 @@
                       "enrichment/reference/get-transaction",
                       "enrichment/reference/update-transaction",
                       "enrichment/reference/get-receipt",
-                      "enrichment/reference/delete-receipt"
+                      "enrichment/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -241,7 +241,8 @@
               {
                 "group": "Webhook events",
                 "pages": [
-                  "enrichment/reference/event-receipt-completed",
+                  "enrichment/reference/event-receipt-found",
+                  "enrichment/reference/event-receipt-not-found",
                   "enrichment/reference/event-receipt-updated",
                   "enrichment/reference/event-receipt-revoked"
                 ]
@@ -363,7 +364,7 @@
                       "fr/enrichment/reference/get-transaction",
                       "fr/enrichment/reference/update-transaction",
                       "fr/enrichment/reference/get-receipt",
-                      "fr/enrichment/reference/delete-receipt"
+                      "fr/enrichment/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -440,7 +441,8 @@
               {
                 "group": "Événements webhook",
                 "pages": [
-                  "fr/enrichment/reference/event-receipt-completed",
+                  "fr/enrichment/reference/event-receipt-found",
+                  "fr/enrichment/reference/event-receipt-not-found",
                   "fr/enrichment/reference/event-receipt-updated",
                   "fr/enrichment/reference/event-receipt-revoked"
                 ]
@@ -489,6 +491,22 @@
       "destination": "/fr/enrichment/introduction"
     },
     {
+      "source": "/enrichment/reference/delete-receipt",
+      "destination": "/enrichment/reference/cancel-transaction"
+    },
+    {
+      "source": "/fr/enrichment/reference/delete-receipt",
+      "destination": "/fr/enrichment/reference/cancel-transaction"
+    },
+    {
+      "source": "/enrichment/reference/event-receipt-completed",
+      "destination": "/enrichment/reference/event-receipt-found"
+    },
+    {
+      "source": "/fr/enrichment/reference/event-receipt-completed",
+      "destination": "/fr/enrichment/reference/event-receipt-found"
+    },
+    {
       "source": "/receipt-network/guides/receipt-changes",
       "destination": "/enrichment/guides/receipt-updates"
     },
@@ -498,19 +516,19 @@
     },
     {
       "source": "/receipt-network/reference/acknowledge-lookup",
-      "destination": "/enrichment/reference/delete-receipt"
+      "destination": "/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/fr/receipt-network/reference/acknowledge-lookup",
-      "destination": "/fr/enrichment/reference/delete-receipt"
+      "destination": "/fr/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/receipt-network/reference/cancel-lookup",
-      "destination": "/enrichment/reference/delete-receipt"
+      "destination": "/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/fr/receipt-network/reference/cancel-lookup",
-      "destination": "/fr/enrichment/reference/delete-receipt"
+      "destination": "/fr/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/receipt-network/reference/create-lookup",
@@ -530,19 +548,19 @@
     },
     {
       "source": "/receipt-network/reference/event-lookup-completed",
-      "destination": "/enrichment/reference/event-receipt-completed"
+      "destination": "/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/fr/receipt-network/reference/event-lookup-completed",
-      "destination": "/fr/enrichment/reference/event-receipt-completed"
+      "destination": "/fr/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/receipt-network/reference/event-receipt-expired",
-      "destination": "/enrichment/reference/event-receipt-completed"
+      "destination": "/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/fr/receipt-network/reference/event-receipt-expired",
-      "destination": "/fr/enrichment/reference/event-receipt-completed"
+      "destination": "/fr/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/receipt-network/reference/get-lookup",
