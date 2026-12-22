@@ -17,7 +17,7 @@ function store(string $transactionId, ?array $receipt): void {}
 // [start createAccessToken]
 // The SDK gets tokens for you and reuses them.
 // To get one yourself:
-$token = $smartbills->credentials->getToken();
+$token = $smartbills->oauth->getToken();
 // [end createAccessToken]
 
 // [start findReceipt]

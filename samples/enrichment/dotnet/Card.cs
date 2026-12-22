@@ -17,7 +17,7 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
     // [start createAccessToken]
     // The SDK gets tokens for you and reuses them.
     // To get one yourself:
-    var token = await smartbills.Credentials.GetTokenAsync();
+    var token = await smartbills.OAuth.GetTokenAsync();
     // [end createAccessToken]
     Console.WriteLine(token.Length);
 }

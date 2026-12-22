@@ -21,7 +21,7 @@ class Card {
         // [start createAccessToken]
         // The SDK gets tokens for you and reuses them.
         // To get one yourself:
-        String token = smartbills.credentials().getToken();
+        String token = smartbills.oauth().getToken();
         // [end createAccessToken]
     }
 

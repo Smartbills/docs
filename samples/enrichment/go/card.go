@@ -34,7 +34,7 @@ func createAccessToken(ctx context.Context, smartbills *te.Client) error {
 	// [start createAccessToken]
 	// The SDK gets tokens for you and reuses them.
 	// To get one yourself:
-	token, err := smartbills.Tokens.Token(ctx)
+	token, err := smartbills.OAuth.GetToken(ctx)
 	if err != nil {
 		return err
 	}
