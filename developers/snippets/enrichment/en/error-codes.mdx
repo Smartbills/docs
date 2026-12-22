@@ -6,6 +6,7 @@
 | `UNSUPPORTED_VERSION` | 400 | The Smartbills-Version is unknown, or the receipt source doesn't serve it. | Send a version listed in the release history, or leave the header out to use your pinned version. |
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | A POST without an Idempotency-Key. | Add an Idempotency-Key header, 8 to 255 characters and unique per operation, to every POST. |
 | `UNAUTHORIZED` | 401 | The token is missing, expired or invalid; or Smartbills' token was refused by the receipt source. | Get a new access token and retry once. If it still fails, check the client ID, the signing key and the token URL. |
+| `BILLING_SUSPENDED` | 402 | The card platform's developer team is on hold: an unpaid balance, no payment method, or suspended. | Open Billing in the developer console and settle what it shows. Calls work again once the hold is lifted. |
 | `FORBIDDEN` | 403 | The token lacks the scope, or the client has the wrong role. | Ask for a token with the scope the operation lists, and check that the client has the right role (card platform or receipt source). |
 | `ACCESS_NOT_APPROVED` | 403 | Production access isn't approved for this client. | Production access opens once Smartbills approves it, and for a receipt source once it is certified. Keep testing in the sandbox. |
 | `SANDBOX_ONLY` | 403 | The operation exists only in the sandbox. | Call it on the sandbox base URL. |

@@ -8,6 +8,7 @@
 | **204** | Aucun contenu | La requête a réussi et la réponse n’a pas de corps. | Inutile |
 | **400** | Requête invalide | La requête est illisible : JSON invalide, en-tête mal formé, version inconnue ou clé d’idempotence manquante. | Non, corrigez d’abord |
 | **401** | Non autorisé | Le jeton d’accès est absent, expiré ou invalide. Sur les points de terminaison que vous hébergez : le jeton de Smartbills a été refusé. | Une fois, avec un nouveau jeton |
+| **402** | Paiement requis | Votre équipe de développement est suspendue. | Après avoir réglé la situation dans Facturation |
 | **403** | Interdit | Le jeton n’a pas la portée, le client n’a pas le bon rôle, l’accès en production n’est pas approuvé ou l’opération n’existe qu’en bac à sable. | Non |
 | **404** | Introuvable | Cette ressource n’existe pas pour ce client, ou ce chemin n’existe pas. | Non |
 | **406** | Non acceptable | Le format demandé dans Accept n’est pas offert. | Non |

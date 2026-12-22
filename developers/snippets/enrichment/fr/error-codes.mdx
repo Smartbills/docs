@@ -6,6 +6,7 @@
 | `UNSUPPORTED_VERSION` | 400 | Le Smartbills-Version est inconnu, ou la source ne le sert pas. | Envoyez une version de l’historique des versions, ou omettez l’en-tête pour utiliser votre version fixée. |
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | Un POST sans Idempotency-Key. | Ajoutez un en-tête Idempotency-Key, de 8 à 255 caractères et unique par opération, à chaque POST. |
 | `UNAUTHORIZED` | 401 | Le jeton est absent, expiré ou invalide; ou la source a refusé le jeton de Smartbills. | Obtenez un nouveau jeton d’accès et réessayez une fois. Si l’erreur persiste, vérifiez l’identifiant client, la clé de signature et l’URL du jeton. |
+| `BILLING_SUSPENDED` | 402 | L’équipe de développement de la plateforme de cartes est suspendue : solde impayé, aucun mode de paiement ou suspension par Smartbills. | Ouvrez Facturation dans la console développeur et réglez ce qui y est indiqué. Les appels fonctionnent de nouveau une fois la suspension levée. |
 | `FORBIDDEN` | 403 | Le jeton n’a pas la portée requise, ou le client n’a pas le bon rôle. | Demandez un jeton avec la portée indiquée par l’opération et vérifiez que le client a le bon rôle (plateforme de cartes ou source de reçus). |
 | `ACCESS_NOT_APPROVED` | 403 | L’accès en production n’est pas approuvé pour ce client. | L’accès en production s’ouvre une fois approuvé par Smartbills et, pour une source de reçus, une fois celle-ci certifiée. Continuez vos tests en bac à sable. |
 | `SANDBOX_ONLY` | 403 | L’opération n’existe qu’en bac à sable. | Appelez-la sur l’URL de base du bac à sable. |

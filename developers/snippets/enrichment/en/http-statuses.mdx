@@ -8,6 +8,7 @@
 | **204** | No content | The request worked and there is no body. | No need |
 | **400** | Bad request | The request cannot be read: invalid JSON, a malformed header, an unknown version or a missing idempotency key. | No, fix it first |
 | **401** | Unauthorized | The access token is missing, expired or invalid. On the endpoints you host: Smartbills’ token was refused. | Once, with a new token |
+| **402** | Payment required | Your developer team is on hold. | After settling it in Billing |
 | **403** | Forbidden | The token lacks the scope, the client has the wrong role, production access is not approved, or the operation is sandbox only. | No |
 | **404** | Not found | No such resource for this client, or no such path. | No |
 | **406** | Not acceptable | The format asked for in Accept is not available. | No |

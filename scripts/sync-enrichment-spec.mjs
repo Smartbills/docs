@@ -283,6 +283,7 @@ const HTTP = {
   '401': { en: ['Unauthorized', 'The access token is missing, expired or invalid. On the endpoints you host: Smartbills’ token was refused.', 'Once, with a new token'], fr: ['Non autorisé', 'Le jeton d’accès est absent, expiré ou invalide. Sur les points de terminaison que vous hébergez : le jeton de Smartbills a été refusé.', 'Une fois, avec un nouveau jeton'] },
   '403': { en: ['Forbidden', 'The token lacks the scope, the client has the wrong role, production access is not approved, or the operation is sandbox only.', 'No'], fr: ['Interdit', 'Le jeton n’a pas la portée, le client n’a pas le bon rôle, l’accès en production n’est pas approuvé ou l’opération n’existe qu’en bac à sable.', 'Non'] },
   '404': { en: ['Not found', 'No such resource for this client, or no such path.', 'No'], fr: ['Introuvable', 'Cette ressource n’existe pas pour ce client, ou ce chemin n’existe pas.', 'Non'] },
+  '402': { en: ['Payment required', 'Your developer team is on hold.', 'After settling it in Billing'], fr: ['Paiement requis', 'Votre équipe de développement est suspendue.', 'Après avoir réglé la situation dans Facturation'] },
   '406': { en: ['Not acceptable', 'The format asked for in Accept is not available.', 'No'], fr: ['Non acceptable', 'Le format demandé dans Accept n’est pas offert.', 'Non'] },
   '409': { en: ['Conflict', 'The resource is not in a state that allows this, or the idempotency key clashes.', 'After reading the resource again'], fr: ['Conflit', 'La ressource n’est pas dans un état qui le permet, ou la clé d’idempotence entre en conflit.', 'Après avoir relu la ressource'] },
   '410': { en: ['Gone', 'You deleted the receipt, its source withdrew it, or it can no longer be asked for. On the endpoints you host: the receipt no longer exists.', 'No'], fr: ['Disparu', 'Vous avez supprimé le reçu, sa source l’a retiré ou on ne peut plus le demander. Sur les points de terminaison que vous hébergez : le reçu n’existe plus.', 'Non'] },
@@ -311,6 +312,7 @@ const ERRORS_FR_WHEN = {
   FORMAT_NOT_AVAILABLE: 'Le format demandé (PDF) n’est pas activé.',
   IDEMPOTENCY_KEY_REUSED: 'La clé a déjà servi avec un autre corps.',
   IDEMPOTENCY_REQUEST_IN_PROGRESS: 'La première requête avec cette clé est encore en cours.',
+  BILLING_SUSPENDED: 'L’équipe de développement de la plateforme de cartes est suspendue : solde impayé, aucun mode de paiement ou suspension par Smartbills.',
   CLIENT_REFERENCE_REUSED: 'Ce clientReference appartient à une autre transaction que vous avez envoyée.',
   WEBHOOK_NOT_REGISTERED: 'Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client.',
   RECEIPT_NOT_AVAILABLE: 'La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu.',
@@ -344,6 +346,7 @@ const ERROR_ADVICE = {
   FORMAT_NOT_AVAILABLE: { en: 'Ask for application/json, or ask Smartbills to turn on PDF for your client.', fr: 'Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client.' },
   IDEMPOTENCY_KEY_REUSED: { en: 'Use a new key for a different request. Reuse a key only to retry the exact same request.', fr: 'Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête.' },
   IDEMPOTENCY_REQUEST_IN_PROGRESS: { en: 'Wait a moment and retry with the same key.', fr: 'Attendez un instant et réessayez avec la même clé.' },
+  BILLING_SUSPENDED: { en: 'Open Billing in the developer console and settle what it shows. Calls work again once the hold is lifted.', fr: 'Ouvrez Facturation dans la console développeur et réglez ce qui y est indiqué. Les appels fonctionnent de nouveau une fois la suspension levée.' },
   CLIENT_REFERENCE_REUSED: { en: 'Send each transaction with its own clientReference. To read the first one, list transactions with that clientReference.', fr: 'Envoyez chaque transaction avec son propre clientReference. Pour lire la première, listez les transactions avec ce clientReference.' },
   WEBHOOK_NOT_REGISTERED: { en: 'Register a webhook in the developer console, then send the transaction again with a new idempotency key.', fr: 'Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence.' },
   RECEIPT_NOT_AVAILABLE: { en: 'Read the transaction. Only a FOUND transaction has a receipt.', fr: 'Relisez la transaction. Seule une transaction FOUND a un reçu.' },
@@ -415,13 +418,14 @@ const TRANSACTION_STATUS = {
 };
 const TRANSACTION_REASON = {
   NOT_READY: { with: 'PENDING, NOT_FOUND', en: ['The sale exists but is not final yet. Smartbills keeps trying until deadlineAt.', 'Wait for the webhook.'], fr: ['La vente existe, mais n’est pas encore finale. Smartbills réessaie jusqu’à deadlineAt.', 'Attendez le webhook.'] },
-  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Send the transaction again later.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Renvoyez la transaction plus tard.'] },
+  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Send the transaction again later, with a new clientReference.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Renvoyez la transaction plus tard, avec un nouveau clientReference.'] },
   NOT_ROUTABLE: { with: 'NOT_FOUND', en: ['No receipt source covers this merchant, or the merchant opted out. You are never told which.', 'Do not retry for the same transaction.'], fr: ['Aucune source de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel.', 'Ne réessayez pas pour la même transaction.'] },
   NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations.'], fr: ['La source de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs.'] },
   TOO_OLD: { with: 'NOT_FOUND', en: ['The sale is older than the 13 months a source keeps searchable.', 'None.'], fr: ['La vente date de plus de 13 mois, la période que la source garde consultable.', 'Rien.'] },
   VOIDED: { with: 'NOT_FOUND', en: ['The sale was voided, so there is no receipt.', 'None.'], fr: ['La vente a été annulée; il n’y a donc pas de reçu.', 'Rien.'] },
   RECEIPT_INVALID: { with: 'FAILED', en: ['The source returned a receipt that failed Smartbills’ validation.', 'None. Smartbills follows up with the source.'], fr: ['La source a renvoyé un reçu qui a échoué à la validation de Smartbills.', 'Rien. Smartbills fait le suivi avec la source.'] },
-  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Send the transaction again. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Renvoyez la transaction. Signalez son identifiant si cela se répète.'] },
+  SPEND_LIMIT_REACHED: { with: 'FAILED', en: ['A receipt was found, but it would take your team over its monthly spending limit. You are not billed for it.', 'Raise the limit in the developer console, then send the transaction again with a new clientReference.'], fr: ['Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé.', 'Augmentez le plafond dans la console développeur, puis renvoyez la transaction avec un nouveau clientReference.'] },
+  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Send the transaction again with a new clientReference. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Renvoyez la transaction avec un nouveau clientReference. Signalez son identifiant si cela se répète.'] },
 };
 const SEARCH_ROWS = [
   ['FOUND', '', { en: ['A rule left exactly one sale (identifiers all agreeing).', 'Validates and delivers the receipt.', 'FOUND, with match.confidence'], fr: ['Une règle a laissé une seule vente (tous les identifiants concordent).', 'Valide et livre le reçu.', 'FOUND, avec match.confidence'] }],

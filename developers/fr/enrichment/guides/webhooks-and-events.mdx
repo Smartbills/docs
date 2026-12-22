@@ -105,7 +105,7 @@ La réponse et chaque événement portent la même transaction : la réponse est
 | `FOUND` | Conservez `receipt.content` et `receipt.version` avec votre transaction. Lisez `match.confidence` pour décider comment le rattacher. |
 | `NOT_FOUND` | Aucun reçu. Lisez `reason`. Ne renvoyez pas la même transaction, sauf si la raison indique que cela peut aider. |
 | `MULTIPLE_FOUND` | Aucun reçu. Plusieurs ventes correspondent et personne n’a deviné. |
-| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard si vous renvoyez la transaction; `RECEIPT_INVALID`, non. |
+| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard si vous renvoyez la transaction avec un nouveau `clientReference`. `SPEND_LIMIT_REACHED` réussit une fois votre plafond augmenté. `RECEIPT_INVALID`, non. |
 | `CANCELLED` | Vous avez arrêté la recherche. |
 
 Chaque raison est expliquée dans [codes et formats](/fr/enrichment/codes-and-formats#raisons-des-transactions).

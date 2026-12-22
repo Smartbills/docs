@@ -36,11 +36,9 @@ info:
     `/v1/endpoint` and `/v1/merchants/{merchantId}` return an `ETag`; send it back in `If-Match` to update
     only what you read (`412 PRECONDITION_FAILED` otherwise). `429` and `503` carry `Retry-After` (seconds).
 
-    **Rate limits**, per client: 100 a second with bursts of 200 on `/v1/transactions`, `/v1/events` and a
-    merchant's `/receipts`, where a batch counts each of its transactions; 20 a second with bursts of 40 on every other endpoint. The sandbox
-    allows 10 a second with bursts of 20 on all of them. Over the limit: `429 RATE_LIMITED`; wait for the seconds
-    in `Retry-After`. Need more? Smartbills raises the transaction limit for your application on request.
-    In the other direction, Smartbills never sends a receipt source more than its `maxRequestsPerSecond`.
+    **Rate limits**, per client: `/v1/transactions`, `/v1/events` and a merchant's `/receipts` 100 requests a
+    second with bursts of 200; every other endpoint 20 a second with bursts of 40. The sandbox allows a tenth of
+    that: 10 a second (bursts of 20) and 5 a second (bursts of 10). Over the limit: `429 RATE_LIMITED`.
 
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a receipt source answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
@@ -153,6 +151,7 @@ paths:
                 pending: { $ref: '#/components/examples/TransactionPending' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/IdempotencyConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -164,9 +163,6 @@ paths:
       tags: [Transactions]
       operationId: listTransactions
       summary: List transactions
-      description: |
-        Each transaction shows whether it has a receipt, its version, its status and when it expires, never what was
-        bought. Get that with `GET /v1/transactions/{transactionId}/receipt`.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -179,7 +175,7 @@ paths:
         - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: A page of transactions, newest first. One that ended without a receipt is kept 30 days, the others 13 months.
+          description: A page of transactions, newest first.
           content:
             application/json:
               schema:
@@ -190,6 +186,7 @@ paths:
                   nextCursor: { type: [string, 'null'] }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -200,11 +197,9 @@ paths:
       operationId: findReceipts
       summary: Find the receipts of up to 100 transactions
       description: |
-        Not atomic. Each item is answered on its own, in request order. A transaction no registered merchant
-        matches ends in the answer, `NOT_FOUND` with `NOT_ROUTABLE`, and has no webhook. Every other one is
-        `PENDING`, and its result arrives in a `receipt.completed` webhook. (With a purpose Smartbills answers only
-        by webhook for your application, all are `PENDING`.) Needs a registered webhook. An item whose
-        `clientReference` you sent before returns the first transaction, counted in `existing`.
+        Not atomic. Each item is answered on its own, in request order, always `PENDING`: every result
+        arrives in a `receipt.completed` webhook. Needs a registered webhook. An item whose `clientReference` you
+        sent before returns the first transaction, counted in `existing`.
       security: [{ oauth2: [receipts.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -249,6 +244,7 @@ paths:
                       failed: { type: integer }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/IdempotencyConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
@@ -276,6 +272,7 @@ paths:
               examples:
                 found: { $ref: '#/components/examples/TransactionFound' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -307,6 +304,7 @@ paths:
             application/pdf:
               schema: { type: string, format: binary }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
@@ -341,6 +339,7 @@ paths:
               schema: { $ref: '#/components/schemas/TransactionResult' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/StateConflict' }
@@ -353,7 +352,7 @@ paths:
       tags: [Events]
       operationId: listEvents
       summary: List webhook events and their delivery
-      description: Newest first, kept 30 days. Metadata only; a delivered body is not kept.
+      description: Newest first, kept 13 months. Metadata only; a delivered body is not kept.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -374,6 +373,7 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/EventSummary' } }
                   nextCursor: { type: [string, 'null'] }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -400,6 +400,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/IdempotencyConflict' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1253,6 +1254,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    BillingSuspended:
+      description: The client's developer team is on hold, for billing or by Smartbills. See Billing in the developer console.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Forbidden:
       description: The token lacks the scope, the client has the wrong role, or production access isn't approved.
       content:
@@ -1452,8 +1458,11 @@ components:
       enum: [PENDING, FOUND, NOT_FOUND, MULTIPLE_FOUND, CANCELLED, FAILED]
     TransactionReason:
       type: string
-      description: Open enum; fall back on `status` for values you don't know.
-      enum: [NOT_READY, PROVIDER_UNAVAILABLE, NOT_ROUTABLE, NO_MATCHING_SALE, TOO_OLD, VOIDED, RECEIPT_INVALID, INTERNAL_ERROR]
+      description: |
+        Open enum; fall back on `status` for values you don't know. `SPEND_LIMIT_REACHED`: a receipt was found, but
+        your team's monthly spend limit can't pay for it. It isn't billed; raise the limit in the developer console
+        and send the transaction again.
+      enum: [NOT_READY, PROVIDER_UNAVAILABLE, NOT_ROUTABLE, NO_MATCHING_SALE, TOO_OLD, VOIDED, RECEIPT_INVALID, SPEND_LIMIT_REACHED, INTERNAL_ERROR]
     ReceiptStatus:
       type: string
       enum: [AVAILABLE, DELETED, EXPIRED, REVOKED]
@@ -1551,7 +1560,7 @@ components:
       properties:
         baseUrl: { type: string, format: uri, pattern: '^https://', description: "Smartbills calls `{baseUrl}/receipts/search`, `{baseUrl}/receipts/{receiptId}` and `{baseUrl}/health`. Also the `aud` of every token." }
         version: { type: string, examples: ["2027-01-15"] }
-        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50, description: "The most searches Smartbills sends you in a second. Those over it wait their turn." }
+        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50 }
     Endpoint:
       allOf:
         - $ref: '#/components/schemas/EndpointWrite'
@@ -2162,7 +2171,7 @@ components:
         receiptStatus: { $ref: '#/components/schemas/ReceiptStatus' }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, FORMAT_NOT_AVAILABLE, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, RECEIPT_VERSION_MISMATCH, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
     CardTransaction:
@@ -2433,6 +2442,7 @@ x-smartbills-error-codes:
   - { code: UNSUPPORTED_VERSION, status: 400, when: "The Smartbills-Version is unknown, or the receipt source doesn't serve it." }
   - { code: IDEMPOTENCY_KEY_REQUIRED, status: 400, when: "A POST without an Idempotency-Key." }
   - { code: UNAUTHORIZED, status: 401, when: "The token is missing, expired or invalid; or Smartbills' token was refused by the receipt source." }
+  - { code: BILLING_SUSPENDED, status: 402, when: "The card platform's developer team is on hold: an unpaid balance, no payment method, or suspended." }
   - { code: FORBIDDEN, status: 403, when: "The token lacks the scope, or the client has the wrong role." }
   - { code: ACCESS_NOT_APPROVED, status: 403, when: "Production access isn't approved for this client." }
   - { code: SANDBOX_ONLY, status: 403, when: "The operation exists only in the sandbox." }

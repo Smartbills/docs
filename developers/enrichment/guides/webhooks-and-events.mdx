@@ -105,7 +105,7 @@ The answer and every event carry the same transaction: the answer is the transac
 | `FOUND` | Store `receipt.content` and `receipt.version` with your transaction. Read `match.confidence` to decide how to attach it. |
 | `NOT_FOUND` | No receipt. Read `reason`. Do not send the same transaction again unless the reason says it could help. |
 | `MULTIPLE_FOUND` | No receipt. Several sales fit and nobody guessed. |
-| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later if you send the transaction again; `RECEIPT_INVALID` will not. |
+| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later if you send the transaction again with a new `clientReference`. `SPEND_LIMIT_REACHED` works once you raise your limit. `RECEIPT_INVALID` will not. |
 | `CANCELLED` | You stopped the search. |
 
 Each reason is explained in [codes and formats](/enrichment/codes-and-formats#transaction-reasons).

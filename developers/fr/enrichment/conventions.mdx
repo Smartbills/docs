@@ -69,7 +69,7 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une 
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.
 
-`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
+`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Pour réessayer une transaction terminée, utilisez un nouveau `clientReference`. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
 
 `PUT` et `DELETE` sont idempotents par nature. La source répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse.
 
