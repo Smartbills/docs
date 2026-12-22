@@ -141,7 +141,7 @@ When one cart has items from several sellers, put `seller` on each line item ins
 
 `attachment` is the PDF or image the customer got. Give Smartbills an HTTPS `url` it can read without signing in, and its `contentType`: `application/pdf`, `image/png`, `image/jpeg` or `image/webp`, up to 10 MB. Add a `thumbnailUrl` when you have a small image of it.
 
-Card platforms never see your address: they get a Smartbills link that reads the file from you when someone opens it. Keep the file there for as long as you can be asked for the receipt.
+Card platforms never see your address: they get a Smartbills link to the copy Smartbills keeps. Smartbills reads your file right after you send the receipt, so a temporary signed address works: make it last 24 hours, in case Smartbills has to try again.
 
 ## Rules Smartbills checks
 

@@ -4229,7 +4229,8 @@ components:
             receipt again for a new one.
 
             **When you supply receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
-            signing in for as long as you can be asked for the receipt. Card platforms never see it.
+            signing in. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
+            stop working 24 hours later. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
       type: object

@@ -141,7 +141,7 @@ Quand un panier a des articles de plusieurs vendeurs, mettez plutôt `seller` su
 
 `attachment` est le PDF ou l’image que le client a reçu. Donnez à Smartbills une `url` HTTPS lisible sans connexion, et son `contentType` : `application/pdf`, `image/png`, `image/jpeg` ou `image/webp`, 10 Mo au plus. Ajoutez une `thumbnailUrl` si vous en avez une petite image.
 
-Les plateformes de cartes ne voient jamais votre adresse : elles reçoivent un lien Smartbills qui lit le fichier chez vous quand quelqu’un l’ouvre. Gardez le fichier en place tant qu’on peut vous redemander le reçu.
+Les plateformes de cartes ne voient jamais votre adresse : elles reçoivent un lien Smartbills vers la copie que Smartbills garde. Smartbills lit votre fichier juste après l’envoi du reçu : une adresse signée temporaire suffit. Laissez-la fonctionner 24 heures, au cas où Smartbills devrait réessayer.
 
 ## Les règles vérifiées par Smartbills
 
