@@ -145,6 +145,14 @@ paths:
                 invalidScope:
                   summary: A scope your client does not hold
                   value: { error: invalid_scope }
+        '429':
+          description: Too many token requests, over 60 a minute from one address. Retry after `Retry-After` seconds, and reuse tokens until they expire.
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessTokenError' }
+              example: { error: slow_down }
 
   /v1/transactions:
     post:
@@ -1442,7 +1450,8 @@ components:
               other scopes are fine.
             - `invalid_request`: the request is malformed, for example a JSON body instead of a form.
             - `unsupported_grant_type`: `grant_type` is missing or is not `client_credentials`.
-          enum: [invalid_client, invalid_scope, invalid_request, unsupported_grant_type]
+            - `slow_down`: too many token requests (`429`).
+          enum: [invalid_client, invalid_scope, invalid_request, unsupported_grant_type, slow_down]
     Money:
       type: object
       required: [amount, currency]
