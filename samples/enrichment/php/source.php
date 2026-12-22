@@ -20,12 +20,13 @@ function buildReceipt(array $sale): array
 }
 
 // [start getEndpoint]
-$endpoint = $smartbills->getEndpoint();
+$endpoint = $smartbills->endpoint->get();
 echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
 // [end getEndpoint]
 
 // [start putEndpoint]
-$smartbills->putEndpoint([
+// Replaces the whole endpoint: a field you leave out goes back to its default.
+$smartbills->endpoint->update([
     'baseUrl' => 'https://pos.example.com/smartbills',
     'version' => Environment::API_VERSION,
     'maxRequestsPerSecond' => 50,
@@ -33,28 +34,30 @@ $smartbills->putEndpoint([
 // [end putEndpoint]
 
 // [start runTestSearch]
-$result = $smartbills->runTestSearch('FOUND', 'sbtest-conformance');
+$result = $smartbills->endpoint->test('FOUND', 'sbtest-conformance');
 print_r($result);
 // [end runTestSearch]
 
 // [start getCertification]
-$certification = $smartbills->getCertification();
+$certification = $smartbills->endpoint->getCertification();
 var_dump($certification['certified']);
 // [end getCertification]
 
 // [start listMerchants]
-foreach ($smartbills->eachMerchant(['status' => 'ACTIVE']) as $merchant) {
+$page = $smartbills->merchants->list(['status' => 'ACTIVE', 'limit' => 50]);
+foreach ($page['data'] as $merchant) {
     echo $merchant['id'], PHP_EOL;
 }
+// Next page: add 'cursor' => $page['nextCursor']. For every page, use merchants->each.
 // [end listMerchants]
 
 // [start getMerchant]
-$merchant = $smartbills->getMerchant('MLX0Z8K4QH');
+$merchant = $smartbills->merchants->getById('MLX0Z8K4QH');
 print_r($merchant['acceptors']);
 // [end getMerchant]
 
 // [start putMerchant]
-$smartbills->putMerchant('MLX0Z8K4QH', [
+$smartbills->merchants->upsert('MLX0Z8K4QH', [
     'status' => 'ACTIVE',
     'countryCode' => 'CA',
     'acceptors' => [[
@@ -67,11 +70,11 @@ $smartbills->putMerchant('MLX0Z8K4QH', [
 // [end putMerchant]
 
 // [start deleteMerchant]
-$smartbills->deleteMerchant('MLX0Z8K4QH');
+$smartbills->merchants->delete('MLX0Z8K4QH');
 // [end deleteMerchant]
 
 // [start batchMerchants]
-$batch = $smartbills->batchMerchants([
+$batch = $smartbills->merchants->batchUpdate([
     [
         'operation' => 'UPSERT',
         'id' => 'MLX0Z8K4QH',
@@ -83,7 +86,7 @@ print_r($batch);
 // [end batchMerchants]
 
 // [start listMerchantImports]
-$page = $smartbills->listImports(['limit' => 50]);
+$page = $smartbills->merchantImports->list(['limit' => 50]);
 foreach ($page['data'] as $import) {
     echo $import['id'], ' ', $import['status'], PHP_EOL;
 }
@@ -91,34 +94,34 @@ foreach ($page['data'] as $import) {
 
 // [start createMerchantImport]
 // Creates the import, uploads the file and waits until it ends:
-$import = $smartbills->importMerchants(file_get_contents('merchants.ndjson'), 'UPSERT');
+$import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'), 'UPSERT');
 echo $import['status'], PHP_EOL;
 
 // Or only create it, and upload the file yourself:
-$created = $smartbills->createImport('UPSERT');
+$created = $smartbills->merchantImports->create('UPSERT');
 // [end createMerchantImport]
 
 // [start getMerchantImport]
-$import = $smartbills->getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+$import = $smartbills->merchantImports->getById('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
 echo $import['status'], PHP_EOL;
 // [end getMerchantImport]
 
 // [start uploadMerchantImportFile]
-$created = $smartbills->createImport('UPSERT');
-$smartbills->uploadImportFile($created, file_get_contents('merchants.ndjson'));
+$created = $smartbills->merchantImports->create('UPSERT');
+$smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.ndjson'));
 // [end uploadMerchantImportFile]
 
 // [start confirmMerchantImport]
 // The number must equal the import's pendingDeletions.
-$smartbills->confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
+$smartbills->merchantImports->confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
 // [end confirmMerchantImport]
 
 // [start cancelMerchantImport]
-$smartbills->cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+$smartbills->merchantImports->cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
 // [end cancelMerchantImport]
 
 // [start listSearches]
-$page = $smartbills->listSearches(['status' => 'REJECTED', 'limit' => 50]);
+$page = $smartbills->searches->list(['status' => 'REJECTED', 'limit' => 50]);
 foreach ($page['data'] as $search) {
     print_r($search['errors'] ?? []);
 }
@@ -126,15 +129,15 @@ foreach ($page['data'] as $search) {
 
 // [start updateReceipt]
 // The whole receipt as it now stands, with a higher version than the last one you sent.
-$smartbills->updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
+$smartbills->receipts->update('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
 // [end updateReceipt]
 
 // [start withdrawReceipt]
-$smartbills->withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
+$smartbills->receipts->withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
 // [end withdrawReceipt]
 
 // [start getJwks]
 // SmartbillsTokenVerifier fetches and caches these keys for you.
-$jwks = $smartbills->getJwks();
+$jwks = $smartbills->signingKeys->get();
 print_r($jwks['keys']);
 // [end getJwks]

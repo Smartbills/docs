@@ -15,7 +15,7 @@ $smartbills = new TransactionEnrichmentClient(
 function store(string $transactionId, ?array $receipt): void {}
 
 // [start findReceipt]
-$transaction = $smartbills->findReceipt([
+$transaction = $smartbills->transactions->findReceipt([
     'clientReference' => 'card-8f2a41c0',
     'purpose' => 'EXPENSE',
     'transaction' => [
@@ -34,7 +34,7 @@ if ($transaction['status'] === 'FOUND') {
 // [end findReceipt]
 
 // [start findReceipts]
-$batch = $smartbills->findReceipts([
+$batch = $smartbills->transactions->findReceipts([
     [
         'clientReference' => 'card-8f2a41c0',
         'purpose' => 'EXPENSE',
@@ -52,36 +52,38 @@ print_r($batch);
 // [end findReceipts]
 
 // [start listTransactions]
-foreach ($smartbills->eachTransaction(['status' => 'FOUND']) as $transaction) {
+$page = $smartbills->transactions->list(['status' => 'FOUND', 'limit' => 50]);
+foreach ($page['data'] as $transaction) {
     echo $transaction['id'], ' ', $transaction['clientReference'], PHP_EOL;
 }
+// Next page: add 'cursor' => $page['nextCursor']. For every page, use transactions->each.
 // [end listTransactions]
 
 // [start getTransaction]
-$transaction = $smartbills->getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+$transaction = $smartbills->transactions->getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
 print_r([$transaction['status'], $transaction['receipt'] ?? null]);
 // [end getTransaction]
 
 // [start getReceipt]
-$receipt = $smartbills->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+$receipt = $smartbills->transactions->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
 print_r($receipt['content']);
 
 // The same receipt as a PDF:
-file_put_contents('receipt.pdf', $smartbills->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+file_put_contents('receipt.pdf', $smartbills->transactions->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
 // [end getReceipt]
 
 // [start deleteReceipt]
 // Pass the version you stored: a newer one is never deleted unseen.
-$smartbills->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+$smartbills->transactions->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
 // [end deleteReceipt]
 
 // [start listEvents]
-$page = $smartbills->listEvents(['deliveryStatus' => 'FAILED', 'limit' => 50]);
+$page = $smartbills->events->list(['deliveryStatus' => 'FAILED', 'limit' => 50]);
 foreach ($page['data'] as $event) {
     echo $event['id'], ' ', $event['type'], PHP_EOL;
 }
 // [end listEvents]
 
 // [start redeliverEvent]
-$smartbills->redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
+$smartbills->events->redeliver('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
 // [end redeliverEvent]

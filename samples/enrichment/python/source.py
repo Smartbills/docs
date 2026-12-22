@@ -19,12 +19,13 @@ smartbills = ReceiptSourceClient(
 # [end setup]
 
 # [start getEndpoint]
-endpoint = smartbills.get_endpoint()
+endpoint = smartbills.endpoint.get()
 print(endpoint["baseUrl"], endpoint["status"])
 # [end getEndpoint]
 
 # [start putEndpoint]
-smartbills.put_endpoint({
+# Replaces the whole endpoint: a field you leave out goes back to its default.
+smartbills.endpoint.update({
     "baseUrl": "https://pos.example.com/smartbills",
     "version": API_VERSION,
     "maxRequestsPerSecond": 50,
@@ -32,27 +33,29 @@ smartbills.put_endpoint({
 # [end putEndpoint]
 
 # [start runTestSearch]
-result = smartbills.run_test_search("FOUND", "sbtest-conformance")
+result = smartbills.endpoint.test("FOUND", "sbtest-conformance")
 print(result)
 # [end runTestSearch]
 
 # [start getCertification]
-certification = smartbills.get_certification()
+certification = smartbills.endpoint.get_certification()
 print(certification["certified"])
 # [end getCertification]
 
 # [start listMerchants]
-for merchant in smartbills.iter_merchants(status="ACTIVE"):
+page = smartbills.merchants.list(status="ACTIVE", limit=50)
+for merchant in page["data"]:
     print(merchant["id"])
+# Next page: pass cursor=page["nextCursor"]. For every page, use merchants.iterate.
 # [end listMerchants]
 
 # [start getMerchant]
-merchant = smartbills.get_merchant("MLX0Z8K4QH")
+merchant = smartbills.merchants.get_by_id("MLX0Z8K4QH")
 print(merchant["status"], merchant["acceptors"])
 # [end getMerchant]
 
 # [start putMerchant]
-smartbills.put_merchant("MLX0Z8K4QH", {
+smartbills.merchants.upsert("MLX0Z8K4QH", {
     "status": "ACTIVE",
     "countryCode": "CA",
     "acceptors": [{
@@ -65,11 +68,11 @@ smartbills.put_merchant("MLX0Z8K4QH", {
 # [end putMerchant]
 
 # [start deleteMerchant]
-smartbills.delete_merchant("MLX0Z8K4QH")
+smartbills.merchants.delete("MLX0Z8K4QH")
 # [end deleteMerchant]
 
 # [start batchMerchants]
-batch = smartbills.batch_merchants([
+batch = smartbills.merchants.batch_update([
     {
         "operation": "UPSERT",
         "id": "MLX0Z8K4QH",
@@ -81,55 +84,57 @@ print(batch)
 # [end batchMerchants]
 
 # [start listMerchantImports]
-page = smartbills.list_imports(limit=50)
+page = smartbills.merchant_imports.list(limit=50)
 for merchant_import in page["data"]:
     print(merchant_import["id"], merchant_import["status"])
 # [end listMerchantImports]
 
 # [start createMerchantImport]
 # Creates the import, uploads the file and waits until it ends:
-merchant_import = smartbills.import_merchants(open("merchants.ndjson", "rb").read(), "UPSERT")
+merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read(), "UPSERT")
 print(merchant_import["status"])
 
 # Or only create it, and upload the file yourself:
-created = smartbills.create_import("UPSERT")
+created = smartbills.merchant_imports.create("UPSERT")
 # [end createMerchantImport]
 
 # [start getMerchantImport]
-merchant_import = smartbills.get_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+merchant_import = smartbills.merchant_imports.get_by_id("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
 print(merchant_import["status"])
 # [end getMerchantImport]
 
 # [start uploadMerchantImportFile]
-created = smartbills.create_import("UPSERT")
-smartbills.upload_import_file(created, open("merchants.ndjson", "rb").read())
+created = smartbills.merchant_imports.create("UPSERT")
+smartbills.merchant_imports.upload_file(created, open("merchants.ndjson", "rb").read())
 # [end uploadMerchantImportFile]
 
 # [start confirmMerchantImport]
 # The number must equal the import's pendingDeletions.
-smartbills.confirm_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
+smartbills.merchant_imports.confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
 # [end confirmMerchantImport]
 
 # [start cancelMerchantImport]
-smartbills.cancel_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+smartbills.merchant_imports.cancel("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
 # [end cancelMerchantImport]
 
 # [start listSearches]
-for search in smartbills.iter_searches(status="REJECTED"):
-    print(search["errors"])
+page = smartbills.searches.list(status="REJECTED", limit=50)
+for search in page["data"]:
+    print(search["searchId"], search["errors"])
+# Next page: pass cursor=page["nextCursor"]. For every page, use searches.iterate.
 # [end listSearches]
 
 # [start updateReceipt]
 # The whole receipt as it now stands, with a higher version than the last one you sent.
-smartbills.update_receipt("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
+smartbills.receipts.update("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
 # [end updateReceipt]
 
 # [start withdrawReceipt]
-smartbills.withdraw_receipt("MLX0Z8K4QH", "rcpt_8f41c2")
+smartbills.receipts.withdraw("MLX0Z8K4QH", "rcpt_8f41c2")
 # [end withdrawReceipt]
 
 # [start getJwks]
 # SmartbillsTokenVerifier fetches and caches these keys for you.
-jwks = smartbills.get_jwks()
+jwks = smartbills.signing_keys.get()
 print(jwks["keys"])
 # [end getJwks]

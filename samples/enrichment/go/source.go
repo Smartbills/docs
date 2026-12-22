@@ -32,7 +32,7 @@ func newClient() (*rs.Client, error) {
 
 func getEndpoint(ctx context.Context, smartbills *rs.Client) error {
 	// [start getEndpoint]
-	endpoint, err := smartbills.GetEndpoint(ctx)
+	endpoint, err := smartbills.Endpoint.Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -43,7 +43,8 @@ func getEndpoint(ctx context.Context, smartbills *rs.Client) error {
 
 func putEndpoint(ctx context.Context, smartbills *rs.Client) error {
 	// [start putEndpoint]
-	_, err := smartbills.PutEndpoint(ctx, rs.EndpointWrite{
+	// Replaces the whole endpoint: a field you leave out goes back to its default.
+	_, err := smartbills.Endpoint.Update(ctx, rs.EndpointWrite{
 		BaseURL:              "https://pos.example.com/smartbills",
 		Version:              rs.APIVersion,
 		MaxRequestsPerSecond: 50,
@@ -57,7 +58,7 @@ func putEndpoint(ctx context.Context, smartbills *rs.Client) error {
 
 func runTestSearch(ctx context.Context, smartbills *rs.Client) error {
 	// [start runTestSearch]
-	result, err := smartbills.RunTestSearch(ctx, "FOUND", "sbtest-conformance", nil)
+	result, err := smartbills.Endpoint.Test(ctx, "FOUND", "sbtest-conformance", nil)
 	if err != nil {
 		return err
 	}
@@ -68,7 +69,7 @@ func runTestSearch(ctx context.Context, smartbills *rs.Client) error {
 
 func getCertification(ctx context.Context, smartbills *rs.Client) error {
 	// [start getCertification]
-	certification, err := smartbills.GetCertification(ctx)
+	certification, err := smartbills.Endpoint.GetCertification(ctx)
 	if err != nil {
 		return err
 	}
@@ -79,20 +80,21 @@ func getCertification(ctx context.Context, smartbills *rs.Client) error {
 
 func listMerchants(ctx context.Context, smartbills *rs.Client) error {
 	// [start listMerchants]
-	err := smartbills.EachMerchant(ctx, rs.MerchantQuery{Status: "ACTIVE"}, func(merchant rs.Merchant) error {
-		fmt.Println(merchant.ID)
-		return nil
-	})
+	page, err := smartbills.Merchants.List(ctx, rs.MerchantQuery{Status: "ACTIVE", Limit: 50})
 	if err != nil {
 		return err
 	}
+	for _, merchant := range page.Data {
+		fmt.Println(merchant.ID)
+	}
+	// Next page: set Cursor to *page.NextCursor. For every page, use Merchants.Each.
 	// [end listMerchants]
 	return nil
 }
 
 func getMerchant(ctx context.Context, smartbills *rs.Client) error {
 	// [start getMerchant]
-	merchant, err := smartbills.GetMerchant(ctx, "MLX0Z8K4QH")
+	merchant, err := smartbills.Merchants.GetByID(ctx, "MLX0Z8K4QH")
 	if err != nil {
 		return err
 	}
@@ -103,7 +105,7 @@ func getMerchant(ctx context.Context, smartbills *rs.Client) error {
 
 func putMerchant(ctx context.Context, smartbills *rs.Client) error {
 	// [start putMerchant]
-	_, err := smartbills.PutMerchant(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
+	_, err := smartbills.Merchants.Upsert(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
 		Status:      "ACTIVE",
 		CountryCode: "CA",
 		Acceptors: []rs.Acceptor{{
@@ -122,7 +124,7 @@ func putMerchant(ctx context.Context, smartbills *rs.Client) error {
 
 func deleteMerchant(ctx context.Context, smartbills *rs.Client) error {
 	// [start deleteMerchant]
-	err := smartbills.DeleteMerchant(ctx, "MLX0Z8K4QH", nil)
+	err := smartbills.Merchants.Delete(ctx, "MLX0Z8K4QH", nil)
 	if err != nil {
 		return err
 	}
@@ -132,7 +134,7 @@ func deleteMerchant(ctx context.Context, smartbills *rs.Client) error {
 
 func batchMerchants(ctx context.Context, smartbills *rs.Client) error {
 	// [start batchMerchants]
-	batch, err := smartbills.BatchMerchants(ctx, []rs.MerchantOperation{
+	batch, err := smartbills.Merchants.BatchUpdate(ctx, []rs.MerchantOperation{
 		{
 			Operation: "UPSERT",
 			ID:        "MLX0Z8K4QH",
@@ -150,7 +152,7 @@ func batchMerchants(ctx context.Context, smartbills *rs.Client) error {
 
 func listMerchantImports(ctx context.Context, smartbills *rs.Client) error {
 	// [start listMerchantImports]
-	page, err := smartbills.ListImports(ctx, 50, "")
+	page, err := smartbills.MerchantImports.List(ctx, 50, "")
 	if err != nil {
 		return err
 	}
@@ -169,14 +171,14 @@ func createMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 	}
 
 	// Creates the import, uploads the file and waits until it ends:
-	merchantImport, err := smartbills.ImportMerchants(ctx, file, "UPSERT", 0)
+	merchantImport, err := smartbills.MerchantImports.Run(ctx, file, "UPSERT", 0)
 	if err != nil {
 		return err
 	}
 	fmt.Println(merchantImport.Status)
 
 	// Or only create it, and upload the file yourself:
-	created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+	created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
 	if err != nil {
 		return err
 	}
@@ -187,7 +189,7 @@ func createMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 
 func getMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 	// [start getMerchantImport]
-	merchantImport, err := smartbills.GetImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+	merchantImport, err := smartbills.MerchantImports.GetByID(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1")
 	if err != nil {
 		return err
 	}
@@ -202,11 +204,11 @@ func uploadMerchantImportFile(ctx context.Context, smartbills *rs.Client) error 
 	if err != nil {
 		return err
 	}
-	created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+	created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
 	if err != nil {
 		return err
 	}
-	_, err = smartbills.UploadImportFile(ctx, created, file, "NONE")
+	_, err = smartbills.MerchantImports.UploadFile(ctx, created, file, "NONE")
 	if err != nil {
 		return err
 	}
@@ -217,7 +219,7 @@ func uploadMerchantImportFile(ctx context.Context, smartbills *rs.Client) error 
 func confirmMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 	// [start confirmMerchantImport]
 	// The number must equal the import's pendingDeletions.
-	_, err := smartbills.ConfirmImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
+	_, err := smartbills.MerchantImports.Confirm(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
 	if err != nil {
 		return err
 	}
@@ -227,7 +229,7 @@ func confirmMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 
 func cancelMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 	// [start cancelMerchantImport]
-	_, err := smartbills.CancelImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", nil)
+	_, err := smartbills.MerchantImports.Cancel(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", nil)
 	if err != nil {
 		return err
 	}
@@ -237,7 +239,7 @@ func cancelMerchantImport(ctx context.Context, smartbills *rs.Client) error {
 
 func listSearches(ctx context.Context, smartbills *rs.Client) error {
 	// [start listSearches]
-	page, err := smartbills.ListSearches(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
+	page, err := smartbills.Searches.List(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
 	if err != nil {
 		return err
 	}
@@ -251,7 +253,7 @@ func listSearches(ctx context.Context, smartbills *rs.Client) error {
 func updateReceipt(ctx context.Context, smartbills *rs.Client) error {
 	// [start updateReceipt]
 	// The whole receipt as it now stands, with a higher version than the last one you sent.
-	err := smartbills.UpdateReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
+	err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
 	if err != nil {
 		return err
 	}
@@ -261,7 +263,7 @@ func updateReceipt(ctx context.Context, smartbills *rs.Client) error {
 
 func withdrawReceipt(ctx context.Context, smartbills *rs.Client) error {
 	// [start withdrawReceipt]
-	err := smartbills.WithdrawReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2")
+	err := smartbills.Receipts.Withdraw(ctx, "MLX0Z8K4QH", "rcpt_8f41c2")
 	if err != nil {
 		return err
 	}
@@ -272,7 +274,7 @@ func withdrawReceipt(ctx context.Context, smartbills *rs.Client) error {
 func getJwks(ctx context.Context, smartbills *rs.Client) error {
 	// [start getJwks]
 	// The SDK's Verifier fetches and caches these keys for you.
-	jwks, err := smartbills.GetJWKS(ctx)
+	jwks, err := smartbills.SigningKeys.Get(ctx)
 	if err != nil {
 		return err
 	}
