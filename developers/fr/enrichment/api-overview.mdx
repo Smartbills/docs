@@ -7,7 +7,10 @@ import Environments from '/snippets/enrichment/fr/environments.mdx';
 import Scopes from '/snippets/enrichment/fr/scopes.mdx';
 import Operations from '/snippets/enrichment/fr/operations.mdx';
 
-L’API d’enrichissement a deux côtés. Pour obtenir des reçus, les plateformes de cartes envoient des transactions et reçoivent les reçus dans la réponse ou par webhook. Pour en fournir, les sources de reçus inscrivent leur point de terminaison et leurs marchands, puis répondent aux recherches que Smartbills envoie aux points de terminaison qu’elles hébergent.
+L’API d’enrichissement a deux côtés, avec la même URL de base et la même authentification :
+
+- **API d’enrichissement de reçus**, pour les plateformes de cartes. Envoyez des transactions et recevez leurs reçus, dans la réponse ou par webhook.
+- **API pour fournisseurs de reçus**, pour les sources de reçus. Inscrivez votre point de terminaison et vos marchands, puis répondez aux recherches que Smartbills envoie aux points de terminaison que vous hébergez.
 
 ## URL de base
 
@@ -26,6 +29,10 @@ La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Versi
 ## Erreurs
 
 Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/enrichment/codes-and-formats). [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token) fait exception : il renvoie des erreurs OAuth.
+
+## Exemples de code
+
+Chaque opération montre l’appel avec les [SDK](/fr/enrichment/sdks), en six langages. [Configurez le client](/fr/enrichment/authentication#avec-un-sdk) une seule fois; il obtient les jetons et ajoute les en-têtes.
 
 ## Opérations
 

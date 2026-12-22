@@ -7,6 +7,8 @@ noindex: true
 import Environments from '/snippets/enrichment/en/environments.mdx';
 import Scopes from '/snippets/enrichment/en/scopes.mdx';
 import WebhookHeaders from '/snippets/enrichment/en/webhook-headers.mdx';
+import SdkSetupCard from '/snippets/enrichment/en/sdk-setup-card.mdx';
+import SdkSetupSource from '/snippets/enrichment/en/sdk-setup-source.mdx';
 
 Calls go three ways, and each way has its own proof of who is calling.
 
@@ -35,6 +37,27 @@ Smartbills uses the OAuth 2.0 client credentials grant with `private_key_jwt` cl
     Post the assertion to the token URL with the scopes you need: see [Get an access token](/enrichment/reference/create-access-token). Send the token as `Authorization: Bearer` followed by the token on every call, and reuse it until shortly before `expires_in` runs out. A token lasts 10 minutes, and there is no refresh token: sign a new assertion and ask again.
   </Step>
 </Steps>
+
+### With an SDK
+
+The [SDKs](/enrichment/sdks) do steps 2 and 3 for you: give them your client ID, your key ID and your private key. They sign the assertions, reuse each token until it is about to expire, and ask for the next one.
+
+<Tabs>
+  <Tab title="Card platform">
+    <SdkSetupCard />
+  </Tab>
+  <Tab title="Receipt source">
+    <SdkSetupSource />
+  </Tab>
+</Tabs>
+
+The samples of the API reference start from this client.
+
+<Note>
+The SDKs are private for now. Ask your Smartbills contact for access.
+</Note>
+
+### Without an SDK
 
 | Part | Value |
 | --- | --- |

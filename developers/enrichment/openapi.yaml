@@ -158,6 +158,130 @@ paths:
     post:
       tags: [Transactions]
       operationId: findReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const transaction = await smartbills.findReceipt(
+              {
+                clientReference: 'card-8f2a41c0',
+                purpose: 'EXPENSE',
+                transaction: {
+                  type: 'CARD',
+                  amounts: { total: { amount: '27.61', currency: 'CAD' } },
+                  transactedAt: '2026-11-14T19:42:00-05:00',
+                  merchant: { acceptor: { id: '000441234567', descriptor: 'SQ *EXAMPLE BISTRO MTL' } },
+                  card: { brand: 'VISA', first6: '424242', last4: '4242' },
+                },
+              },
+              { idempotencyKey: 'card-8f2a41c0' },
+            );
+
+            if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt?.content);
+            // PENDING: the result arrives in a receipt.completed webhook.
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            transaction = smartbills.find_receipt(
+                {
+                    "clientReference": "card-8f2a41c0",
+                    "purpose": "EXPENSE",
+                    "transaction": {
+                        "type": "CARD",
+                        "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+                        "transactedAt": "2026-11-14T19:42:00-05:00",
+                        "merchant": {"acceptor": {"id": "000441234567", "descriptor": "SQ *EXAMPLE BISTRO MTL"}},
+                        "card": {"brand": "VISA", "first6": "424242", "last4": "4242"},
+                    },
+                },
+                idempotency_key="card-8f2a41c0",
+            )
+
+            receipt = transaction.get("receipt")
+            if transaction["status"] == "FOUND" and receipt:
+                store(transaction["id"], receipt["content"])
+            # PENDING: the result arrives in a receipt.completed webhook.
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var transaction = await smartbills.FindReceiptAsync(new TransactionRequest
+            {
+                ClientReference = "card-8f2a41c0",
+                Purpose = Purposes.Expense,
+                Transaction = new Transaction
+                {
+                    Type = "CARD",
+                    Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+                    TransactedAt = "2026-11-14T19:42:00-05:00",
+                    Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Id = "000441234567", Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+                    Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
+                },
+            }, new RequestOptions { IdempotencyKey = "card-8f2a41c0" });
+
+            if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt?.Content);
+            // PENDING: the result arrives in a receipt.completed webhook.
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var card = new Transaction("CARD", null,
+                    new TransactionAmounts(new Money("27.61", "CAD"), null, null),
+                    "2026-11-14T19:42:00-05:00", null, null,
+                    new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
+                    new TransactionCard("VISA", "424242", "4242", null, null),
+                    null);
+            var transaction = smartbills.findReceipt(
+                    new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
+                    "card-8f2a41c0"); // the idempotency key
+
+            if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt().content());
+            // PENDING: the result arrives in a receipt.completed webhook.
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            transaction, err := smartbills.FindReceipt(ctx, te.TransactionRequest{
+                ClientReference: "card-8f2a41c0",
+                Purpose:         te.PurposeExpense,
+                Transaction: te.Transaction{
+                    Type:         "CARD",
+                    Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                    TransactedAt: "2026-11-14T19:42:00-05:00",
+                    Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                    Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+                },
+            }, &te.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
+            if err != nil {
+                return err
+            }
+
+            if transaction.Status == "FOUND" {
+                store(transaction.ID, transaction.Receipt.Content)
+            }
+            // PENDING: the result arrives in a receipt.completed webhook.
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $transaction = $smartbills->findReceipt([
+                'clientReference' => 'card-8f2a41c0',
+                'purpose' => 'EXPENSE',
+                'transaction' => [
+                    'type' => 'CARD',
+                    'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+                    'transactedAt' => '2026-11-14T19:42:00-05:00',
+                    'merchant' => ['acceptor' => ['id' => '000441234567', 'descriptor' => 'SQ *EXAMPLE BISTRO MTL']],
+                    'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
+                ],
+            ], 'card-8f2a41c0'); // the idempotency key
+
+            if ($transaction['status'] === 'FOUND') {
+                store($transaction['id'], $transaction['receipt']['content']);
+            }
+            // PENDING: the result arrives in a receipt.completed webhook.
       summary: Find the receipt of a transaction
       description: |
         Sends one card or bank transaction and returns its itemized receipt, in real time when it can.
@@ -219,6 +343,52 @@ paths:
     get:
       tags: [Transactions]
       operationId: listTransactions
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            for await (const transaction of smartbills.iterateTransactions({ status: 'FOUND' })) {
+              console.log(transaction.id, transaction.clientReference);
+            }
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            for transaction in smartbills.iter_transactions(status="FOUND"):
+                print(transaction["id"], transaction["clientReference"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await foreach (var transaction in smartbills.IterateTransactionsAsync(new TransactionQuery { Status = "FOUND" }))
+            {
+                Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
+            }
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.forEachTransaction(Map.of("status", "FOUND"), transaction ->
+                    System.out.println(transaction.id() + " " + transaction.clientReference()));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            err := smartbills.EachTransaction(ctx, te.TransactionQuery{Status: "FOUND"}, func(transaction te.TransactionResult) error {
+                fmt.Println(transaction.ID, transaction.ClientReference)
+                return nil
+            })
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            foreach ($smartbills->eachTransaction(['status' => 'FOUND']) as $transaction) {
+                echo $transaction['id'], ' ', $transaction['clientReference'], PHP_EOL;
+            }
       summary: List transactions
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
@@ -252,6 +422,122 @@ paths:
     post:
       tags: [Transactions]
       operationId: findReceipts
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const batch = await smartbills.findReceipts([
+              {
+                clientReference: 'card-8f2a41c0',
+                purpose: 'EXPENSE',
+                transaction: {
+                  type: 'CARD',
+                  amounts: { total: { amount: '27.61', currency: 'CAD' } },
+                  transactedAt: '2026-11-14T19:42:00-05:00',
+                  merchant: { acceptor: { descriptor: 'SQ *EXAMPLE BISTRO MTL' } },
+                  card: { brand: 'VISA', last4: '4242' },
+                },
+              },
+              // up to 100 transactions
+            ]);
+            console.log(batch);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            batch = smartbills.find_receipts([
+                {
+                    "clientReference": "card-8f2a41c0",
+                    "purpose": "EXPENSE",
+                    "transaction": {
+                        "type": "CARD",
+                        "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+                        "transactedAt": "2026-11-14T19:42:00-05:00",
+                        "merchant": {"acceptor": {"descriptor": "SQ *EXAMPLE BISTRO MTL"}},
+                        "card": {"brand": "VISA", "last4": "4242"},
+                    },
+                },
+                # up to 100 transactions
+            ])
+            print(batch)
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var batch = await smartbills.FindReceiptsAsync(
+            [
+                new TransactionRequest
+                {
+                    ClientReference = "card-8f2a41c0",
+                    Purpose = Purposes.Expense,
+                    Transaction = new Transaction
+                    {
+                        Type = "CARD",
+                        Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+                        TransactedAt = "2026-11-14T19:42:00-05:00",
+                        Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+                        Card = new TransactionCard { Brand = "VISA", Last4 = "4242" },
+                    },
+                },
+                // up to 100 transactions
+            ]);
+            Console.WriteLine(batch);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var card = new Transaction("CARD", null,
+                    new TransactionAmounts(new Money("27.61", "CAD"), null, null),
+                    "2026-11-14T19:42:00-05:00", null, null,
+                    new TransactionMerchant(new TransactionAcceptor(null, null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
+                    new TransactionCard("VISA", null, "4242", null, null),
+                    null);
+            var batch = smartbills.findReceipts(
+                    List.of(new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card)), // up to 100
+                    null);
+            System.out.println(batch);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            batch, err := smartbills.FindReceipts(ctx, []te.TransactionRequest{
+                {
+                    ClientReference: "card-8f2a41c0",
+                    Purpose:         te.PurposeExpense,
+                    Transaction: te.Transaction{
+                        Type:         "CARD",
+                        Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                        TransactedAt: "2026-11-14T19:42:00-05:00",
+                        Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                        Card:         &te.TransactionCard{Brand: "VISA", Last4: "4242"},
+                    },
+                },
+                // up to 100 transactions
+            }, nil)
+            if err != nil {
+                return err
+            }
+            fmt.Println(batch)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $batch = $smartbills->findReceipts([
+                [
+                    'clientReference' => 'card-8f2a41c0',
+                    'purpose' => 'EXPENSE',
+                    'transaction' => [
+                        'type' => 'CARD',
+                        'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+                        'transactedAt' => '2026-11-14T19:42:00-05:00',
+                        'merchant' => ['acceptor' => ['descriptor' => 'SQ *EXAMPLE BISTRO MTL']],
+                        'card' => ['brand' => 'VISA', 'last4' => '4242'],
+                    ],
+                ],
+                // up to 100 transactions
+            ]);
+            print_r($batch);
       summary: Find the receipts of up to 100 transactions
       description: |
         Not atomic. Each item is answered on its own, in request order, always `PENDING`: every result
@@ -313,6 +599,46 @@ paths:
     get:
       tags: [Transactions]
       operationId: getTransaction
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const transaction = await smartbills.getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            console.log(transaction.status, transaction.receipt?.content);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            transaction = smartbills.get_transaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            print(transaction["status"], transaction.get("receipt"))
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var transaction = await smartbills.GetTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var transaction = smartbills.getTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            System.out.println(transaction.status() + " " + transaction.receipt());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            transaction, err := smartbills.GetTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            if err != nil {
+                return err
+            }
+            fmt.Println(transaction.Status, transaction.Receipt)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $transaction = $smartbills->getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            print_r([$transaction['status'], $transaction['receipt'] ?? null]);
       summary: Get a transaction
       description: |
         The status of the receipt search, the match, and the receipt while it is `AVAILABLE`.
@@ -339,6 +665,68 @@ paths:
     get:
       tags: [Transactions]
       operationId: getReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const receipt = await smartbills.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            console.log(receipt.content);
+
+            // The same receipt as a PDF:
+            writeFileSync('receipt.pdf', await smartbills.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            receipt = smartbills.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            print(receipt["content"])
+
+            # The same receipt as a PDF:
+            Path("receipt.pdf").write_bytes(smartbills.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var receipt = await smartbills.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            Console.WriteLine(receipt.Content);
+
+            // The same receipt as a PDF:
+            await File.WriteAllBytesAsync("receipt.pdf", await smartbills.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var receipt = smartbills.getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            System.out.println(receipt.content());
+
+            // The same receipt as a PDF:
+            Files.write(Path.of("receipt.pdf"), smartbills.getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            receipt, err := smartbills.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            if err != nil {
+                return err
+            }
+            fmt.Println(receipt.Content)
+
+            // The same receipt as a PDF:
+            pdf, err := smartbills.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            if err != nil {
+                return err
+            }
+            os.WriteFile("receipt.pdf", pdf, 0o600)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $receipt = $smartbills->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            print_r($receipt['content']);
+
+            // The same receipt as a PDF:
+            file_put_contents('receipt.pdf', $smartbills->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
       summary: Get the receipt of a transaction
       description: |
         The itemized receipt, the same object as the transaction's `receipt`. After 72 hours Smartbills no longer has
@@ -373,6 +761,46 @@ paths:
     delete:
       tags: [Transactions]
       operationId: deleteReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Pass the version you stored: a newer one is never deleted unseen.
+            await smartbills.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # Pass the version you stored: a newer one is never deleted unseen.
+            smartbills.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Pass the version you stored: a newer one is never deleted unseen.
+            await smartbills.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Pass the version you stored: a newer one is never deleted unseen.
+            smartbills.deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Pass the version you stored: a newer one is never deleted unseen.
+            _, err := smartbills.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Pass the version you stored: a newer one is never deleted unseen.
+            $smartbills->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
       summary: Delete the receipt
       description: |
         Once you saved the receipt, deletes Smartbills' copy now instead of after 72 hours. Optional. While the
@@ -408,6 +836,52 @@ paths:
     get:
       tags: [Events]
       operationId: listEvents
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            for await (const event of smartbills.iterateEvents({ deliveryStatus: 'FAILED' })) {
+              console.log(event.id, event.type);
+            }
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            page = smartbills.list_events(delivery_status="FAILED", limit=50)
+            for event in page["data"]:
+                print(event["id"], event["type"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = await smartbills.ListEventsAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
+            foreach (var delivery in page.Data) Console.WriteLine($"{delivery.Id} {delivery.Type}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = smartbills.listEvents(Map.of("deliveryStatus", "FAILED", "limit", "50"));
+            for (var event : page.data()) System.out.println(event.id() + " " + event.type());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            page, err := smartbills.ListEvents(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+            if err != nil {
+                return err
+            }
+            for _, event := range page.Data {
+                fmt.Println(event.ID, event.Type)
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $page = $smartbills->listEvents(['deliveryStatus' => 'FAILED', 'limit' => 50]);
+            foreach ($page['data'] as $event) {
+                echo $event['id'], ' ', $event['type'], PHP_EOL;
+            }
       summary: List webhook events and their delivery
       description: Newest first, kept 13 months. Metadata only; a delivered body is not kept.
       security: [{ oauth2: [receipts.transactions.read] }]
@@ -439,6 +913,40 @@ paths:
     post:
       tags: [Events]
       operationId: redeliverEvent
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.redeliver_event("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K")
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.RedeliverEventAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.redeliverEvent("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            _, err := smartbills.RedeliverEvent(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
       summary: Send an event again
       description: |
         Sends the event again under the same event ID, with the transaction as it is now. The receipt is in it only
@@ -467,6 +975,46 @@ paths:
     get:
       tags: [Endpoint]
       operationId: getEndpoint
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const endpoint = await smartbills.getEndpoint();
+            console.log(endpoint.baseUrl, endpoint.status);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            endpoint = smartbills.get_endpoint()
+            print(endpoint["baseUrl"], endpoint["status"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var endpoint = await smartbills.GetEndpointAsync();
+            Console.WriteLine($"{endpoint.BaseUrl} {endpoint.Status}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var endpoint = smartbills.getEndpoint();
+            System.out.println(endpoint.baseUrl() + " " + endpoint.status());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            endpoint, err := smartbills.GetEndpoint(ctx)
+            if err != nil {
+                return err
+            }
+            fmt.Println(endpoint.BaseURL, endpoint.Status)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $endpoint = $smartbills->getEndpoint();
+            echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
       summary: Get your registered endpoint
       security: [{ oauth2: [receipts.endpoint.read] }]
       parameters:
@@ -488,6 +1036,61 @@ paths:
     put:
       tags: [Endpoint]
       operationId: putEndpoint
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.putEndpoint({
+              baseUrl: 'https://pos.example.com/smartbills',
+              version: API_VERSION,
+              maxRequestsPerSecond: 50,
+            });
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.put_endpoint({
+                "baseUrl": "https://pos.example.com/smartbills",
+                "version": API_VERSION,
+                "maxRequestsPerSecond": 50,
+            })
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.PutEndpointAsync(new EndpointWrite
+            {
+                BaseUrl = "https://pos.example.com/smartbills",
+                Version = SmartbillsEnvironment.ApiVersion,
+                MaxRequestsPerSecond = 50,
+            });
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.putEndpoint(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            _, err := smartbills.PutEndpoint(ctx, rs.EndpointWrite{
+                BaseURL:              "https://pos.example.com/smartbills",
+                Version:              rs.APIVersion,
+                MaxRequestsPerSecond: 50,
+            }, nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->putEndpoint([
+                'baseUrl' => 'https://pos.example.com/smartbills',
+                'version' => Environment::API_VERSION,
+                'maxRequestsPerSecond' => 50,
+            ]);
       summary: Register or replace your endpoint
       description: |
         Smartbills verifies the endpoint before accepting it: `GET /health` answers `UP`, a probe search
@@ -522,6 +1125,46 @@ paths:
     post:
       tags: [Endpoint]
       operationId: runTestSearch
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const result = await smartbills.runTestSearch('FOUND', 'sbtest-conformance');
+            console.log(result);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            result = smartbills.run_test_search("FOUND", "sbtest-conformance")
+            print(result)
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var result = await smartbills.RunTestSearchAsync(TestScenarios.Found, "sbtest-conformance");
+            Console.WriteLine(result);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var result = smartbills.runTestSearch("FOUND", "sbtest-conformance");
+            System.out.println(result);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            result, err := smartbills.RunTestSearch(ctx, "FOUND", "sbtest-conformance", nil)
+            if err != nil {
+                return err
+            }
+            fmt.Println(result)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $result = $smartbills->runTestSearch('FOUND', 'sbtest-conformance');
+            print_r($result);
       summary: Run a conformance scenario, or search for a transaction of your own, against your endpoint (sandbox only)
       description: |
         Send `scenario` to run one of the eight conformance scenarios; its result counts toward certification.
@@ -582,6 +1225,46 @@ paths:
     get:
       tags: [Endpoint]
       operationId: getCertification
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const certification = await smartbills.getCertification();
+            console.log(certification.certified);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            certification = smartbills.get_certification()
+            print(certification["certified"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var certification = await smartbills.GetCertificationAsync();
+            Console.WriteLine(certification.Certified);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var certification = smartbills.getCertification();
+            System.out.println(certification.certified());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            certification, err := smartbills.GetCertification(ctx)
+            if err != nil {
+                return err
+            }
+            fmt.Println(certification.Certified)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $certification = $smartbills->getCertification();
+            var_dump($certification['certified']);
       summary: Your certification status (sandbox)
       description: |
         The latest run of each conformance scenario in the last 30 days, and your latest sandbox withdrawal
@@ -607,6 +1290,51 @@ paths:
     get:
       tags: [Merchants]
       operationId: listMerchants
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            for await (const merchant of smartbills.iterateMerchants({ status: 'ACTIVE' })) {
+              console.log(merchant.id);
+            }
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            for merchant in smartbills.iter_merchants(status="ACTIVE"):
+                print(merchant["id"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await foreach (var merchant in smartbills.IterateMerchantsAsync(status: "ACTIVE"))
+            {
+                Console.WriteLine(merchant.Id);
+            }
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.forEachMerchant("ACTIVE", merchant -> System.out.println(merchant.id()));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            err := smartbills.EachMerchant(ctx, rs.MerchantQuery{Status: "ACTIVE"}, func(merchant rs.Merchant) error {
+                fmt.Println(merchant.ID)
+                return nil
+            })
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            foreach ($smartbills->eachMerchant(['status' => 'ACTIVE']) as $merchant) {
+                echo $merchant['id'], PHP_EOL;
+            }
       summary: List your merchants
       security: [{ oauth2: [receipts.merchants.read] }]
       parameters:
@@ -639,6 +1367,46 @@ paths:
     get:
       tags: [Merchants]
       operationId: getMerchant
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const merchant = await smartbills.getMerchant('MLX0Z8K4QH');
+            console.log(merchant.status, merchant.acceptors);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            merchant = smartbills.get_merchant("MLX0Z8K4QH")
+            print(merchant["status"], merchant["acceptors"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var merchant = await smartbills.GetMerchantAsync("MLX0Z8K4QH");
+            Console.WriteLine($"{merchant.Status} {merchant.Acceptors.Count}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var merchant = smartbills.getMerchant("MLX0Z8K4QH");
+            System.out.println(merchant.status() + " " + merchant.acceptors());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            merchant, err := smartbills.GetMerchant(ctx, "MLX0Z8K4QH")
+            if err != nil {
+                return err
+            }
+            fmt.Println(merchant.Status, merchant.Acceptors)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $merchant = $smartbills->getMerchant('MLX0Z8K4QH');
+            print_r($merchant['acceptors']);
       summary: Get a merchant
       security: [{ oauth2: [receipts.merchants.read] }]
       parameters:
@@ -660,6 +1428,77 @@ paths:
     put:
       tags: [Merchants]
       operationId: putMerchant
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.putMerchant('MLX0Z8K4QH', {
+              status: 'ACTIVE',
+              countryCode: 'CA',
+              acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
+            });
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.put_merchant("MLX0Z8K4QH", {
+                "status": "ACTIVE",
+                "countryCode": "CA",
+                "acceptors": [{
+                    "id": "000441234567",
+                    "terminalIds": ["T0012"],
+                    "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+                    "categoryCode": "5812",
+                }],
+            })
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.PutMerchantAsync("MLX0Z8K4QH", new MerchantWrite
+            {
+                Status = "ACTIVE",
+                CountryCode = "CA",
+                Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+            });
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.putMerchant("MLX0Z8K4QH", new MerchantWrite("ACTIVE", "CA", List.of(
+                    new Acceptor("000441234567", List.of("T0012"), List.of("SQ *EXAMPLE BISTRO MTL"), null, "5812", null, null, null))));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            _, err := smartbills.PutMerchant(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
+                Status:      "ACTIVE",
+                CountryCode: "CA",
+                Acceptors: []rs.Acceptor{{
+                    ID:           "000441234567",
+                    TerminalIDs:  []string{"T0012"},
+                    Descriptors:  []string{"SQ *EXAMPLE BISTRO MTL"},
+                    CategoryCode: "5812",
+                }},
+            }, nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->putMerchant('MLX0Z8K4QH', [
+                'status' => 'ACTIVE',
+                'countryCode' => 'CA',
+                'acceptors' => [[
+                    'id' => '000441234567',
+                    'terminalIds' => ['T0012'],
+                    'descriptors' => ['SQ *EXAMPLE BISTRO MTL'],
+                    'categoryCode' => '5812',
+                ]],
+            ]);
       summary: Create or replace a merchant
       description: Idempotent. Register only what the card network already shows about the merchant.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -699,6 +1538,40 @@ paths:
     delete:
       tags: [Merchants]
       operationId: deleteMerchant
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.deleteMerchant('MLX0Z8K4QH');
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.delete_merchant("MLX0Z8K4QH")
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.DeleteMerchantAsync("MLX0Z8K4QH");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.deleteMerchant("MLX0Z8K4QH");
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            err := smartbills.DeleteMerchant(ctx, "MLX0Z8K4QH", nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->deleteMerchant('MLX0Z8K4QH');
       summary: Remove a merchant
       description: Routing stops at once. Use `status` `OPTED_OUT` instead for a merchant that opted out, so your next sync doesn't add it back.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -718,6 +1591,87 @@ paths:
     post:
       tags: [Merchants]
       operationId: batchMerchants
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const batch = await smartbills.batchMerchants([
+              {
+                operation: 'UPSERT',
+                id: 'MLX0Z8K4QH',
+                merchant: { status: 'ACTIVE', countryCode: 'CA', acceptors: [{ id: '000441234567' }] },
+              },
+              { operation: 'DELETE', id: 'MLX0OLD001' },
+            ]);
+            console.log(batch);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            batch = smartbills.batch_merchants([
+                {
+                    "operation": "UPSERT",
+                    "id": "MLX0Z8K4QH",
+                    "merchant": {"status": "ACTIVE", "countryCode": "CA", "acceptors": [{"id": "000441234567"}]},
+                },
+                {"operation": "DELETE", "id": "MLX0OLD001"},
+            ])
+            print(batch)
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var batch = await smartbills.BatchMerchantsAsync(
+            [
+                new MerchantOperation
+                {
+                    Operation = "UPSERT",
+                    Id = "MLX0Z8K4QH",
+                    Merchant = new MerchantWrite { Status = "ACTIVE", CountryCode = "CA", Acceptors = [new Acceptor { Id = "000441234567" }] },
+                },
+                new MerchantOperation { Operation = "DELETE", Id = "MLX0OLD001" },
+            ]);
+            Console.WriteLine(batch);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var merchant = new MerchantWrite("ACTIVE", "CA", List.of(
+                    new Acceptor("000441234567", null, null, null, null, null, null, null)));
+            var batch = smartbills.batchMerchants(List.of(
+                    new MerchantOperation("UPSERT", "MLX0Z8K4QH", merchant),
+                    new MerchantOperation("DELETE", "MLX0OLD001", null)));
+            System.out.println(batch);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            batch, err := smartbills.BatchMerchants(ctx, []rs.MerchantOperation{
+                {
+                    Operation: "UPSERT",
+                    ID:        "MLX0Z8K4QH",
+                    Merchant:  &rs.MerchantWrite{Status: "ACTIVE", CountryCode: "CA", Acceptors: []rs.Acceptor{{ID: "000441234567"}}},
+                },
+                {Operation: "DELETE", ID: "MLX0OLD001"},
+            }, nil)
+            if err != nil {
+                return err
+            }
+            fmt.Println(batch)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $batch = $smartbills->batchMerchants([
+                [
+                    'operation' => 'UPSERT',
+                    'id' => 'MLX0Z8K4QH',
+                    'merchant' => ['status' => 'ACTIVE', 'countryCode' => 'CA', 'acceptors' => [['id' => '000441234567']]],
+                ],
+                ['operation' => 'DELETE', 'id' => 'MLX0OLD001'],
+            ]);
+            print_r($batch);
       summary: Upsert or delete up to 1,000 merchants
       description: Synchronous and not atomic. Each operation is answered on its own, in request order.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -756,6 +1710,79 @@ paths:
     post:
       tags: [Merchant imports]
       operationId: createMerchantImport
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Creates the import, uploads the file and waits until it ends:
+            const merchantImport = await smartbills.importMerchants(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
+            console.log(merchantImport.status);
+
+            // Or only create it, and upload the file yourself:
+            const created = await smartbills.createImport('UPSERT');
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # Creates the import, uploads the file and waits until it ends:
+            merchant_import = smartbills.import_merchants(open("merchants.ndjson", "rb").read(), "UPSERT")
+            print(merchant_import["status"])
+
+            # Or only create it, and upload the file yourself:
+            created = smartbills.create_import("UPSERT")
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Creates the import, uploads the file and waits until it ends:
+            var merchantImport = await smartbills.ImportMerchantsAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
+            Console.WriteLine(merchantImport.Status);
+
+            // Or only create it, and upload the file yourself:
+            var created = await smartbills.CreateImportAsync("UPSERT");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Creates the import, uploads the file and waits until it ends:
+            var merchantImport = smartbills.importMerchants(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
+            System.out.println(merchantImport.status());
+
+            // Or only create it, and upload the file yourself:
+            var created = smartbills.createImport("UPSERT", "NONE");
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            file, err := os.ReadFile("merchants.ndjson")
+            if err != nil {
+                return err
+            }
+
+            // Creates the import, uploads the file and waits until it ends:
+            merchantImport, err := smartbills.ImportMerchants(ctx, file, "UPSERT", 0)
+            if err != nil {
+                return err
+            }
+            fmt.Println(merchantImport.Status)
+
+            // Or only create it, and upload the file yourself:
+            created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+            if err != nil {
+                return err
+            }
+            fmt.Println(created.ID)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // Creates the import, uploads the file and waits until it ends:
+            $import = $smartbills->importMerchants(file_get_contents('merchants.ndjson'), 'UPSERT');
+            echo $import['status'], PHP_EOL;
+
+            // Or only create it, and upload the file yourself:
+            $created = $smartbills->createImport('UPSERT');
       summary: Start a merchant import
       description: |
         Returns an upload target. Upload one merchant operation per line (NDJSON, optionally gzip): processing
@@ -791,6 +1818,52 @@ paths:
     get:
       tags: [Merchant imports]
       operationId: listMerchantImports
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const page = await smartbills.listImports({ limit: 50 });
+            for (const merchantImport of page.data) console.log(merchantImport.id, merchantImport.status);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            page = smartbills.list_imports(limit=50)
+            for merchant_import in page["data"]:
+                print(merchant_import["id"], merchant_import["status"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = await smartbills.ListImportsAsync(limit: 50);
+            foreach (var merchantImport in page.Data) Console.WriteLine($"{merchantImport.Id} {merchantImport.Status}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = smartbills.call("GET", "/v1/merchant-imports?limit=50", null, null,
+                    new TypeReference<Page<MerchantImport>>() {});
+            for (var merchantImport : page.data()) System.out.println(merchantImport.id() + " " + merchantImport.status());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            page, err := smartbills.ListImports(ctx, 50, "")
+            if err != nil {
+                return err
+            }
+            for _, merchantImport := range page.Data {
+                fmt.Println(merchantImport.ID, merchantImport.Status)
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $page = $smartbills->listImports(['limit' => 50]);
+            foreach ($page['data'] as $import) {
+                echo $import['id'], ' ', $import['status'], PHP_EOL;
+            }
       summary: List merchant imports
       security: [{ oauth2: [receipts.merchants.read] }]
       parameters:
@@ -817,6 +1890,46 @@ paths:
     get:
       tags: [Merchant imports]
       operationId: getMerchantImport
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const merchantImport = await smartbills.getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            console.log(merchantImport.status);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            merchant_import = smartbills.get_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+            print(merchant_import["status"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var merchantImport = await smartbills.GetImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            Console.WriteLine(merchantImport.Status);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var merchantImport = smartbills.getImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            System.out.println(merchantImport.status());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            merchantImport, err := smartbills.GetImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+            if err != nil {
+                return err
+            }
+            fmt.Println(merchantImport.Status)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $import = $smartbills->getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            echo $import['status'], PHP_EOL;
       summary: Get a merchant import
       security: [{ oauth2: [receipts.merchants.read] }]
       parameters:
@@ -838,6 +1951,53 @@ paths:
     put:
       tags: [Merchant imports]
       operationId: uploadMerchantImportFile
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            const created = await smartbills.createImport('UPSERT');
+            await smartbills.uploadImportFile(created, readFileSync('merchants.ndjson'));
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            created = smartbills.create_import("UPSERT")
+            smartbills.upload_import_file(created, open("merchants.ndjson", "rb").read())
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var created = await smartbills.CreateImportAsync("UPSERT");
+            await smartbills.UploadImportFileAsync(created, await File.ReadAllBytesAsync("merchants.ndjson"));
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var created = smartbills.createImport("UPSERT", "NONE");
+            smartbills.uploadImportFile(created, Files.readAllBytes(Path.of("merchants.ndjson")), "NONE");
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            file, err := os.ReadFile("merchants.ndjson")
+            if err != nil {
+                return err
+            }
+            created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+            if err != nil {
+                return err
+            }
+            _, err = smartbills.UploadImportFile(ctx, created, file, "NONE")
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $created = $smartbills->createImport('UPSERT');
+            $smartbills->uploadImportFile($created, file_get_contents('merchants.ndjson'));
       summary: Upload the import file
       description: The `upload.url` of an import points here. Up to 2 GB and 5,000,000 lines.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -868,6 +2028,46 @@ paths:
     post:
       tags: [Merchant imports]
       operationId: confirmMerchantImport
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The number must equal the import's pendingDeletions.
+            await smartbills.confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # The number must equal the import's pendingDeletions.
+            smartbills.confirm_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The number must equal the import's pendingDeletions.
+            await smartbills.ConfirmImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The number must equal the import's pendingDeletions.
+            smartbills.confirmImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The number must equal the import's pendingDeletions.
+            _, err := smartbills.ConfirmImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The number must equal the import's pendingDeletions.
+            $smartbills->confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
       summary: Confirm a large deletion
       security: [{ oauth2: [receipts.merchants.write] }]
       parameters:
@@ -901,6 +2101,40 @@ paths:
     post:
       tags: [Merchant imports]
       operationId: cancelMerchantImport
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.cancel_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.CancelImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.cancelImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            _, err := smartbills.CancelImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", nil)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
       summary: Cancel an import that hasn't finished
       security: [{ oauth2: [receipts.merchants.write] }]
       parameters:
@@ -925,6 +2159,51 @@ paths:
     get:
       tags: [Searches]
       operationId: listSearches
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            for await (const search of smartbills.iterateSearches({ status: 'REJECTED' })) {
+              console.log(search.errors);
+            }
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            for search in smartbills.iter_searches(status="REJECTED"):
+                print(search["errors"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = await smartbills.ListSearchesAsync(status: "REJECTED", limit: 50);
+            foreach (var search in page.Data) Console.WriteLine($"{search.SearchId} {search.Errors?.Count}");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            var page = smartbills.listSearches(Map.of("status", "REJECTED", "limit", "50"));
+            for (var search : page.data()) System.out.println(search.searchId() + " " + search.errors());
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            page, err := smartbills.ListSearches(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
+            if err != nil {
+                return err
+            }
+            for _, search := range page.Data {
+                fmt.Println(search.SearchID, search.Errors)
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $page = $smartbills->listSearches(['status' => 'REJECTED', 'limit' => 50]);
+            foreach ($page['data'] as $search) {
+                print_r($search['errors'] ?? []);
+            }
       summary: List searches sent to you
       description: The last 30 days. No transaction or card data is kept in the log.
       security: [{ oauth2: [receipts.searches.read] }]
@@ -958,6 +2237,46 @@ paths:
     put:
       tags: [Receipts]
       operationId: updateReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The whole receipt as it now stands, with a higher version than the last one you sent.
+            await smartbills.updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # The whole receipt as it now stands, with a higher version than the last one you sent.
+            smartbills.update_receipt("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The whole receipt as it now stands, with a higher version than the last one you sent.
+            await smartbills.UpdateReceiptAsync("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, BuildReceipt(sale)));
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The whole receipt as it now stands, with a higher version than the last one you sent.
+            smartbills.updateReceipt("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, buildReceipt(sale)));
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The whole receipt as it now stands, with a higher version than the last one you sent.
+            err := smartbills.UpdateReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The whole receipt as it now stands, with a higher version than the last one you sent.
+            $smartbills->updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
       summary: Send a new version of a receipt
       description: |
         After a refund, an exchange or a correction, send the whole receipt as it now stands, with a higher
@@ -995,6 +2314,40 @@ paths:
     delete:
       tags: [Receipts]
       operationId: withdrawReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            smartbills.withdraw_receipt("MLX0Z8K4QH", "rcpt_8f41c2")
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            await smartbills.WithdrawReceiptAsync("MLX0Z8K4QH", "rcpt_8f41c2");
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            smartbills.withdrawReceipt("MLX0Z8K4QH", "rcpt_8f41c2");
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            err := smartbills.WithdrawReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2")
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            $smartbills->withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
       summary: Withdraw a receipt
       description: |
         The receipt must no longer be used: it was matched to the wrong transaction, or the merchant took it back.
@@ -1021,6 +2374,52 @@ paths:
     get:
       tags: [Keys]
       operationId: getJwks
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // SmartbillsTokenVerifier fetches and caches these keys for you.
+            const jwks = await smartbills.getJwks();
+            console.log(jwks.keys);
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # SmartbillsTokenVerifier fetches and caches these keys for you.
+            jwks = smartbills.get_jwks()
+            print(jwks["keys"])
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // SmartbillsTokenVerifier fetches and caches these keys for you.
+            var jwks = await smartbills.GetJwksAsync();
+            Console.WriteLine(jwks);
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // SmartbillsTokenVerifier fetches and caches these keys for you.
+            var jwks = smartbills.getJwks();
+            System.out.println(jwks);
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK's Verifier fetches and caches these keys for you.
+            jwks, err := smartbills.GetJWKS(ctx)
+            if err != nil {
+                return err
+            }
+            fmt.Println(jwks.Keys)
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // SmartbillsTokenVerifier fetches and caches these keys for you.
+            $jwks = $smartbills->getJwks();
+            print_r($jwks['keys']);
       summary: Smartbills' public signing keys
       description: ES256 keys that sign the bearer tokens on every call Smartbills makes to your endpoint. Cache up to 24 hours; fetch again on an unknown `kid`.
       security: []
@@ -1038,12 +2437,15 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
 
-webhooks:
-  receiptSearch:
+  /receipts/search:
     post:
       tags: [Endpoints you host]
       operationId: hostedReceiptSearch
-      summary: "You host: POST {baseUrl}/receipts/search"
+      summary: "POST {baseUrl}/receipts/search"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills sends one transaction, already routed to one of your merchants. Answer within 2.5 seconds
         with `200` and a `status`; a slower answer counts as a failure and is retried. Retries reuse the same
@@ -1083,7 +2485,6 @@ webhooks:
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: Smartbills-Request-Id, in: header, required: true, schema: { type: string } }
-        - { name: Authorization, in: header, required: true, schema: { type: string }, description: "Bearer <ES256 JWT signed by Smartbills>" }
       requestBody:
         required: true
         content:
@@ -1106,11 +2507,16 @@ webhooks:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  receiptFetch:
+
+  /receipts/{receiptId}:
     get:
       tags: [Endpoints you host]
       operationId: hostedGetReceipt
-      summary: "You host: GET {baseUrl}/receipts/{receiptId}?merchantId=…"
+      summary: "GET {baseUrl}/receipts/{receiptId}"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills asks again for a receipt you returned, when a card platform lost its copy and Smartbills no longer
         has one. Rare, and only until the `watch.until` of the search. Return the current version. Answer `410` when
@@ -1131,11 +2537,16 @@ webhooks:
         '410': { $ref: '#/components/responses/HostedReceiptGone' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  health:
+
+  /health:
     get:
       tags: [Endpoints you host]
       operationId: hostedHealth
-      summary: "You host: GET {baseUrl}/health"
+      summary: "GET {baseUrl}/health"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills calls it every 30 minutes, when you register your endpoint, and in the console. Answer
         within 1 second: `200` for `UP` and `DEGRADED`, `503` for `DOWN`. It is for monitoring: it never takes
@@ -1155,6 +2566,8 @@ webhooks:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+
+webhooks:
   receiptCompleted:
     post:
       tags: [Events]
@@ -1197,6 +2610,13 @@ webhooks:
 
 components:
   securitySchemes:
+    smartbillsToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        An ES256 JWT signed by Smartbills, on every call it makes to you. Check it before you do anything else, and answer
+        `401` when a check fails.
     oauth2:
       type: oauth2
       description: |

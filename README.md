@@ -24,6 +24,8 @@ This repository builds two Mintlify sites:
 
 The Enrichment API reference, code tables and snippets are generated from its OpenAPI spec: `yarn enrichment:sync <path/to/receipt-network.yaml>` copies the spec into `developers/enrichment/openapi.yaml`, regenerates them and checks the result.
 
+The SDK samples on the reference pages come from `samples/enrichment`: one program per SDK, with each operation's code between `[start operationId]` and `[end operationId]`. Compile them against the SDKs after changing them, then run `yarn enrichment:check`.
+
 ## Contribute
 Please help us maintaing a high quality API documentation by contributing to the repository.
 

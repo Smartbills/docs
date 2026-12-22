@@ -1,0 +1,160 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	te "github.com/Smartbills/transaction-enrichment-sdk-go"
+)
+
+func newClient() (*te.Client, error) {
+	// [start setup]
+	pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
+	if err != nil {
+		return nil, err
+	}
+	key, err := te.LoadPrivateKey(pemBytes)
+	if err != nil {
+		return nil, err
+	}
+	smartbills := te.NewClient(te.ClientOptions{
+		Environment: te.Sandbox,
+		Credentials: te.Credentials{
+			ClientID:   os.Getenv("SMARTBILLS_CLIENT_ID"),
+			KeyID:      os.Getenv("SMARTBILLS_KEY_ID"),
+			PrivateKey: key,
+		},
+	})
+	// [end setup]
+	return smartbills, nil
+}
+
+func findReceipt(ctx context.Context, smartbills *te.Client) error {
+	// [start findReceipt]
+	transaction, err := smartbills.FindReceipt(ctx, te.TransactionRequest{
+		ClientReference: "card-8f2a41c0",
+		Purpose:         te.PurposeExpense,
+		Transaction: te.Transaction{
+			Type:         "CARD",
+			Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+			TransactedAt: "2026-11-14T19:42:00-05:00",
+			Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+			Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+		},
+	}, &te.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
+	if err != nil {
+		return err
+	}
+
+	if transaction.Status == "FOUND" {
+		store(transaction.ID, transaction.Receipt.Content)
+	}
+	// PENDING: the result arrives in a receipt.completed webhook.
+	// [end findReceipt]
+	return nil
+}
+
+func findReceipts(ctx context.Context, smartbills *te.Client) error {
+	// [start findReceipts]
+	batch, err := smartbills.FindReceipts(ctx, []te.TransactionRequest{
+		{
+			ClientReference: "card-8f2a41c0",
+			Purpose:         te.PurposeExpense,
+			Transaction: te.Transaction{
+				Type:         "CARD",
+				Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+				TransactedAt: "2026-11-14T19:42:00-05:00",
+				Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+				Card:         &te.TransactionCard{Brand: "VISA", Last4: "4242"},
+			},
+		},
+		// up to 100 transactions
+	}, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Println(batch)
+	// [end findReceipts]
+	return nil
+}
+
+func listTransactions(ctx context.Context, smartbills *te.Client) error {
+	// [start listTransactions]
+	err := smartbills.EachTransaction(ctx, te.TransactionQuery{Status: "FOUND"}, func(transaction te.TransactionResult) error {
+		fmt.Println(transaction.ID, transaction.ClientReference)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	// [end listTransactions]
+	return nil
+}
+
+func getTransaction(ctx context.Context, smartbills *te.Client) error {
+	// [start getTransaction]
+	transaction, err := smartbills.GetTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	if err != nil {
+		return err
+	}
+	fmt.Println(transaction.Status, transaction.Receipt)
+	// [end getTransaction]
+	return nil
+}
+
+func getReceipt(ctx context.Context, smartbills *te.Client) error {
+	// [start getReceipt]
+	receipt, err := smartbills.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	if err != nil {
+		return err
+	}
+	fmt.Println(receipt.Content)
+
+	// The same receipt as a PDF:
+	pdf, err := smartbills.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	if err != nil {
+		return err
+	}
+	os.WriteFile("receipt.pdf", pdf, 0o600)
+	// [end getReceipt]
+	return nil
+}
+
+func deleteReceipt(ctx context.Context, smartbills *te.Client) error {
+	// [start deleteReceipt]
+	// Pass the version you stored: a newer one is never deleted unseen.
+	_, err := smartbills.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+	if err != nil {
+		return err
+	}
+	// [end deleteReceipt]
+	return nil
+}
+
+func listEvents(ctx context.Context, smartbills *te.Client) error {
+	// [start listEvents]
+	page, err := smartbills.ListEvents(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+	if err != nil {
+		return err
+	}
+	for _, event := range page.Data {
+		fmt.Println(event.ID, event.Type)
+	}
+	// [end listEvents]
+	return nil
+}
+
+func redeliverEvent(ctx context.Context, smartbills *te.Client) error {
+	// [start redeliverEvent]
+	_, err := smartbills.RedeliverEvent(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
+	if err != nil {
+		return err
+	}
+	// [end redeliverEvent]
+	return nil
+}
+
+func store(transactionID string, receipt *te.Receipt) {}
+
+func main() {}

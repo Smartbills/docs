@@ -7,6 +7,8 @@ noindex: true
 import Environments from '/snippets/enrichment/fr/environments.mdx';
 import Scopes from '/snippets/enrichment/fr/scopes.mdx';
 import WebhookHeaders from '/snippets/enrichment/fr/webhook-headers.mdx';
+import SdkSetupCard from '/snippets/enrichment/fr/sdk-setup-card.mdx';
+import SdkSetupSource from '/snippets/enrichment/fr/sdk-setup-source.mdx';
 
 Les appels vont dans trois sens, et chaque sens a sa propre preuve d’identité.
 
@@ -35,6 +37,27 @@ Smartbills utilise l’octroi OAuth 2.0 par identifiants client, avec l’authen
     Envoyez l’assertion à l’URL du jeton avec les portées requises : voir [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Envoyez le jeton dans `Authorization: Bearer` à chaque appel, et réutilisez-le jusqu’à peu avant l’échéance de `expires_in`. Un jeton dure 10 minutes, et il n’y a pas de jeton d’actualisation : signez une nouvelle assertion et demandez-en un autre.
   </Step>
 </Steps>
+
+### Avec un SDK
+
+Les [SDK](/fr/enrichment/sdks) font les étapes 2 et 3 pour vous : donnez-leur votre identifiant client, l’identifiant de votre clé et votre clé privée. Ils signent les assertions, réutilisent chaque jeton jusqu’à peu avant son échéance, puis demandent le suivant.
+
+<Tabs>
+  <Tab title="Plateforme de cartes">
+    <SdkSetupCard />
+  </Tab>
+  <Tab title="Source de reçus">
+    <SdkSetupSource />
+  </Tab>
+</Tabs>
+
+Les exemples de la référence de l’API partent de ce client.
+
+<Note>
+Les SDK sont privés pour l’instant. Demandez l’accès à votre contact Smartbills.
+</Note>
+
+### Sans SDK
 
 | Élément | Valeur |
 | --- | --- |

@@ -7,7 +7,10 @@ import Environments from '/snippets/enrichment/en/environments.mdx';
 import Scopes from '/snippets/enrichment/en/scopes.mdx';
 import Operations from '/snippets/enrichment/en/operations.mdx';
 
-The Enrichment API has two sides. To get receipts, card platforms send transactions and receive the receipts in the answer or by webhook. To supply receipts, receipt sources register their endpoint and their merchants, then answer the searches Smartbills sends to the endpoints they host.
+The Enrichment API has two sides, with the same base URL and authentication:
+
+- **Receipt Enrichment API**, for card platforms. Send transactions and receive their receipts, in the answer or by webhook.
+- **Receipt Supplier API**, for receipt sources. Register your endpoint and your merchants, then answer the searches Smartbills sends to the endpoints you host.
 
 ## Base URLs
 
@@ -26,6 +29,10 @@ The API version is a date, sent in the `Smartbills-Version` header. The current 
 ## Errors
 
 Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/enrichment/codes-and-formats). [Get an access token](/enrichment/reference/create-access-token) is the exception: it returns OAuth errors.
+
+## Code samples
+
+Every operation shows the call with the [SDKs](/enrichment/sdks), in six languages. [Set up the client](/enrichment/authentication#with-an-sdk) once; it gets the tokens and adds the headers.
 
 ## Operations
 

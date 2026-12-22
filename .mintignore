@@ -1,2 +1,4 @@
 # The developer docs are their own Mintlify project (developers.smartbills.io/docs).
 developers/
+# Sources of the SDK samples, read by scripts/sync-enrichment-spec.mjs.
+samples/
