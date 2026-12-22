@@ -48,6 +48,8 @@ Smartbills uses the OAuth 2.0 client credentials grant with `private_key_jwt` cl
 
 A refused assertion gets `400` with the OAuth error `invalid_client`, without the reason: check the `aud` and `typ` first. Errors from the token URL follow the OAuth format, `{ "error": "invalid_client" }`, not the RFC 9457 format of the rest of the API.
 
+An OAuth client library can read the token URL, the issuer and the signing algorithms from the authorization server's metadata (RFC 8414), at `$SMARTBILLS_AUTH_ISSUER/.well-known/oauth-authorization-server`.
+
 <CodeGroup>
 ```bash Shell
 curl -X POST "$SMARTBILLS_TOKEN_URL" \
