@@ -14,6 +14,12 @@ $smartbills = new TransactionEnrichmentClient(
 
 function store(string $transactionId, ?array $receipt): void {}
 
+// [start createAccessToken]
+// The SDK gets tokens for you and reuses them.
+// To get one yourself:
+$token = $smartbills->credentials->getToken();
+// [end createAccessToken]
+
 // [start findReceipt]
 $transaction = $smartbills->transactions->findReceipt([
     'clientReference' => 'card-8f2a41c0',

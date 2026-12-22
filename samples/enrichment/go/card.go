@@ -30,6 +30,19 @@ func newClient() (*te.Client, error) {
 	return smartbills, nil
 }
 
+func createAccessToken(ctx context.Context, smartbills *te.Client) error {
+	// [start createAccessToken]
+	// The SDK gets tokens for you and reuses them.
+	// To get one yourself:
+	token, err := smartbills.Tokens.Token(ctx)
+	if err != nil {
+		return err
+	}
+	// [end createAccessToken]
+	fmt.Println(len(token))
+	return nil
+}
+
 func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	// [start findReceipt]
 	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{

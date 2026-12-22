@@ -17,6 +17,14 @@ class Card {
         return smartbills;
     }
 
+    static void createAccessToken(TransactionEnrichmentClient smartbills) {
+        // [start createAccessToken]
+        // The SDK gets tokens for you and reuses them.
+        // To get one yourself:
+        String token = smartbills.credentials().getToken();
+        // [end createAccessToken]
+    }
+
     static void findReceipt(TransactionEnrichmentClient smartbills) throws Exception {
         // [start findReceipt]
         var card = new Transaction("CARD", null,
