@@ -1,0 +1,94 @@
+---
+title: 'FAQ'
+description: 'Réponses aux questions que posent le plus souvent les plateformes de cartes et les sources de reçus.'
+noindex: true
+---
+
+Pour toute autre question, écrivez à l’équipe développeurs de Smartbills à developers@smartbills.io en indiquant le `Smartbills-Request-Id`, l’identifiant de requête ou l’identifiant de transaction en cause.
+
+## Plateformes de cartes
+
+<AccordionGroup>
+  <Accordion title="Le reçu est-il dans la réponse?">
+    Oui, quand il est prêt en environ 4 secondes : la réponse est `200` avec le reçu complet, et aucun webhook ne suit. Sinon, la réponse est `202` avec la transaction `PENDING`, et le résultat arrive dans un webhook signé `receipt.completed`. Les transactions `CARDHOLDER_VIEW` et `DISPUTE` répondent toujours `202`, sauf si Smartbills a activé le temps réel pour vous.
+  </Accordion>
+  <Accordion title="Peut-on demander un reçu quand un titulaire touche une transaction?">
+    Non. Envoyez vos transactions automatiquement, à partir de vos données, par exemple à la comptabilisation. Quand le titulaire touche la transaction, montrez le reçu déjà conservé. Une requête ne porte jamais de texte libre ni rien de ce que le titulaire a saisi.
+  </Accordion>
+  <Accordion title="Combien de temps prend une recherche?">
+    La plupart se terminent en quelques secondes, dans la réponse même. Une vente pas encore finale, comme une addition de restaurant dont le pourboire est ouvert, reste `PENDING` jusqu’à ce que la source la déclare prête ou que le `deadlineAt` de la transaction passe : 72 heures par défaut, 7 jours au plus.
+  </Accordion>
+  <Accordion title="Que signifie match.confidence pour nous?">
+    `CERTAIN` vient d’un identifiant, `STRONG` du code d’autorisation avec les quatre derniers chiffres, la date et le montant, `LIKELY` des chiffres de la carte ou d’un montant bancaire avec la date. Rattachez automatiquement les reçus `CERTAIN` et `STRONG`, et demandez au titulaire de confirmer un reçu `LIKELY`.
+  </Accordion>
+  <Accordion title="Pourquoi NOT_ROUTABLE alors que le marchand utilise une source reliée à Smartbills?">
+    Soit le marchand n’est pas encore inscrit, soit il s’est retiré, soit il est dans une catégorie sensible, soit la transaction ne portait pas les valeurs de routage inscrites par sa source. On ne vous dit jamais lequel. Envoyez plus de valeurs de routage; voir les [recommandations de champs](/fr/enrichment/field-recommendations).
+  </Accordion>
+  <Accordion title="Peut-on obtenir le reçu de nouveau si on l’a perdu?">
+    Oui, pendant 180 jours. Smartbills renvoie sa copie pendant les 72 premières heures. Ensuite, [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) le redemande à la source et renvoie la version actuelle. La réponse est `410` si vous avez vous-même supprimé le reçu ou si la source l’a retiré. Servez-vous-en pour récupérer un reçu, pas chaque fois que quelqu’un ouvre un achat.
+  </Accordion>
+  <Accordion title="Faut-il supprimer les reçus?">
+    Non. Smartbills supprime sa copie après 72 heures. [Supprimer le reçu](/fr/enrichment/reference/delete-receipt) le fait tout de suite, une fois le vôtre conservé. Les remboursements et les corrections vous parviennent quand même.
+  </Accordion>
+  <Accordion title="Que se passe-t-il après un remboursement ou un échange?">
+    La source envoie la nouvelle version du reçu et vous recevez `receipt.updated`, avec le reçu complet, remboursement ou échange compris, pendant 180 jours. Il n’y a rien à activer.
+  </Accordion>
+  <Accordion title="Que se passe-t-il si notre point de terminaison de webhook est hors service?">
+    Smartbills réessaie après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures, puis marque l’événement `FAILED`. [Lister les événements webhook](/fr/enrichment/reference/list-events) montre chaque livraison, et [Renvoyer un événement](/fr/enrichment/reference/redeliver-event) en renvoie un une fois votre service rétabli. Si le reçu a expiré entre-temps, [obtenez-le](/fr/enrichment/reference/get-receipt) : Smartbills le redemande à sa source.
+  </Accordion>
+  <Accordion title="Où inscrire notre URL de webhook?">
+    Dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de chaque intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL, et vous pouvez le renouveler au même endroit.
+  </Accordion>
+  <Accordion title="Peut-on obtenir un PDF?">
+    [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) avec `Accept: application/pdf` renvoie le reçu en PDF tant qu’il est `AVAILABLE`, si le PDF est activé pour votre client. Sinon, la réponse est `406` avec `FORMAT_NOT_AVAILABLE`.
+  </Accordion>
+  <Accordion title="Quelle source a fourni le reçu?">
+    On ne vous le dit pas : les plateformes de cartes ne savent jamais quelle source sert un marchand ni son identifiant de marchand. Le reçu nomme le marchand et le magasin.
+  </Accordion>
+</AccordionGroup>
+
+## Sources de reçus
+
+<AccordionGroup>
+  <Accordion title="Faut-il inscrire tous nos marchands?">
+    Oui, chaque marchand que vous servez, pas seulement les volontaires. Chaque marchand est inclus par défaut et peut se retirer. Vos conditions avec les marchands doivent permettre de transmettre un reçu à l’émetteur ou à la plateforme de dépenses du titulaire qui a payé.
+  </Accordion>
+  <Accordion title="Que savons-nous de la plateforme de cartes?">
+    Son type (`ISSUER`, `PROCESSOR` ou `EXPENSE_PLATFORM`) et un identifiant pseudonyme stable, le même à chaque recherche. Son nom seulement s’il l’autorise.
+  </Accordion>
+  <Accordion title="Et si deux de nos ventes correspondent, ou si nos identifiants divergent?">
+    Répondez `MULTIPLE_FOUND` avec `candidateCount`, sans reçu. Ne choisissez jamais. Voir les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules).
+  </Accordion>
+  <Accordion title="Quel trafic prévoir?">
+    Il suit votre volume total de paiements par carte, puisque chaque marchand participe. Par exemple, 2 millions de paiements par carte par jour, dont 30 % recherchés, donnent environ 7 recherches par seconde en moyenne et 50 ou plus en pointe. Smartbills envoie ses prévisions au moins 30 jours avant d’augmenter le trafic.
+  </Accordion>
+  <Accordion title="Et si nous ne suivons pas?">
+    Répondez `429` avec `Retry-After` plutôt que de ralentir. Smartbills réessaie après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’à l’échéance de la transaction. Après 5 recherches en échec de suite, il met en pause les recherches vers vous pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue; les transactions attendent au lieu d’échouer. Votre vérification d’état ne vous retire jamais du routage.
+  </Accordion>
+  <Accordion title="Comment obtenir la certification?">
+    Réussissez les huit scénarios de conformité avec [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu dans le bac à sable avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. [L’état de votre certification](/fr/enrichment/reference/get-certification) montre le dernier passage de chacun et `certifiedUntil`. L’accès en production n’est approuvé que pour une source certifiée.
+  </Accordion>
+  <Accordion title="Faut-il envoyer tous nos remboursements?">
+    Non. Seulement ceux des ventes dont vous avez renvoyé le reçu, jusqu’au `watch.until` de la recherche. Enregistrez cette date sur la vente quand vous répondez `FOUND`, et n’envoyez rien pour les autres. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+  </Accordion>
+  <Accordion title="Combien de temps peut-on garder ce que Smartbills envoie?">
+    Les données de transaction d’une recherche : pas plus de 30 jours, seulement pour la journalisation et le dépannage, et jamais pour autre chose.
+  </Accordion>
+  <Accordion title="Un marchand peut-il voir ce qu’on a demandé sur ses ventes?">
+    Oui. [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) montre les 30 derniers jours, filtrables par marchand, avec le résultat, l’usage et le type de plateforme de cartes. Aucune donnée de transaction ni de carte n’y est gardée.
+  </Accordion>
+</AccordionGroup>
+
+## Tout le monde
+
+<AccordionGroup>
+  <Accordion title="Avec quelle version développer?">
+    `2027-01-15`, la première version. Envoyez-la dans `Smartbills-Version`. Voir l’[historique des versions](/fr/enrichment/release-history).
+  </Accordion>
+  <Accordion title="Le bac à sable et la production sont-ils reliés?">
+    Non. Ils ont des identifiants, des clés, des secrets de webhook et des données distincts.
+  </Accordion>
+  <Accordion title="Où signaler un incident?">
+    Les sources de reçus signalent les incidents qui touchent les recherches à l’équipe de garde de Smartbills dans l’heure, et annoncent les arrêts planifiés 72 heures à l’avance. Tout le monde devrait s’abonner au journal des modifications et à la page d’état.
+  </Accordion>
+</AccordionGroup>

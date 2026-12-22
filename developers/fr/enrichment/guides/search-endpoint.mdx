@@ -1,0 +1,201 @@
+---
+title: 'Construire le point de terminaison de recherche'
+description: 'Hébergez la recherche de reçu, la récupération de reçu et la vérification d’état, puis inscrivez-les auprès de Smartbills.'
+noindex: true
+---
+
+import SearchStatuses from '/snippets/enrichment/fr/search-statuses.mdx';
+import VerificationChecks from '/snippets/enrichment/fr/verification-checks.mdx';
+
+Pour les sources de reçus. Vous hébergez trois points de terminaison sous une même URL de base HTTPS, vous inscrivez cette URL auprès de Smartbills, et vous répondez à chaque recherche en moins de 2,5 secondes.
+
+| Point de terminaison | Exigence | Rôle | Délai |
+| --- | --- | --- | --- |
+| [`POST {baseUrl}/receipts/search`](/fr/enrichment/reference/hosted-receipt-search) | Obligatoire | Smartbills demande le reçu d’une transaction, déjà acheminée vers un de vos marchands. | 2,5 s |
+| [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Pour la surveillance seulement. | 1 s |
+| [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt) | Obligatoire | Smartbills récupère la version actuelle d’un reçu qu’une plateforme de cartes demande après 72 heures. | 2,5 s |
+
+Les recherches et les récupérations de reçus portent un jeton à [vérifier](/fr/enrichment/guides/verify-smartbills-token). Les trois points de terminaison doivent ignorer les champs inconnus.
+
+## Recevoir la recherche
+
+Smartbills envoie une transaction par recherche, déjà acheminée vers un marchand : vous ne cherchez que dans les ventes de ce marchand. Les en-têtes portent le jeton, `Smartbills-Version` et `Smartbills-Request-Id` (la même valeur que `searchId`).
+
+```json Une requête de recherche
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "attempt": 1,
+  "purpose": "EXPENSE",
+  "locale": "fr-CA",
+  "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
+  "transaction": {
+    "type": "CARD",
+    "direction": "DEBIT",
+    "amounts": { "total": { "amount": "27.61", "currency": "CAD" }, "cardholder": null, "cashback": null },
+    "transactedAt": "2026-11-14T19:42:00-05:00",
+    "settledDate": "2026-11-16",
+    "authorizations": [
+      { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" }, "authorizedAt": "2026-11-14T19:42:00-05:00" }
+    ],
+    "merchant": {
+      "id": "MLX0Z8K4QH",
+      "acceptor": { "id": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" }
+    },
+    "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
+    "references": { "retrievalReferenceNumber": "631812345678" }
+  },
+  "watch": { "until": "2027-05-13T19:42:03Z" }
+}
+```
+
+- `transaction.merchant.id` est votre propre identifiant de marchand, toujours présent.
+- `requester` donne le type de la plateforme de cartes et un identifiant pseudonyme stable, jamais son nom, sauf s’il l’autorise.
+- `watch.until` indique jusqu’à quand le reçu est suivi, soit 180 jours. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
+- Tout champ sauf `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` et `transaction.merchant.id` peut être `null` ou absent.
+
+## Rendre les nouvelles tentatives sûres
+
+Une nouvelle tentative porte le même `searchId` et un `attempt` plus élevé. Renvoyez la même réponse : gardez votre réponse par `searchId` jusqu’à l’échéance de la transaction (72 heures par défaut, 7 jours au plus) et rejouez-la.
+
+| Votre réponse | Tentative suivante |
+| --- | --- |
+| `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds` (de 60 à 86 400; 900 si vous l’omettez). |
+| Un échec : délai de plus de 2,5 secondes, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. |
+| Toute autre réponse | Aucune. La réponse est finale. |
+
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers vous pendant 30 secondes. Une recherche de sondage décide ensuite : une réponse relance le routage, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative.
+
+## Apparier la vente
+
+Appliquez les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) au marchand acheminé.
+
+## Répondre
+
+Répondez à chaque recherche que vous avez pu évaluer par HTTP `200`, un `status` et le `searchId` reçu, en moins de 2,5 secondes et en 1 Mo au plus, reçu compris. Les erreurs HTTP sont réservées aux échecs.
+
+<CodeGroup>
+```json FOUND
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "status": "FOUND",
+  "match": { "rule": "AUTHORIZATION_CODE", "paymentIndex": 0 },
+  "receiptVersion": 1,
+  "receipt": { "receiptId": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
+}
+```
+
+```json NOT_FOUND
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 900 }
+```
+
+```json MULTIPLE_FOUND
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "MULTIPLE_FOUND", "candidateCount": 2 }
+```
+</CodeGroup>
+
+Le reçu `FOUND` ci-dessus est abrégé; un vrai reçu est complet. Voir le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields). Vous envoyez `match.rule`; Smartbills en déduit `match.confidence`.
+
+<SearchStatuses />
+
+Une vente remboursée a toujours un reçu : renvoyez-le tel qu’il est maintenant, remboursement compris. Seule une vente annulée répond `NOT_FOUND` avec `VOIDED`.
+
+Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps RFC 9457 :
+
+| HTTP | `code` | Quand |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | La requête est mal formée. |
+| 400 | `UNSUPPORTED_VERSION` | Vous ne servez pas ce `Smartbills-Version`. |
+| 401 | `UNAUTHORIZED` | Le jeton de Smartbills a échoué à la vérification. |
+| 429 | `RATE_LIMITED` | Vous dépassez votre capacité. Ajoutez `Retry-After`. |
+| 500, 503 | `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE` | Vous avez échoué ou êtes indisponible. Smartbills réessaie avec le même `searchId`. |
+
+## Un traitement complet
+
+```js Node.js, Express
+import express from 'express';
+import { verifySmartbillsCall, Unauthorized } from './verify.js';
+import { findSales, watchSale, buildReceipt, answers } from './sales.js';
+
+const app = express();
+app.use('/smartbills', express.raw({ type: 'application/json', limit: '256kb' }));
+
+const problem = (res, status, code, title) =>
+  res.status(status).type('application/problem+json')
+    .json({ type: `https://api.smartbills.io/problems/${code.toLowerCase().replace(/_/g, '-')}`, title, status, code });
+
+app.post('/smartbills/receipts/search', async (req, res) => {
+  try {
+    // req.url est le chemin et la requête sous /smartbills, comme /receipts/search
+    await verifySmartbillsCall({ authorization: req.get('authorization'), method: 'POST', pathAndQuery: req.url, rawBody: req.body });
+  } catch (e) {
+    if (e instanceof Unauthorized) return problem(res, 401, 'UNAUTHORIZED', 'Unauthorized');
+    throw e;
+  }
+  if (req.get('smartbills-version') !== '2027-01-15') return problem(res, 400, 'UNSUPPORTED_VERSION', 'Unsupported version');
+
+  let search;
+  try { search = JSON.parse(req.body.toString('utf8')); } catch { return problem(res, 400, 'BAD_REQUEST', 'Bad request'); }
+
+  const previous = await answers.get(search.searchId); // même searchId, même réponse
+  if (previous) return res.json(previous);
+
+  const merchantId = search.transaction.merchant.id;
+  if (!(await isServed(merchantId))) return res.json(await answers.save({ searchId: search.searchId, status: 'NOT_FOUND', reason: 'MERCHANT_UNKNOWN' }));
+  if (await isOptedOut(merchantId)) return res.json(await answers.save({ searchId: search.searchId, status: 'NOT_FOUND', reason: 'MERCHANT_OPTED_OUT' }));
+
+  const result = await findSales(merchantId, search.transaction); // règles d'appariement de Smartbills
+  let answer;
+  if (result.kind === 'one') {
+    await watchSale(result.sale, search.watch.until); // signaler les changements de ce reçu jusque-là
+    answer = { searchId: search.searchId, status: 'FOUND', match: { rule: result.rule, paymentIndex: result.paymentIndex }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
+  } else if (result.kind === 'many') {
+    answer = { searchId: search.searchId, status: 'MULTIPLE_FOUND', candidateCount: result.count };
+  } else {
+    answer = { searchId: search.searchId, status: 'NOT_FOUND', reason: result.reason, ...(result.reason === 'NOT_READY' ? { retryAfterSeconds: 900 } : {}) };
+  }
+  res.json(await answers.save(answer));
+});
+
+app.get('/smartbills/health', (req, res) => {
+  const status = currentHealth(); // 'UP', 'DEGRADED' ou 'DOWN'
+  res.status(status === 'DOWN' ? 503 : 200).json({ status, version: '2027-01-15', checkedAt: new Date().toISOString() });
+});
+```
+
+`isServed`, `isOptedOut`, `findSales`, `watchSale`, `buildReceipt`, `currentHealth` et le stockage `answers` représentent votre propre code.
+
+## Indiquer son état
+
+`GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
+
+Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle sert seulement à la surveillance : elle ne vous retire jamais du routage. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
+
+## Inscrire le point de terminaison
+
+Appelez [Inscrire ou remplacer votre point de terminaison](/fr/enrichment/reference/put-endpoint) avec votre `baseUrl`, la `version` que vous servez et `maxRequestsPerSecond`, la capacité convenue à l’intégration.
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/endpoint" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "baseUrl": "https://pos.example.com/smartbills", "version": "2027-01-15", "maxRequestsPerSecond": 50 }'
+```
+
+Smartbills vérifie le point de terminaison avant de l’accepter. Si une vérification échoue, l’appel répond `422` avec `ENDPOINT_VERIFICATION_FAILED`, liste chaque vérification, et votre point de terminaison précédent reste actif.
+
+<VerificationChecks />
+
+`baseUrl` est aussi l’`aud` de chaque jeton que Smartbills vous envoie. Remplacez-la avec le même appel; envoyez `If-Match` avec l’`ETag` lu pour ne pas écraser le changement d’un collègue.
+
+## Cibles
+
+| Cible | Valeur |
+| --- | --- |
+| Latence | p95 sous 1 seconde à pleine charge. Smartbills abandonne après 2,5 secondes. |
+| Taille de la réponse | 1 Mo au plus, reçu compris. |
+| Disponibilité | 99,9 % par mois, mesurée à partir des vraies recherches. |
+| Surcharge | Répondez `429` avec `Retry-After` plutôt que de ralentir. |
+| Fraîcheur | Une vente est consultable dans les 60 secondes suivant le paiement. |
+| Historique | 13 mois de ventes consultables. |
+
+Servez Smartbills avec une capacité distincte de celle des caisses, pour qu’une hausse de recherches ne ralentisse jamais une vente. Ne gardez pas les données de transaction envoyées par Smartbills plus de 30 jours, et seulement pour la journalisation et le dépannage.

@@ -1,0 +1,32 @@
+---
+title: 'API overview'
+description: 'Base URLs, authentication, versions, errors and every operation of the Enrichment API.'
+---
+
+import Environments from '/snippets/enrichment/en/environments.mdx';
+import Scopes from '/snippets/enrichment/en/scopes.mdx';
+import Operations from '/snippets/enrichment/en/operations.mdx';
+
+The Enrichment API has two sides. To get receipts, card platforms send transactions and receive the receipts in the answer or by webhook. To supply receipts, receipt sources register their endpoint and their merchants, then answer the searches Smartbills sends to the endpoints they host.
+
+## Base URLs
+
+<Environments />
+
+## Authentication
+
+Every call to Smartbills carries an OAuth access token, obtained with `private_key_jwt`. Smartbills signs its own calls to the endpoints you host, and the webhooks it sends. [Authentication](/enrichment/authentication) covers all three.
+
+<Scopes />
+
+## Versions
+
+The API version is a date, sent in the `Smartbills-Version` header. The current version is `2027-01-15`. Headers, rate limits, idempotency and pagination are in [Conventions](/enrichment/conventions).
+
+## Errors
+
+Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/enrichment/codes-and-formats).
+
+## Operations
+
+<Operations />

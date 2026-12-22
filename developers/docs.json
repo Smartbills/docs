@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Smartbills developers",
-  "description": "Build on the Smartbills receipt network: the Transaction Enrichment API for card partners and the Receipt Provider API for receipt providers, with guides, references and sandbox testing.",
+  "description": "Build on the Smartbills Enrichment API: send card and bank transactions and get itemized receipts, or supply the receipts of the merchants you serve. Guides, references and sandbox testing.",
   "logo": {
     "dark": "/logo/dark.svg",
     "light": "/logo/light.svg",
@@ -75,49 +75,49 @@
               {
                 "group": "Welcome",
                 "pages": [
-                  "receipt-network/introduction",
-                  "receipt-network/understanding-receipts",
+                  "enrichment/introduction",
+                  "enrichment/understanding-receipts",
                   {
                     "group": "Integrating",
                     "pages": [
-                      "receipt-network/overview",
-                      "receipt-network/getting-started",
-                      "receipt-network/authentication",
-                      "receipt-network/conventions"
+                      "enrichment/overview",
+                      "enrichment/getting-started",
+                      "enrichment/authentication",
+                      "enrichment/conventions"
                     ]
                   }
                 ]
               },
               {
-                "group": "Transaction Enrichment guides",
+                "group": "Get receipts",
                 "pages": [
-                  "receipt-network/use-cases",
-                  "receipt-network/field-recommendations",
-                  "receipt-network/guides/webhooks-and-events"
+                  "enrichment/use-cases",
+                  "enrichment/field-recommendations",
+                  "enrichment/guides/webhooks-and-events"
                 ]
               },
               {
-                "group": "Receipt Provider guides",
+                "group": "Supply receipts",
                 "pages": [
-                  "receipt-network/guides/search-endpoint",
-                  "receipt-network/guides/verify-smartbills-token",
-                  "receipt-network/guides/matching-rules",
-                  "receipt-network/guides/receipt-fields",
-                  "receipt-network/guides/register-merchants",
-                  "receipt-network/guides/receipt-changes"
+                  "enrichment/guides/search-endpoint",
+                  "enrichment/guides/verify-smartbills-token",
+                  "enrichment/guides/matching-rules",
+                  "enrichment/guides/receipt-fields",
+                  "enrichment/guides/register-merchants",
+                  "enrichment/guides/receipt-updates"
                 ]
               },
               {
                 "group": "Test and go live",
                 "pages": [
-                  "receipt-network/testing"
+                  "enrichment/testing"
                 ]
               },
               {
                 "group": "More",
                 "pages": [
-                  "receipt-network/glossary",
-                  "receipt-network/faq"
+                  "enrichment/glossary",
+                  "enrichment/faq"
                 ]
               }
             ]
@@ -128,86 +128,90 @@
               {
                 "group": "Overview",
                 "pages": [
-                  "receipt-network/api-overview"
+                  "enrichment/api-overview"
                 ]
               },
               {
-                "group": "Transaction Enrichment API",
+                "group": "Get receipts",
                 "pages": [
                   {
                     "group": "Transactions",
                     "pages": [
-                      "receipt-network/reference/enrich-transaction",
-                      "receipt-network/reference/enrich-transactions-batch",
-                      "receipt-network/reference/list-transactions",
-                      "receipt-network/reference/get-transaction",
-                      "receipt-network/reference/get-transaction-receipt",
-                      "receipt-network/reference/acknowledge-receipt",
-                      "receipt-network/reference/cancel-transaction"
+                      "enrichment/reference/list-transactions",
+                      "enrichment/reference/find-receipt",
+                      "enrichment/reference/find-receipts",
+                      "enrichment/reference/get-transaction",
+                      "enrichment/reference/get-receipt",
+                      "enrichment/reference/delete-receipt"
                     ]
                   },
                   {
                     "group": "Event deliveries",
                     "pages": [
-                      "receipt-network/reference/list-events",
-                      "receipt-network/reference/redeliver-event"
+                      "enrichment/reference/list-events",
+                      "enrichment/reference/redeliver-event"
                     ]
                   }
                 ]
               },
               {
-                "group": "Receipt Provider API",
+                "group": "Supply receipts",
                 "pages": [
                   {
                     "group": "Endpoint and certification",
                     "pages": [
-                      "receipt-network/reference/get-endpoint",
-                      "receipt-network/reference/put-endpoint",
-                      "receipt-network/reference/run-test-search",
-                      "receipt-network/reference/get-certification"
+                      "enrichment/reference/get-endpoint",
+                      "enrichment/reference/put-endpoint",
+                      "enrichment/reference/run-test-search",
+                      "enrichment/reference/get-certification"
                     ]
                   },
                   {
                     "group": "Merchants",
                     "pages": [
-                      "receipt-network/reference/list-merchants",
-                      "receipt-network/reference/get-merchant",
-                      "receipt-network/reference/put-merchant",
-                      "receipt-network/reference/delete-merchant",
-                      "receipt-network/reference/batch-merchants"
+                      "enrichment/reference/list-merchants",
+                      "enrichment/reference/get-merchant",
+                      "enrichment/reference/put-merchant",
+                      "enrichment/reference/delete-merchant",
+                      "enrichment/reference/batch-merchants"
                     ]
                   },
                   {
                     "group": "Merchant imports",
                     "pages": [
-                      "receipt-network/reference/list-merchant-imports",
-                      "receipt-network/reference/create-merchant-import",
-                      "receipt-network/reference/get-merchant-import",
-                      "receipt-network/reference/upload-merchant-import-file",
-                      "receipt-network/reference/start-merchant-import",
-                      "receipt-network/reference/confirm-merchant-import",
-                      "receipt-network/reference/cancel-merchant-import"
+                      "enrichment/reference/list-merchant-imports",
+                      "enrichment/reference/create-merchant-import",
+                      "enrichment/reference/get-merchant-import",
+                      "enrichment/reference/upload-merchant-import-file",
+                      "enrichment/reference/confirm-merchant-import",
+                      "enrichment/reference/cancel-merchant-import"
                     ]
                   },
                   {
-                    "group": "Searches and receipt changes",
+                    "group": "Receipt updates",
                     "pages": [
-                      "receipt-network/reference/list-searches",
-                      "receipt-network/reference/report-receipt-change"
+                      "enrichment/reference/update-receipt",
+                      "enrichment/reference/withdraw-receipt"
+                    ]
+                  },
+                  {
+                    "group": "Searches",
+                    "pages": [
+                      "enrichment/reference/list-searches"
                     ]
                   },
                   {
                     "group": "Signing keys",
                     "pages": [
-                      "receipt-network/reference/get-jwks"
+                      "enrichment/reference/get-jwks"
                     ]
                   },
                   {
                     "group": "Endpoints you host",
                     "pages": [
-                      "receipt-network/reference/pos-receipt-search",
-                      "receipt-network/reference/pos-get-receipt",
-                      "receipt-network/reference/pos-health"
+                      "enrichment/reference/hosted-receipt-search",
+                      "enrichment/reference/hosted-get-receipt",
+                      "enrichment/reference/hosted-health"
                     ]
                   }
                 ]
@@ -215,16 +219,15 @@
               {
                 "group": "Webhook events",
                 "pages": [
-                  "receipt-network/reference/event-transaction-enriched",
-                  "receipt-network/reference/event-receipt-updated",
-                  "receipt-network/reference/event-receipt-revoked",
-                  "receipt-network/reference/event-receipt-expired"
+                  "enrichment/reference/event-receipt-completed",
+                  "enrichment/reference/event-receipt-updated",
+                  "enrichment/reference/event-receipt-revoked"
                 ]
               },
               {
                 "group": "Codes and formats",
                 "pages": [
-                  "receipt-network/codes-and-formats"
+                  "enrichment/codes-and-formats"
                 ]
               }
             ]
@@ -235,7 +238,7 @@
               {
                 "group": "Libraries and starters",
                 "pages": [
-                  "receipt-network/sdks"
+                  "enrichment/sdks"
                 ]
               }
             ]
@@ -244,9 +247,9 @@
             "tab": "Changelog",
             "groups": [
               {
-                "group": "Receipt network",
+                "group": "Enrichment API",
                 "pages": [
-                  "receipt-network/release-history"
+                  "enrichment/release-history"
                 ]
               }
             ]
@@ -262,49 +265,49 @@
               {
                 "group": "Bienvenue",
                 "pages": [
-                  "fr/receipt-network/introduction",
-                  "fr/receipt-network/understanding-receipts",
+                  "fr/enrichment/introduction",
+                  "fr/enrichment/understanding-receipts",
                   {
                     "group": "Intégration",
                     "pages": [
-                      "fr/receipt-network/overview",
-                      "fr/receipt-network/getting-started",
-                      "fr/receipt-network/authentication",
-                      "fr/receipt-network/conventions"
+                      "fr/enrichment/overview",
+                      "fr/enrichment/getting-started",
+                      "fr/enrichment/authentication",
+                      "fr/enrichment/conventions"
                     ]
                   }
                 ]
               },
               {
-                "group": "Guides d’enrichissement des transactions",
+                "group": "Obtenir des reçus",
                 "pages": [
-                  "fr/receipt-network/use-cases",
-                  "fr/receipt-network/field-recommendations",
-                  "fr/receipt-network/guides/webhooks-and-events"
+                  "fr/enrichment/use-cases",
+                  "fr/enrichment/field-recommendations",
+                  "fr/enrichment/guides/webhooks-and-events"
                 ]
               },
               {
-                "group": "Guides des fournisseurs de reçus",
+                "group": "Fournir des reçus",
                 "pages": [
-                  "fr/receipt-network/guides/search-endpoint",
-                  "fr/receipt-network/guides/verify-smartbills-token",
-                  "fr/receipt-network/guides/matching-rules",
-                  "fr/receipt-network/guides/receipt-fields",
-                  "fr/receipt-network/guides/register-merchants",
-                  "fr/receipt-network/guides/receipt-changes"
+                  "fr/enrichment/guides/search-endpoint",
+                  "fr/enrichment/guides/verify-smartbills-token",
+                  "fr/enrichment/guides/matching-rules",
+                  "fr/enrichment/guides/receipt-fields",
+                  "fr/enrichment/guides/register-merchants",
+                  "fr/enrichment/guides/receipt-updates"
                 ]
               },
               {
                 "group": "Tester et passer en production",
                 "pages": [
-                  "fr/receipt-network/testing"
+                  "fr/enrichment/testing"
                 ]
               },
               {
                 "group": "Plus",
                 "pages": [
-                  "fr/receipt-network/glossary",
-                  "fr/receipt-network/faq"
+                  "fr/enrichment/glossary",
+                  "fr/enrichment/faq"
                 ]
               }
             ]
@@ -315,86 +318,90 @@
               {
                 "group": "Vue d’ensemble",
                 "pages": [
-                  "fr/receipt-network/api-overview"
+                  "fr/enrichment/api-overview"
                 ]
               },
               {
-                "group": "API d’enrichissement des transactions",
+                "group": "Obtenir des reçus",
                 "pages": [
                   {
                     "group": "Transactions",
                     "pages": [
-                      "fr/receipt-network/reference/enrich-transaction",
-                      "fr/receipt-network/reference/enrich-transactions-batch",
-                      "fr/receipt-network/reference/list-transactions",
-                      "fr/receipt-network/reference/get-transaction",
-                      "fr/receipt-network/reference/get-transaction-receipt",
-                      "fr/receipt-network/reference/acknowledge-receipt",
-                      "fr/receipt-network/reference/cancel-transaction"
+                      "fr/enrichment/reference/list-transactions",
+                      "fr/enrichment/reference/find-receipt",
+                      "fr/enrichment/reference/find-receipts",
+                      "fr/enrichment/reference/get-transaction",
+                      "fr/enrichment/reference/get-receipt",
+                      "fr/enrichment/reference/delete-receipt"
                     ]
                   },
                   {
                     "group": "Livraison des événements",
                     "pages": [
-                      "fr/receipt-network/reference/list-events",
-                      "fr/receipt-network/reference/redeliver-event"
+                      "fr/enrichment/reference/list-events",
+                      "fr/enrichment/reference/redeliver-event"
                     ]
                   }
                 ]
               },
               {
-                "group": "API des fournisseurs de reçus",
+                "group": "Fournir des reçus",
                 "pages": [
                   {
                     "group": "Point de terminaison et certification",
                     "pages": [
-                      "fr/receipt-network/reference/get-endpoint",
-                      "fr/receipt-network/reference/put-endpoint",
-                      "fr/receipt-network/reference/run-test-search",
-                      "fr/receipt-network/reference/get-certification"
+                      "fr/enrichment/reference/get-endpoint",
+                      "fr/enrichment/reference/put-endpoint",
+                      "fr/enrichment/reference/run-test-search",
+                      "fr/enrichment/reference/get-certification"
                     ]
                   },
                   {
                     "group": "Marchands",
                     "pages": [
-                      "fr/receipt-network/reference/list-merchants",
-                      "fr/receipt-network/reference/get-merchant",
-                      "fr/receipt-network/reference/put-merchant",
-                      "fr/receipt-network/reference/delete-merchant",
-                      "fr/receipt-network/reference/batch-merchants"
+                      "fr/enrichment/reference/list-merchants",
+                      "fr/enrichment/reference/get-merchant",
+                      "fr/enrichment/reference/put-merchant",
+                      "fr/enrichment/reference/delete-merchant",
+                      "fr/enrichment/reference/batch-merchants"
                     ]
                   },
                   {
                     "group": "Importations de marchands",
                     "pages": [
-                      "fr/receipt-network/reference/list-merchant-imports",
-                      "fr/receipt-network/reference/create-merchant-import",
-                      "fr/receipt-network/reference/get-merchant-import",
-                      "fr/receipt-network/reference/upload-merchant-import-file",
-                      "fr/receipt-network/reference/start-merchant-import",
-                      "fr/receipt-network/reference/confirm-merchant-import",
-                      "fr/receipt-network/reference/cancel-merchant-import"
+                      "fr/enrichment/reference/list-merchant-imports",
+                      "fr/enrichment/reference/create-merchant-import",
+                      "fr/enrichment/reference/get-merchant-import",
+                      "fr/enrichment/reference/upload-merchant-import-file",
+                      "fr/enrichment/reference/confirm-merchant-import",
+                      "fr/enrichment/reference/cancel-merchant-import"
                     ]
                   },
                   {
-                    "group": "Recherches et modifications de reçus",
+                    "group": "Mises à jour de reçus",
                     "pages": [
-                      "fr/receipt-network/reference/list-searches",
-                      "fr/receipt-network/reference/report-receipt-change"
+                      "fr/enrichment/reference/update-receipt",
+                      "fr/enrichment/reference/withdraw-receipt"
+                    ]
+                  },
+                  {
+                    "group": "Recherches",
+                    "pages": [
+                      "fr/enrichment/reference/list-searches"
                     ]
                   },
                   {
                     "group": "Clés de signature",
                     "pages": [
-                      "fr/receipt-network/reference/get-jwks"
+                      "fr/enrichment/reference/get-jwks"
                     ]
                   },
                   {
                     "group": "Points de terminaison que vous hébergez",
                     "pages": [
-                      "fr/receipt-network/reference/pos-receipt-search",
-                      "fr/receipt-network/reference/pos-get-receipt",
-                      "fr/receipt-network/reference/pos-health"
+                      "fr/enrichment/reference/hosted-receipt-search",
+                      "fr/enrichment/reference/hosted-get-receipt",
+                      "fr/enrichment/reference/hosted-health"
                     ]
                   }
                 ]
@@ -402,16 +409,15 @@
               {
                 "group": "Événements webhook",
                 "pages": [
-                  "fr/receipt-network/reference/event-transaction-enriched",
-                  "fr/receipt-network/reference/event-receipt-updated",
-                  "fr/receipt-network/reference/event-receipt-revoked",
-                  "fr/receipt-network/reference/event-receipt-expired"
+                  "fr/enrichment/reference/event-receipt-completed",
+                  "fr/enrichment/reference/event-receipt-updated",
+                  "fr/enrichment/reference/event-receipt-revoked"
                 ]
               },
               {
                 "group": "Codes et formats",
                 "pages": [
-                  "fr/receipt-network/codes-and-formats"
+                  "fr/enrichment/codes-and-formats"
                 ]
               }
             ]
@@ -422,7 +428,7 @@
               {
                 "group": "Bibliothèques et projets de départ",
                 "pages": [
-                  "fr/receipt-network/sdks"
+                  "fr/enrichment/sdks"
                 ]
               }
             ]
@@ -431,9 +437,9 @@
             "tab": "Journal des modifications",
             "groups": [
               {
-                "group": "Réseau de reçus",
+                "group": "API d’enrichissement",
                 "pages": [
-                  "fr/receipt-network/release-history"
+                  "fr/enrichment/release-history"
                 ]
               }
             ]
@@ -445,67 +451,131 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/receipt-network/introduction"
+      "destination": "/enrichment/introduction"
     },
     {
       "source": "/fr",
-      "destination": "/fr/receipt-network/introduction"
+      "destination": "/fr/enrichment/introduction"
     },
     {
-      "source": "/receipt-network/reference/create-lookup",
-      "destination": "/receipt-network/reference/enrich-transaction"
+      "source": "/receipt-network/guides/receipt-changes",
+      "destination": "/enrichment/guides/receipt-updates"
     },
     {
-      "source": "/receipt-network/reference/create-lookups-batch",
-      "destination": "/receipt-network/reference/enrich-transactions-batch"
-    },
-    {
-      "source": "/receipt-network/reference/list-lookups",
-      "destination": "/receipt-network/reference/list-transactions"
-    },
-    {
-      "source": "/receipt-network/reference/get-lookup",
-      "destination": "/receipt-network/reference/get-transaction"
-    },
-    {
-      "source": "/receipt-network/reference/cancel-lookup",
-      "destination": "/receipt-network/reference/cancel-transaction"
+      "source": "/fr/receipt-network/guides/receipt-changes",
+      "destination": "/fr/enrichment/guides/receipt-updates"
     },
     {
       "source": "/receipt-network/reference/acknowledge-lookup",
-      "destination": "/receipt-network/reference/acknowledge-receipt"
-    },
-    {
-      "source": "/receipt-network/reference/event-lookup-completed",
-      "destination": "/receipt-network/reference/event-transaction-enriched"
-    },
-    {
-      "source": "/fr/receipt-network/reference/create-lookup",
-      "destination": "/fr/receipt-network/reference/enrich-transaction"
-    },
-    {
-      "source": "/fr/receipt-network/reference/create-lookups-batch",
-      "destination": "/fr/receipt-network/reference/enrich-transactions-batch"
-    },
-    {
-      "source": "/fr/receipt-network/reference/list-lookups",
-      "destination": "/fr/receipt-network/reference/list-transactions"
-    },
-    {
-      "source": "/fr/receipt-network/reference/get-lookup",
-      "destination": "/fr/receipt-network/reference/get-transaction"
-    },
-    {
-      "source": "/fr/receipt-network/reference/cancel-lookup",
-      "destination": "/fr/receipt-network/reference/cancel-transaction"
+      "destination": "/enrichment/reference/delete-receipt"
     },
     {
       "source": "/fr/receipt-network/reference/acknowledge-lookup",
-      "destination": "/fr/receipt-network/reference/acknowledge-receipt"
+      "destination": "/fr/enrichment/reference/delete-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/cancel-lookup",
+      "destination": "/enrichment/reference/delete-receipt"
+    },
+    {
+      "source": "/fr/receipt-network/reference/cancel-lookup",
+      "destination": "/fr/enrichment/reference/delete-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/create-lookup",
+      "destination": "/enrichment/reference/find-receipt"
+    },
+    {
+      "source": "/fr/receipt-network/reference/create-lookup",
+      "destination": "/fr/enrichment/reference/find-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/create-lookups-batch",
+      "destination": "/enrichment/reference/find-receipts"
+    },
+    {
+      "source": "/fr/receipt-network/reference/create-lookups-batch",
+      "destination": "/fr/enrichment/reference/find-receipts"
+    },
+    {
+      "source": "/receipt-network/reference/event-lookup-completed",
+      "destination": "/enrichment/reference/event-receipt-completed"
     },
     {
       "source": "/fr/receipt-network/reference/event-lookup-completed",
-      "destination": "/fr/receipt-network/reference/event-transaction-enriched"
+      "destination": "/fr/enrichment/reference/event-receipt-completed"
+    },
+    {
+      "source": "/receipt-network/reference/event-receipt-expired",
+      "destination": "/enrichment/reference/event-receipt-completed"
+    },
+    {
+      "source": "/fr/receipt-network/reference/event-receipt-expired",
+      "destination": "/fr/enrichment/reference/event-receipt-completed"
+    },
+    {
+      "source": "/receipt-network/reference/get-lookup",
+      "destination": "/enrichment/reference/get-transaction"
+    },
+    {
+      "source": "/fr/receipt-network/reference/get-lookup",
+      "destination": "/fr/enrichment/reference/get-transaction"
+    },
+    {
+      "source": "/receipt-network/reference/list-lookups",
+      "destination": "/enrichment/reference/list-transactions"
+    },
+    {
+      "source": "/fr/receipt-network/reference/list-lookups",
+      "destination": "/fr/enrichment/reference/list-transactions"
+    },
+    {
+      "source": "/receipt-network/reference/pos-get-receipt",
+      "destination": "/enrichment/reference/hosted-get-receipt"
+    },
+    {
+      "source": "/fr/receipt-network/reference/pos-get-receipt",
+      "destination": "/fr/enrichment/reference/hosted-get-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/pos-health",
+      "destination": "/enrichment/reference/hosted-health"
+    },
+    {
+      "source": "/fr/receipt-network/reference/pos-health",
+      "destination": "/fr/enrichment/reference/hosted-health"
+    },
+    {
+      "source": "/receipt-network/reference/pos-receipt-search",
+      "destination": "/enrichment/reference/hosted-receipt-search"
+    },
+    {
+      "source": "/fr/receipt-network/reference/pos-receipt-search",
+      "destination": "/fr/enrichment/reference/hosted-receipt-search"
+    },
+    {
+      "source": "/receipt-network/reference/report-receipt-change",
+      "destination": "/enrichment/reference/update-receipt"
+    },
+    {
+      "source": "/fr/receipt-network/reference/report-receipt-change",
+      "destination": "/fr/enrichment/reference/update-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/start-merchant-import",
+      "destination": "/enrichment/reference/upload-merchant-import-file"
+    },
+    {
+      "source": "/fr/receipt-network/reference/start-merchant-import",
+      "destination": "/fr/enrichment/reference/upload-merchant-import-file"
+    },
+    {
+      "source": "/receipt-network/:slug*",
+      "destination": "/enrichment/:slug*"
+    },
+    {
+      "source": "/fr/receipt-network/:slug*",
+      "destination": "/fr/enrichment/:slug*"
     }
   ],
   "contextual": {

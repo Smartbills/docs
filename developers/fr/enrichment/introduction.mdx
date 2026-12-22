@@ -1,0 +1,48 @@
+---
+title: 'Introduction'
+description: 'L’API d’enrichissement de Smartbills livre le reçu détaillé d’une transaction par carte ou bancaire, à partir du système qui l’a émis.'
+noindex: true
+---
+
+## À propos de l’API d’enrichissement
+
+L’API d’enrichissement obtient le reçu détaillé d’une transaction par carte ou bancaire auprès du système qui l’a émis, et le livre à la plateforme de cartes du titulaire qui a payé. Chaque reçu liste ses articles, chaque taxe, le pourboire et le total.
+
+```mermaid
+flowchart LR
+    CP[Plateforme de cartes] -- "1. Transaction" --> SB[Smartbills]
+    SB -- "2. Recherche" --> RS[Source de reçus]
+    RS -- "3. Reçu détaillé" --> SB
+    SB -- "4. Réponse, ou webhook signé" --> CP
+```
+
+## Pour commencer
+
+- [Demander l’accès](/fr/enrichment/getting-started#découverte) : signez les ententes, donnez votre clé publique à Smartbills et recevez votre identifiant client du bac à sable.
+- [Intégrer l’API](/fr/enrichment/getting-started) : les quatre étapes d’une intégration, avec une liste de vérification pour chaque côté.
+- [Tester dans le bac à sable](/fr/enrichment/testing) : les descripteurs de test pour les plateformes de cartes, les scénarios de conformité pour les sources de reçus.
+
+## Choisir votre côté
+
+<CardGroup cols={2}>
+  <Card title="Obtenir des reçus" icon="credit-card" href="/fr/enrichment/use-cases">
+    Pour les plateformes de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Envoyez une transaction et obtenez son reçu détaillé, en temps réel ou par webhook.
+  </Card>
+  <Card title="Fournir des reçus" icon="store" href="/fr/enrichment/guides/search-endpoint">
+    Pour les sources de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Hébergez un seul point de terminaison de recherche, inscrivez vos marchands et répondez avec le reçu.
+  </Card>
+</CardGroup>
+
+## En savoir plus
+
+<CardGroup cols={3}>
+  <Card title="Fonctionnement" icon="diagram-project" href="/fr/enrichment/overview">
+    Qui fait quoi, le déroulement d’une recherche et ses principes.
+  </Card>
+  <Card title="Comprendre les reçus" icon="receipt" href="/fr/enrichment/understanding-receipts">
+    Ce que contient un reçu, et le degré de certitude de chaque appariement.
+  </Card>
+  <Card title="Glossaire" icon="book" href="/fr/enrichment/glossary">
+    Les termes de cette documentation.
+  </Card>
+</CardGroup>

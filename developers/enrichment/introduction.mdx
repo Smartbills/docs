@@ -1,0 +1,48 @@
+---
+title: 'Introduction'
+description: 'The Smartbills Enrichment API delivers the itemized receipt behind a card or bank transaction, from the system that issued it.'
+noindex: true
+---
+
+## About the Enrichment API
+
+The Enrichment API gets the itemized receipt of a card or bank transaction from the system that issued it, and delivers it to the card platform of the cardholder who paid. Every receipt lists its line items, every tax, the tip and the total.
+
+```mermaid
+flowchart LR
+    CP[Card platform] -- "1. Transaction" --> SB[Smartbills]
+    SB -- "2. Search" --> RS[Receipt source]
+    RS -- "3. Itemized receipt" --> SB
+    SB -- "4. Answer, or signed webhook" --> CP
+```
+
+## Getting started
+
+- [Request access](/enrichment/getting-started#discovery): sign the agreements, give Smartbills your public key and receive your sandbox client ID.
+- [Integrate](/enrichment/getting-started): the four phases of an integration, with a checklist for each side.
+- [Test in the sandbox](/enrichment/testing): test descriptors for card platforms, conformance scenarios for receipt sources.
+
+## Choose your side
+
+<CardGroup cols={2}>
+  <Card title="Get receipts" icon="credit-card" href="/enrichment/use-cases">
+    For card platforms: issuers, processors and expense platforms. Send a transaction and get its itemized receipt, in real time or by webhook.
+  </Card>
+  <Card title="Supply receipts" icon="store" href="/enrichment/guides/search-endpoint">
+    For receipt sources: point-of-sale, hotel, rental, ride and e-commerce systems. Host one search endpoint, register your merchants and answer with the receipt.
+  </Card>
+</CardGroup>
+
+## Learn more
+
+<CardGroup cols={3}>
+  <Card title="How it works" icon="diagram-project" href="/enrichment/overview">
+    Who does what, how a search works and the principles behind it.
+  </Card>
+  <Card title="Understanding receipts" icon="receipt" href="/enrichment/understanding-receipts">
+    What a receipt contains, and how sure each match is.
+  </Card>
+  <Card title="Glossary" icon="book" href="/enrichment/glossary">
+    The terms these docs use.
+  </Card>
+</CardGroup>

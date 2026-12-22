@@ -1,0 +1,32 @@
+---
+title: 'Vue d’ensemble de l’API'
+description: 'URL de base, authentification, versions, erreurs et chaque opération de l’API d’enrichissement.'
+---
+
+import Environments from '/snippets/enrichment/fr/environments.mdx';
+import Scopes from '/snippets/enrichment/fr/scopes.mdx';
+import Operations from '/snippets/enrichment/fr/operations.mdx';
+
+L’API d’enrichissement a deux côtés. Pour obtenir des reçus, les plateformes de cartes envoient des transactions et reçoivent les reçus dans la réponse ou par webhook. Pour en fournir, les sources de reçus inscrivent leur point de terminaison et leurs marchands, puis répondent aux recherches que Smartbills envoie aux points de terminaison qu’elles hébergent.
+
+## URL de base
+
+<Environments />
+
+## Authentification
+
+Chaque appel à Smartbills porte un jeton d’accès OAuth, obtenu avec `private_key_jwt`. Smartbills signe ses propres appels aux points de terminaison que vous hébergez, ainsi que les webhooks qu’il envoie. La page [Authentification](/fr/enrichment/authentication) couvre les trois.
+
+<Scopes />
+
+## Versions
+
+La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Version`. La version actuelle est `2027-01-15`. Les en-têtes, les limites de débit, l’idempotence et la pagination sont dans [Conventions](/fr/enrichment/conventions).
+
+## Erreurs
+
+Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/enrichment/codes-and-formats).
+
+## Opérations
+
+<Operations />

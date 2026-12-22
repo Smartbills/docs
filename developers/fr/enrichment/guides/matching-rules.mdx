@@ -1,0 +1,149 @@
+---
+title: 'Règles d’appariement de Smartbills'
+description: 'Comment une source décide à quelle vente une transaction appartient, et à quel point l’appariement est sûr.'
+noindex: true
+---
+
+Pour les sources de reçus. L’appariement décide à quelle vente appartient une transaction. Il se fait dans le seul marchand vers lequel Smartbills a acheminé la recherche, avec les mêmes règles pour chaque source : les plateformes de cartes obtiennent ainsi la même réponse, peu importe où le titulaire a payé.
+
+## Les règles
+
+Les règles s’appliquent de la plus sûre à la moins sûre. Les quatre règles d’identifiant passent avant les trois règles d’indices, et les règles d’indices ne s’appliquent que si aucun identifiant n’a trouvé de vente.
+
+| # | `match.rule` | Type | Confiance | Une vente correspond quand | Pourquoi ce degré de certitude |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `NETWORK_TRANSACTION_ID` | Identifiant | `CERTAIN` | `references.networkTransactionId` est égal, et la date est à 2 jours près. | Attribué par le réseau de cartes, unique au monde. |
+| 2 | `ACQUIRER_REFERENCE_NUMBER` | Identifiant | `CERTAIN` | `references.acquirerReferenceNumber` est égal. | Attribué à la compensation, unique au monde. |
+| 3 | `MERCHANT_REFERENCE` | Identifiant | `CERTAIN` | `references.merchantReference` est égal au numéro de folio, de contrat, de billet, de commande ou de facture de la vente, et la date tombe pendant le séjour, la location ou le voyage, plus 2 jours. | Unique chez le marchand. |
+| 4 | `RETRIEVAL_REFERENCE_NUMBER` | Identifiant | `CERTAIN` | `references.retrievalReferenceNumber` est égal, et la date est à 2 jours près. | Unique par acquéreur pour la période, et l’identifiant que la plupart des sources conservent. |
+| 5 | `AUTHORIZATION_CODE` | Indice | `STRONG` | Un des `authorizations[].code` et les quatre derniers chiffres de la carte (ou du portefeuille) sont égaux, la date est à 2 jours près, et le montant concorde. | Les codes se répètent, mais pas avec la même carte, la même date et le même montant. |
+| 6 | `CARD_FIRST6_LAST4` | Indice | `LIKELY` | `card.first6` et `card.last4` sont égaux, la date est à 2 jours près, et le total est égal. | Seulement les chiffres de la carte et la date. |
+| 7 | `AMOUNT_DATE_LAST4` | Indice | `LIKELY` | Pour les transactions `BANK` seulement : la date est à 2 jours près, le total est égal, et les quatre derniers chiffres sont égaux s’ils sont fournis. | Seulement un montant bancaire et la date. |
+
+### Règles d’identifiant : tous les identifiants doivent concorder
+
+Vérifiez chaque identifiant que porte la transaction, pas seulement le premier présent.
+
+- Chaque identifiant doit trouver au plus une vente.
+- Tous les identifiants qui trouvent une vente doivent trouver la même.
+- Répondez alors `FOUND`, avec la première de ces règles, dans l’ordre ci-dessus, comme `match.rule`.
+
+Plusieurs ventes pour un même identifiant, ou des identifiants qui pointent vers des ventes différentes, révèlent un problème de données : répondez `MULTIPLE_FOUND` avec `candidateCount`, sans passer aux règles d’indices. Un identifiant qui ne trouve aucune vente ne confirme ni ne bloque les autres.
+
+### Règles d’indices : restreindre, jamais choisir
+
+Seulement si aucun identifiant n’a trouvé de vente, appliquez les règles d’indices dans l’ordre. Une règle qui laisse une seule vente donne l’appariement. Une règle qui en laisse plusieurs restreint la recherche : les règles suivantes ne regardent que parmi ces ventes. Si aucune ne les réduit à une seule, répondez `MULTIPLE_FOUND` avec `candidateCount`.
+
+### Aucun appariement
+
+Ne choisissez jamais entre plusieurs ventes. Si aucune règle ne trouve de vente, répondez `NOT_FOUND` avec une raison (`reason`) : `NO_MATCHING_SALE`, ou `TOO_OLD` pour une vente plus vieille que vos 13 mois d’historique. Une vente appariée mais annulée répond `VOIDED`; une vente pas encore finale répond `NOT_READY`.
+
+### Confiance
+
+Vous envoyez `match.rule`; Smartbills en déduit `match.confidence` et le montre à la plateforme de cartes dans la transaction, dans le webhook et dans votre journal des recherches. Vous ne l’envoyez pas.
+
+| `match.confidence` | Règles | Ce qu’on conseille aux plateformes de cartes |
+| --- | --- | --- |
+| `CERTAIN` | Toute règle d’identifiant | Rattacher le reçu automatiquement. |
+| `STRONG` | `AUTHORIZATION_CODE` | Rattacher le reçu automatiquement. |
+| `LIKELY` | `CARD_FIRST6_LAST4`, `AMOUNT_DATE_LAST4` | Demander au titulaire de confirmer le reçu avant de le rattacher. |
+
+## La boucle
+
+```js Node.js
+const IDENTIFIER_RULES = ['NETWORK_TRANSACTION_ID', 'ACQUIRER_REFERENCE_NUMBER', 'MERCHANT_REFERENCE', 'RETRIEVAL_REFERENCE_NUMBER'];
+const EVIDENCE_RULES = ['AUTHORIZATION_CODE', 'CARD_FIRST6_LAST4', 'AMOUNT_DATE_LAST4'];
+
+export async function findSales(merchantId, tx) {
+  // Règles d'identifiant : vérifier chaque identifiant présent; tous doivent concorder.
+  let firstRule = null;
+  const hits = new Map(); // identifiant de vente -> vente
+  for (const rule of IDENTIFIER_RULES) {
+    if (!canEvaluate(rule, tx)) continue; // la transaction ne porte pas cet identifiant
+    const sales = await salesMatching(rule, merchantId, tx);
+    if (sales.length > 1) return { kind: 'many', count: sales.length }; // plusieurs ventes pour un identifiant
+    if (sales.length === 1) {
+      hits.set(sales[0].id, sales[0]);
+      firstRule ??= rule;
+    }
+  }
+  if (hits.size > 1) return { kind: 'many', count: hits.size }; // identifiants vers des ventes différentes
+  if (hits.size === 1) return found(firstRule, [...hits.values()][0], tx);
+
+  // Règles d'indices, seulement si aucun identifiant n'a trouvé de vente : restreindre, jamais choisir.
+  let candidates = null; // null : toutes les ventes du marchand
+  for (const rule of EVIDENCE_RULES) {
+    if (!canEvaluate(rule, tx)) continue;
+    const sales = candidates
+      ? candidates.filter(sale => saleMatches(rule, sale, tx))
+      : await salesMatching(rule, merchantId, tx);
+    if (sales.length === 1) return found(rule, sales[0], tx);
+    if (sales.length > 1) candidates = sales; // plus restreint, on continue
+  }
+  if (candidates) return { kind: 'many', count: candidates.length };
+
+  return { kind: 'none', reason: olderThanHistory(tx) ? 'TOO_OLD' : 'NO_MATCHING_SALE' };
+}
+
+function found(rule, sale, tx) {
+  if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
+  if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
+  return { kind: 'one', rule, sale, paymentIndex: paymentIndexFor(sale, tx), version: sale.receiptVersion };
+}
+```
+
+Les fonctions appelées représentent votre propre code. Une règle d’indices suivante qui ne trouve aucun des candidats ne les restreint pas; les candidats restent les mêmes.
+
+## Ce qui compte comme égal
+
+| Sujet | Règle |
+| --- | --- |
+| Dates | Comparez l’heure de la vente avec `transaction.transactedAt`, qui porte son décalage. |
+| Montant qui concorde | Un montant concorde s’il est égal au total de la vente, au total de la vente avant pourboire ou à un des `authorizations[].amount`. |
+| Total égal | Pour `CARD_FIRST6_LAST4` et `AMOUNT_DATE_LAST4`, le total de la vente est égal à `amounts.total`. L’argent remis est déjà dans `amounts.total`. |
+| Quatre derniers chiffres | Ceux de la carte correspondent à `card.last4` ou à `card.wallet.last4`. Un paiement par portefeuille montre les chiffres du jeton à la source et ceux de la carte à l’émetteur. |
+| Choix du magasin | Utilisez `merchant.acceptor.terminalId`, `acceptor.id` ou `location` pour choisir le magasin quand le marchand en a plusieurs. |
+
+## Cas particuliers
+
+<AccordionGroup>
+  <Accordion title="Pourboires">
+    Les restaurants autorisent le montant avant pourboire et règlent le montant avec pourboire. Les deux concordent : le total avant pourboire de la vente égale l’autorisation, et son total égale le montant réglé. Si le pourboire est encore ouvert, répondez `NOT_FOUND` avec `NOT_READY` et un `retryAfterSeconds`.
+  </Accordion>
+  <Accordion title="Paiements fractionnés">
+    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise, quatre derniers chiffres et date, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
+  </Accordion>
+  <Accordion title="Remboursements">
+    Une transaction avec `direction` `CREDIT` est un remboursement. Appariez le remboursement dans la vente d’origine et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`.
+  </Accordion>
+  <Accordion title="Séjours et locations">
+    Un folio ou un contrat de location peut porter plusieurs autorisations : arrivée, incrémentales, départ. Appariez sur le folio ou le contrat (`MERCHANT_REFERENCE`) et renvoyez-le tel qu’il est. La fenêtre de dates est le séjour ou la location, plus 2 jours.
+  </Accordion>
+</AccordionGroup>
+
+## Ne jamais deviner
+
+Un reçu erroné envoyé à l’émetteur de quelqu’un d’autre est la seule défaillance sans remède. Smartbills suspend une source qui renvoie un reçu erroné ou interdit jusqu’à ce que la cause soit corrigée.
+
+- Dans le doute, répondez `MULTIPLE_FOUND` ou `NOT_FOUND`.
+- Ne vous arrêtez pas au premier identifiant : vérifiez-les tous, et répondez `MULTIPLE_FOUND` s’ils divergent.
+- Ne passez pas aux règles d’indices quand un identifiant a trouvé une vente, ou plusieurs.
+- Les codes d’autorisation se répètent d’un marchand et d’un jour à l’autre. N’appariez jamais sur un code seul.
+- N’élargissez pas les fenêtres de dates et n’assouplissez pas l’égalité des montants pour améliorer votre taux d’appariement.
+- Ne cherchez que dans le marchand acheminé, jamais dans toute votre plateforme.
+
+## Exemples
+
+| Transaction envoyée | Vos ventes | Réponse |
+| --- | --- | --- |
+| Identifiant de transaction du réseau `582913374610218`, numéro de référence de récupération `631812345678` | Une vente qui porte les deux | `FOUND`, règle `NETWORK_TRANSACTION_ID` (le premier identifiant qui l’a trouvée); confiance `CERTAIN` |
+| Identifiant de transaction du réseau `582913374610218`, numéro de référence de récupération `631812345678` | La vente 1042 porte l’identifiant de transaction du réseau; la vente 1057 porte le numéro de référence de récupération | `MULTIPLE_FOUND`, `candidateCount` `2` : les identifiants divergent, donc aucune règle d’indices ne s’applique |
+| Identifiant de transaction du réseau `582913374610218`, numéro de référence de récupération `631812345678` | Aucune vente ne porte l’identifiant du réseau; la vente 1042 porte le numéro de référence de récupération | `FOUND`, règle `RETRIEVAL_REFERENCE_NUMBER`; un identifiant qui ne trouve rien ne bloque pas les autres |
+| Numéro de référence de récupération `631812345678`, code d’autorisation `A1B2C3` | Deux ventes portent ce numéro, une seule avec `A1B2C3` | `MULTIPLE_FOUND`, `candidateCount` `2` : le code d’autorisation ne peut pas l’emporter sur un identifiant |
+| Code d’autorisation `A1B2C3`, quatre derniers chiffres `4242`, total `27.61`, autorisation initiale `23.00` | Une vente avec le code `A1B2C3`, carte se terminant par `4242`, `23.00` plus `4.61` de pourboire | `FOUND`, règle `AUTHORIZATION_CODE`; confiance `STRONG` |
+| Même chose, mais le pourboire n’est pas encore saisi | Une addition ouverte avec le code `A1B2C3` | `NOT_FOUND`, raison `NOT_READY`, `retryAfterSeconds` `900` |
+| Code d’autorisation `A1B2C3`, six premiers `424242`, quatre derniers `4242`, `12.00` | Deux ventes avec `A1B2C3` sur une carte se terminant par `4242`; une seule avec les six premiers `424242` | `FOUND`, règle `CARD_FIRST6_LAST4`, qui a réduit les deux candidats à un; confiance `LIKELY` |
+| Six premiers `424242`, quatre derniers `4242`, `12.00`, sans code d’autorisation | Deux ventes de `12.00` sur cette carte le même jour | `MULTIPLE_FOUND`, `candidateCount` `2` |
+| Folio `F-220391`, trois autorisations | Un folio `F-220391` avec autorisations d’arrivée, incrémentale et de départ | `FOUND`, règle `MERCHANT_REFERENCE`, le folio complet; confiance `CERTAIN` |
+| `direction` `CREDIT`, `4.60` | Une vente avec un remboursement de `4.60` sur cette carte | `FOUND`, le reçu de la vente avec `refunds[]` |
+| Numéro de référence de récupération d’une vente annulée | La vente, annulée | `NOT_FOUND`, raison `VOIDED` |

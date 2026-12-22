@@ -1,0 +1,114 @@
+---
+title: 'Receipt updates'
+description: 'How a source sends refunds, exchanges and corrections of the receipts it returned, or withdraws one.'
+noindex: true
+---
+
+Receipts change after the sale: a refund, an exchange, a corrected line, a shipment delivered, a flight rebooked. Sometimes a receipt must be withdrawn. The source sends the new version of the whole receipt, and Smartbills passes it to the card platforms that have it.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Card platform
+    participant SB as Smartbills
+    participant RS as Receipt source
+    SB->>RS: POST /receipts/search, with watch.until
+    RS-->>SB: FOUND, version 1
+    Note over RS: Save watch.until on the sale
+    SB->>CP: The receipt, version 1
+    Note over RS: The store refunds one item
+    RS->>SB: PUT the receipt, version 2
+    SB-->>RS: 204
+    SB->>CP: receipt.updated, version 2
+```
+
+## For receipt sources
+
+### Know which receipts to report
+
+You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, a date 180 days ahead. When you answer `FOUND`, save it on the sale:
+
+```js Node.js
+if (result.kind === 'one') {
+  await db.sales.update(result.sale.id, { watchedUntil: search.watch.until });
+}
+```
+
+When the same sale is searched again, keep the latest date. When a sale changes, look at that date first:
+
+```js Node.js
+export async function onSaleChanged(sale) {
+  if (!sale.watchedUntil || new Date(sale.watchedUntil) < new Date()) return; // nobody has this receipt
+  await sendReceipt(sale);
+}
+```
+
+If a store refunds 1 million sales and Smartbills asked about 3 of them, you send 3 updates.
+
+### Send a new version
+
+[Send a new version of a receipt](/enrichment/reference/update-receipt) with the full receipt, as you would return it to a search:
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d @receipt-version-2.json
+```
+
+```json receipt-version-2.json, cut short
+{
+  "receiptVersion": 2,
+  "receipt": {
+    "receiptId": "rcpt_8f41c2",
+    "date": "2026-11-14T19:41:37-05:00",
+    "merchant": { "name": "Example Bistro" },
+    "refunds": [
+      {
+        "id": "rf_1",
+        "refundedAt": "2026-11-20T12:05:00-05:00",
+        "items": [ { "lineItemId": "li_2", "name": "Espresso", "quantity": "1", "total": { "amount": "2.30", "currency": "CAD" } } ],
+        "total": { "amount": "2.30", "currency": "CAD" },
+        "paymentIndex": 0
+      }
+    ],
+    "total": { "amount": "27.61", "currency": "CAD" }
+  }
+}
+```
+
+- Send the whole receipt, never only what changed. The sale stays as it was; refunds and exchanges are listed next to it. See [refunds and exchanges](/enrichment/guides/receipt-fields#refunds-and-exchanges).
+- `receiptVersion` goes up each time the receipt changes. An older or repeated version is ignored, so a retry is safe.
+- Send it as soon as the sale changes.
+
+The answer is `204` as soon as the receipt is valid, whether or not a card platform still has it: you are never told who does. A receipt that breaks a rule answers `422` with the reasons in `errors`, and nothing is sent to anyone.
+
+### Withdraw a receipt
+
+[Withdraw a receipt](/enrichment/reference/withdraw-receipt) as soon as you know it went to the wrong transaction, or when its merchant opted out and asked for its receipts back:
+
+```bash
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+Smartbills deletes its copy and tells every card platform that has the receipt to delete theirs. A withdrawal is final: later versions of that receipt are ignored. A refund is not a withdrawal; send a new version for it.
+
+### Serve the current version
+
+When a card platform asks for a receipt after 72 hours, Smartbills no longer has a copy and calls [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt)`?merchantId=` with the merchant ID. Answer with the receipt as it now stands, in the same shape as the `PUT` above.
+
+Answer `404` if you do not know the receipt. Answer `410` if you withdrew it: Smartbills then treats it as withdrawn for everyone who has it. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.
+
+## For card platforms
+
+There is nothing to turn on. For 180 days after the receipt was issued, until `receipt.updatesUntilAt`, you get:
+
+| Event | What to do |
+| --- | --- |
+| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | Replace your stored receipt with `data.receipt.content`, the full receipt with its new `version`. |
+| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | Delete your stored receipt. Do not show it again. |
+
+You get them even when you [deleted](/enrichment/reference/delete-receipt) Smartbills' copy.

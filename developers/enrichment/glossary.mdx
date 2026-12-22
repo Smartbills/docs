@@ -1,0 +1,85 @@
+---
+title: 'Glossary'
+description: 'The terms of the Enrichment API, from acceptor to webhook.'
+noindex: true
+---
+
+## API version
+
+A date sent in the `Smartbills-Version` header. The current version is `2027-01-15`. [More](/enrichment/conventions)
+
+## Card platform
+
+A card issuer, processor or expense platform that sends transactions to get their receipts.
+
+## Certification
+
+A receipt source is certified when it passed the eight test searches and withdrew one receipt within the last 30 days. Production access needs it. [More](/enrichment/testing)
+
+## Client assertion
+
+A JWT you sign with your private key to get an access token (`private_key_jwt`). [More](/enrichment/authentication)
+
+## Conformance scenarios
+
+The eight test searches Smartbills sends to a receipt source's sandbox endpoint to check its answers. [More](/enrichment/testing)
+
+## Descriptor
+
+The merchant name on the card statement. Receipt sources register their merchants' descriptors; card platforms send the one on the transaction. [More](/enrichment/guides/register-merchants)
+
+## Endpoints you host
+
+The receipt search, the receipt fetch and the health check that a receipt source hosts and Smartbills calls. [More](/enrichment/guides/search-endpoint)
+
+## Industry block
+
+Details next to the core receipt for stays, flights, rentals, rides, fulfillments and subscriptions. [More](/enrichment/guides/receipt-fields)
+
+## Match confidence
+
+How sure a match is: `CERTAIN`, `STRONG` or `LIKELY`. Smartbills sets it from the matching rule that found the sale. [More](/enrichment/understanding-receipts)
+
+## Matching rules
+
+The rules a receipt source applies, most certain first, to find the sale a transaction belongs to. [More](/enrichment/guides/matching-rules)
+
+## Receipt source
+
+A point-of-sale, hotel, rental, ride, airline or e-commerce system that supplies the receipts of its merchants. These docs also say source, for short.
+
+## Receipt update
+
+A new version of a receipt that its source sends after a refund, an exchange or a correction. The card platform gets it in `receipt.updated`, for 180 days. [More](/enrichment/guides/receipt-updates)
+
+## Routing values
+
+What the card network shows about a merchant: acceptor and terminal IDs, descriptors, location, category code and facilitator IDs. Smartbills routes each transaction with them. [More](/enrichment/guides/register-merchants)
+
+## Sandbox
+
+The test environment, with its own credentials, keys and webhook secrets. Nothing from it reaches production. [More](/enrichment/testing)
+
+## Smartbills token
+
+The ES256 bearer token Smartbills sends on every search and receipt fetch. Receipt sources verify it. [More](/enrichment/guides/verify-smartbills-token)
+
+## Test descriptors
+
+Descriptors starting with `SBTEST *` that end a sandbox transaction as described, without a receipt source. [More](/enrichment/testing)
+
+## Transaction
+
+A card or bank transaction you send to get its receipt. The answer is `200` with the result when it is ready in time, or `202` with the transaction `PENDING`, and the result then arrives by webhook. [More](/enrichment/reference/find-receipt)
+
+## Watch
+
+`watch.until` on a search: until that date, the source reports the changes of the receipt it returned. [More](/enrichment/guides/receipt-updates)
+
+## Webhook
+
+A signed event Smartbills sends to a card platform: `receipt.completed`, `receipt.updated` or `receipt.revoked`. [More](/enrichment/guides/webhooks-and-events)
+
+## Withdrawal
+
+A source takes a receipt back, for example because it went to the wrong transaction. Card platforms get `receipt.revoked` and delete it. [More](/enrichment/guides/receipt-updates)
