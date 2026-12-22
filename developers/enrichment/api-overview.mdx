@@ -15,7 +15,7 @@ The Enrichment API has two sides. To get receipts, card platforms send transacti
 
 ## Authentication
 
-Every call to Smartbills carries an OAuth access token, obtained with `private_key_jwt`. Smartbills signs its own calls to the endpoints you host, and the webhooks it sends. [Authentication](/enrichment/authentication) covers all three.
+Every call to Smartbills carries an OAuth access token, obtained with `private_key_jwt`: see [Get an access token](/enrichment/reference/create-access-token). Smartbills signs its own calls to the endpoints you host, and the webhooks it sends. [Authentication](/enrichment/authentication) covers all three.
 
 <Scopes />
 
@@ -25,7 +25,7 @@ The API version is a date, sent in the `Smartbills-Version` header. The current 
 
 ## Errors
 
-Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/enrichment/codes-and-formats).
+Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/enrichment/codes-and-formats). [Get an access token](/enrichment/reference/create-access-token) is the exception: it returns OAuth errors.
 
 ## Operations
 

@@ -15,7 +15,7 @@ L’API d’enrichissement a deux côtés. Pour obtenir des reçus, les platefor
 
 ## Authentification
 
-Chaque appel à Smartbills porte un jeton d’accès OAuth, obtenu avec `private_key_jwt`. Smartbills signe ses propres appels aux points de terminaison que vous hébergez, ainsi que les webhooks qu’il envoie. La page [Authentification](/fr/enrichment/authentication) couvre les trois.
+Chaque appel à Smartbills porte un jeton d’accès OAuth, obtenu avec `private_key_jwt` : voir [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Smartbills signe ses propres appels aux points de terminaison que vous hébergez, ainsi que les webhooks qu’il envoie. La page [Authentification](/fr/enrichment/authentication) couvre les trois.
 
 <Scopes />
 
@@ -25,7 +25,7 @@ La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Versi
 
 ## Erreurs
 
-Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/enrichment/codes-and-formats).
+Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/enrichment/codes-and-formats). [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token) fait exception : il renvoie des erreurs OAuth.
 
 ## Opérations
 

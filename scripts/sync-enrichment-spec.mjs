@@ -74,7 +74,7 @@ function refTarget(ref) {
 const METHODS = ['get', 'put', 'post', 'delete', 'patch'];
 const ops = [];
 for (const [p, item] of Object.entries(spec.paths || {})) {
-  for (const m of METHODS) if (item[m]) ops.push({ kind: 'path', key: p, path: p, method: m, op: item[m] });
+  for (const m of METHODS) if (item[m]) ops.push({ kind: 'path', key: p, path: p, method: m, op: item[m], server: (item[m].servers || item.servers)?.[0]?.url });
 }
 for (const [name, item] of Object.entries(spec.webhooks || {})) {
   for (const m of METHODS) if (item[m]) ops.push({ kind: 'webhook', key: name, method: m, op: item[m] });
@@ -84,6 +84,7 @@ const HOSTED_TITLES = {
   fr: { hostedReceiptSearch: 'Chercher un reçu', hostedGetReceipt: 'Obtenir la version actuelle d’un reçu', hostedHealth: 'Indiquer son état' },
 };
 const FR_TITLES = {
+  createAccessToken: 'Obtenir un jeton d’accès',
   findReceipt: 'Trouver le reçu d’une transaction',
   findReceipts: 'Trouver les reçus de jusqu’à 100 transactions',
   listTransactions: 'Lister les transactions',
@@ -120,6 +121,7 @@ const SOURCE_TAGS = ['Endpoint', 'Merchants', 'Merchant imports', 'Searches', 'R
 // The operation groups of the API reference tab. Each one is a group of docs.json, found by name in the
 // tab, whose pages this script writes; the groups around them and their order are set in docs.json.
 const LEAVES = [
+  { key: 'auth', en: 'Access tokens', fr: 'Jetons d’accès', has: o => o.tag === 'Authentication' },
   { key: 'transactions', en: 'Transactions', fr: 'Transactions', has: o => o.tag === 'Transactions' },
   { key: 'card-events', en: 'Event deliveries', fr: 'Livraison des événements', has: o => o.tag === 'Events' && o.kind === 'path' },
   { key: 'endpoint', en: 'Endpoint and certification', fr: 'Point de terminaison et certification', has: o => o.tag === 'Endpoint' },
@@ -136,7 +138,8 @@ for (const o of ops) {
   if (!o.id) fail(`${o.method.toUpperCase()} ${o.key} has no operationId`);
   o.slug = slug(o.id);
   o.tag = o.op.tags?.[0];
-  if (o.tag === 'Transactions' || (o.tag === 'Events' && o.kind === 'path')) o.group = 'card';
+  if (o.tag === 'Authentication') o.group = 'auth';
+  else if (o.tag === 'Transactions' || (o.tag === 'Events' && o.kind === 'path')) o.group = 'card';
   else if (SOURCE_TAGS.includes(o.tag)) o.group = 'pos';
   else if (o.tag === HOSTED_TAG) o.group = 'hosted';
   else if (o.tag === 'Events' && o.kind === 'webhook') o.group = 'events';
@@ -149,7 +152,8 @@ for (const o of ops) {
     if (!m) fail(`Cannot read the method and path in the summary of ${o.id}`);
     o.display = `${m?.[1] || o.method.toUpperCase()} {baseUrl}${(m?.[2] || '').replace(/\?.*$/, '')}`;
   } else if (o.kind === 'webhook') o.display = o.op.summary;
-  else o.display = `${o.method.toUpperCase()} ${o.path}`;
+  // An operation on another server than the API's (the token endpoint) shows its full URL.
+  else o.display = `${o.method.toUpperCase()} ${o.server || ''}${o.path}`;
   o.openapi = o.kind === 'webhook' ? `${SPEC_URL_PATH} webhook ${o.key}` : `${SPEC_URL_PATH} ${o.method.toUpperCase()} ${o.path}`;
   o.title = {
     en: HOSTED_TITLES.en[o.id] || o.op.summary,

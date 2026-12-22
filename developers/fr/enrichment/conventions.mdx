@@ -25,7 +25,7 @@ Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous
 | `Authorization` | Requête | `Bearer` et un jeton : un jeton OAuth vers Smartbills, le JWT ES256 de Smartbills vers la source. |
 | `Smartbills-Version` | Les deux | La version datée de l’API. Chaque réponse de Smartbills la porte. |
 | `Smartbills-Request-Id` | Réponse, et requête vers la source | Sur chaque réponse de Smartbills : à donner au soutien. Sur une recherche envoyée à la source : le `searchId` de la recherche. |
-| `Idempotency-Key` | Requête | Obligatoire sur chaque `POST` vers Smartbills. De 8 à 255 caractères. |
+| `Idempotency-Key` | Requête | Obligatoire sur chaque `POST` vers Smartbills, sauf pour obtenir un jeton d’accès. De 8 à 255 caractères. |
 | `Idempotent-Replayed` | Réponse | `true` quand la réponse rejoue une requête précédente avec la même clé. |
 | `ETag` | Réponse | Sur `GET` et `PUT` de `/v1/endpoint` et `/v1/merchants/{merchantId}` : la version lue. |
 | `If-Match` | Requête | L’`ETag` lu, sur `PUT` et `DELETE` de ces ressources. Un écart répond `412` avec `PRECONDITION_FAILED`. |
@@ -61,7 +61,7 @@ Les recherches que Smartbills envoie à une source suivent le `maxRequestsPerSec
 
 ## Idempotence
 
-Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`. Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
+Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
 
 - Smartbills garde chaque clé 24 heures.
 - Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois. Pour [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt), elle renvoie la transaction telle qu’elle est maintenant : utile quand la connexion tombe.
@@ -87,7 +87,7 @@ Les points de terminaison de liste renvoient une page de résultats, du plus ré
 
 ## Erreurs
 
-Les erreurs suivent la RFC 9457 (`application/problem+json`) dans les deux sens : de Smartbills vers vous, et de la source vers Smartbills.
+Les erreurs suivent la RFC 9457 (`application/problem+json`) dans les deux sens : de Smartbills vers vous, et de la source vers Smartbills. Seule exception : [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token), qui renvoie des erreurs OAuth.
 
 ```json
 {

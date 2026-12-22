@@ -132,6 +132,12 @@
                 ]
               },
               {
+                "group": "Access tokens",
+                "pages": [
+                  "enrichment/reference/create-access-token"
+                ]
+              },
+              {
                 "group": "Get receipts",
                 "pages": [
                   {
@@ -319,6 +325,12 @@
                 "group": "Vue d’ensemble",
                 "pages": [
                   "fr/enrichment/api-overview"
+                ]
+              },
+              {
+                "group": "Jetons d’accès",
+                "pages": [
+                  "fr/enrichment/reference/create-access-token"
                 ]
               },
               {
