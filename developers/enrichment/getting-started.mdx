@@ -1,0 +1,109 @@
+---
+title: 'Getting started'
+description: 'The four phases of an integration, with a checklist for card platforms and one for receipt sources.'
+noindex: true
+---
+
+Every integration goes through four phases: discovery, integration, testing and go-live. Each phase ends with a checklist; finish it before you move on.
+
+| Phase | Card platform | Receipt source |
+| --- | --- | --- |
+| Discovery | Choose purposes, map your transaction data, sign the agreements. | Size your capacity, check your merchant terms, map your sales data, sign the agreements. |
+| Integration | Get tokens, send transactions, store the receipts. | Host the search endpoint, register it, register your merchants. |
+| Testing | Run every sandbox descriptor. | Pass the nine conformance scenarios within 30 days, which certifies your source. |
+| Go-live | Production credentials, then a ramp. | Production endpoint, then a ramp from one merchant group to all. |
+
+## Discovery
+
+Agree with Smartbills on what you will build and what you need from each other.
+
+<Tabs>
+  <Tab title="Card platform">
+    - [ ] Choose your purposes: `EXPENSE` for expense reports and accounting, `CARDHOLDER_VIEW` for receipts shown in a banking or card app, `DISPUTE` for a dispute file. See [use cases](/enrichment/use-cases).
+    - [ ] Decide when your system sends transactions. It must be automatic, from your own records, for example when a transaction posts or settles. Never on a cardholder's question.
+    - [ ] Map the transaction data you hold to the transaction object of [Find the receipt of a transaction](/enrichment/reference/find-receipt), and check it against the [field recommendations](/enrichment/field-recommendations). The more identifiers you send, the more receipts you get.
+    - [ ] Decide how a stored receipt changes in your system: for 180 days you receive its refunds, exchanges and corrections, and any withdrawal.
+    - [ ] Sign the partner agreement and the data processing agreement.
+    - [ ] Give Smartbills the public key you will sign client assertions with. Receive your sandbox client ID.
+  </Tab>
+  <Tab title="Receipt source">
+    - [ ] Estimate your daily card payments. Search traffic scales with them: for example, 2 million card payments a day with 30% searched is about 7 searches per second on average and 50 or more at peak. Agree on `maxRequestsPerSecond`.
+    - [ ] Check that your merchant terms allow sharing a receipt with the issuer or expense platform of the cardholder who paid, with every merchant included by default and free to opt out.
+    - [ ] List the identifiers your sales store keeps for each card payment: network transaction ID, acquirer reference number, folio or agreement number, retrieval reference number, authorization code, first six and last four. They decide which [matching rules](/enrichment/guides/matching-rules) you can apply.
+    - [ ] Check that you keep 13 months of sales searchable, and that a sale is searchable within 60 seconds of payment.
+    - [ ] List what the card network shows for each merchant: acceptor IDs, terminal IDs, statement descriptors, location, category code, facilitator IDs. That is all you register. See [register merchants](/enrichment/guides/register-merchants).
+    - [ ] Choose how you load merchants: the batch call for day-to-day changes, an import past roughly 10,000 merchants or for a nightly full sync.
+    - [ ] Sign the partner agreement and the data processing agreement.
+    - [ ] Give Smartbills your client's public key. Receive your sandbox client ID.
+  </Tab>
+</Tabs>
+
+## Integration
+
+Build against the sandbox. It has its own credentials and keys; its base URL is listed in [Environments](/enrichment/overview#environments).
+
+<Tabs>
+  <Tab title="Card platform">
+    - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.transactions.write` and `receipts.transactions.read`. See [authentication](/enrichment/authentication).
+    - [ ] Handle both answers: `200` with the result, and `202`, `PENDING`, whose result comes by webhook. Allow at least 10 seconds before you time out.
+    - [ ] Send [Find the receipt of a transaction](/enrichment/reference/find-receipt) from your transaction pipeline, with your own `clientReference` and an `Idempotency-Key` per transaction. Use [Find the receipts of up to 100 transactions](/enrichment/reference/find-receipts) for backfills.
+    - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (the Webhooks page of your integration) before you send transactions. Keep the signing secret it shows once.
+    - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on `X-Smartbills-Event-Id`. See [webhooks and events](/enrichment/guides/webhooks-and-events).
+    - [ ] Store the receipt. Smartbills keeps a copy for 72 hours; [delete it](/enrichment/reference/delete-receipt) sooner if you prefer. Use `match.confidence` to decide how to attach it.
+    - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/enrichment/codes-and-formats#transaction-reasons).
+    - [ ] Handle `receipt.updated`, which replaces your stored receipt, and `receipt.revoked`, which deletes it.
+    - [ ] Reconcile daily with [List transactions](/enrichment/reference/list-transactions) and [List webhook events](/enrichment/reference/list-events).
+    - [ ] Stay under the card platform rate limit: 100 requests a second, bursts of 200.
+  </Tab>
+  <Tab title="Receipt source">
+    - [ ] Host `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` and `GET {baseUrl}/receipts/{receiptId}`. See [build the search endpoint](/enrichment/guides/search-endpoint).
+    - [ ] When you answer `FOUND`, save `watch.until` on the sale. It marks the few receipts whose changes you report.
+    - [ ] Verify Smartbills' ES256 token on every search and receipt fetch. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
+    - [ ] Apply [Smartbills' matching rules](/enrichment/guides/matching-rules) within the routed merchant only.
+    - [ ] Return the full receipt in the Smartbills shape, every tax listed, with no forbidden data. See the [receipt fields guide](/enrichment/guides/receipt-fields).
+    - [ ] Get an access token with the scopes `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` and `receipts.receipt_changes.write`.
+    - [ ] [Register your endpoint](/enrichment/reference/put-endpoint). Smartbills verifies it before accepting it.
+    - [ ] Register your merchants with [Create or replace a merchant](/enrichment/reference/put-merchant), the [batch](/enrichment/reference/batch-merchants) or an [import](/enrichment/reference/create-merchant-import). Apply opt-outs within 24 hours.
+    - [ ] When a watched sale changes, [send the new version](/enrichment/reference/update-receipt); when its receipt is wrong, [withdraw it](/enrichment/reference/withdraw-receipt). See [receipt updates](/enrichment/guides/receipt-updates).
+    - [ ] Stay under the rate limits: 100 receipt updates a second, bursts of 200, and 20 requests a second, bursts of 40, on the other endpoints.
+  </Tab>
+</Tabs>
+
+## Testing
+
+See [testing and certification](/enrichment/testing) for every scenario and target.
+
+<Tabs>
+  <Tab title="Card platform">
+    - [ ] Send a transaction for every `SBTEST` descriptor and check that your system ends in the right state.
+    - [ ] Check that a transaction sent twice with the same `Idempotency-Key` or the same `clientReference` returns the first one.
+    - [ ] Check that a webhook with a bad signature or an old timestamp is refused, and a repeated event ID is ignored.
+    - [ ] Check that `receipt.updated` replaces your stored receipt and `receipt.revoked` deletes it.
+  </Tab>
+  <Tab title="Receipt source">
+    - [ ] Pass the eight scenarios of [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. That certifies your source.
+    - [ ] Check [your certification status](/enrichment/reference/get-certification): `certified` is `true`.
+    - [ ] Check that every receipt you return passes validation: shape, totals, no forbidden data.
+    - [ ] Load-test at your agreed capacity: p95 under 1 second, with Smartbills' 2.5 second timeout.
+  </Tab>
+</Tabs>
+
+## Go-live
+
+Production access opens once Smartbills approves it, and for a source only once its source is certified. Until then, production calls answer `403` with `ACCESS_NOT_APPROVED`.
+
+<Tabs>
+  <Tab title="Card platform">
+    - [ ] Receive production credentials, and set your production webhook URL in the console to get its signing secret. Production keys differ from sandbox keys.
+    - [ ] Start with a ramp agreed with Smartbills, for example one card program, then all.
+    - [ ] Watch your share of `FOUND`, `NOT_ROUTABLE` and `FAILED`.
+    - [ ] Subscribe to the changelog and the status page.
+  </Tab>
+  <Tab title="Receipt source">
+    - [ ] Register your production endpoint and merchants.
+    - [ ] Start with a ramp agreed with Smartbills, one merchant group then all, watching latency, errors and match rate.
+    - [ ] Keep your sandbox endpoint running, with test data only, for regression testing.
+    - [ ] Announce planned downtime 72 hours ahead and report incidents to Smartbills' on-call within 1 hour.
+    - [ ] Subscribe to the changelog and the status page. Move to a new API version within 6 months of a deprecation notice.
+  </Tab>
+</Tabs>

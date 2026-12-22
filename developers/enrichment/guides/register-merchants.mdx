@@ -1,0 +1,156 @@
+---
+title: 'Register merchants'
+description: 'Register what the card network shows about each merchant, one at a time, in batches or with imports.'
+noindex: true
+---
+
+For receipt sources. Smartbills routes a transaction to you only if you registered the merchant. You register what the card network already shows about each merchant, and nothing else: no merchant name, street address or owner.
+
+## What you register
+
+Register every merchant you serve, not only volunteers. Each merchant has one or more acceptors: an acceptor is what the card network calls the business taking the payment, either a MID (card acceptor ID) or a sub-merchant at a payment facilitator.
+
+```json PUT /v1/merchants/MLX0Z8K4QH
+{
+  "status": "ACTIVE",
+  "countryCode": "CA",
+  "acceptors": [
+    {
+      "id": "000441234567",
+      "terminalIds": ["T0012", "T0013"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL", "SQ *EXAMPLE BISTRO ONLINE"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812",
+      "facilitator": { "id": "10046789", "subMerchantId": "SQ7K2M9" }
+    }
+  ]
+}
+```
+
+| Field | Contents |
+| --- | --- |
+| `merchantId` (path) | Your own merchant ID, up to 128 characters, case-sensitive, URL-encoded. It comes back as `transaction.merchant.id` in every search. `batch` and `imports` are reserved. |
+| `status` | `ACTIVE`, the default for every merchant, or `OPTED_OUT`. An opted-out merchant stays registered so your next sync does not add it back. |
+| `countryCode` | ISO 3166-1 alpha-2. Used for data residency and sensitive-category rules. |
+| `acceptors[]` | 1 to 50 entries. Each needs at least one of `id`, `facilitator.subMerchantId` or `descriptors`. |
+| `acceptors[].id` | Card acceptor ID (DE 42). |
+| `acceptors[].terminalIds[]` | Terminal IDs (DE 41), up to 200. They pick the store when one acceptor ID covers several. |
+| `acceptors[].descriptors[]` | Statement descriptors (DE 43 name), online and delivery variants included, up to 20. A trailing `*` matches as a prefix. |
+| `acceptors[].location` | `city`, `region`, `postalCode` (first three characters in Canada) and `countryCode`, as the network shows them. |
+| `acceptors[].categoryCode` | The MCC of this acceptor. |
+| `acceptors[].facilitator` | `id` (payment facilitator ID) and `subMerchantId`, for receipt sources that are payment facilitators. |
+| `acceptors[].contact` | `phoneNumber` and `website`, only for online descriptors that carry them where the city would be. |
+| `acceptors[].routing` | Read-only: `status`, `tier` and `lastSearchAt`. |
+
+## Routing tiers
+
+Smartbills compares the transaction's `merchant.acceptor` with your acceptors and keeps the strongest tier that matches.
+
+| Tier | Matches on |
+| --- | --- |
+| `SUB_MERCHANT` | Facilitator sub-merchant ID. |
+| `TERMINAL` | Acceptor ID with terminal ID. |
+| `ACCEPTOR` | Acceptor ID. |
+| `DESCRIPTOR_LOCATION` | Descriptor with location. |
+| `DESCRIPTOR` | Descriptor alone, only when one registered merchant matches. |
+
+When two receipt sources match at the same tier (a merchant on two systems, or migrating), Smartbills searches both, and exactly one `FOUND` wins.
+
+| `routing.status` | Meaning |
+| --- | --- |
+| `PENDING` | Registered, no search routed to it yet. |
+| `SEEN` | Smartbills has routed at least one search to it; `lastSearchAt` says when last. |
+| `EXCLUDED` | Never routed: a sensitive category code (MCC), or a merchant that opted out. |
+
+## Choose how to load merchants
+
+| Method | Use it for | Limits |
+| --- | --- | --- |
+| [Create or replace a merchant](/enrichment/reference/put-merchant) | One merchant at a time, from your onboarding flow. | One merchant. |
+| [Upsert or delete up to 1,000 merchants](/enrichment/reference/batch-merchants) | Day-to-day changes. Synchronous, answered per merchant. | 1,000 operations and 5 MB per call. |
+| [Merchant import](/enrichment/reference/create-merchant-import) | A first load, or a nightly full sync. Needed past roughly 10,000 merchants. | 2 GB and 5,000,000 lines per file. |
+
+### The batch
+
+<CodeGroup>
+```json Request
+{
+  "operations": [
+    { "operation": "UPSERT", "id": "MLX0Z8K4QH", "merchant": { "status": "ACTIVE", "countryCode": "CA", "acceptors": [ { "id": "000441234567" } ] } },
+    { "operation": "DELETE", "id": "MLX0OLD1" }
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "index": 0, "id": "MLX0Z8K4QH", "result": "UPDATED" },
+    { "index": 1, "id": "MLX0OLD1", "result": "FAILED", "error": { "type": "https://api.smartbills.io/problems/merchant-not-found", "title": "Merchant not found", "status": 404, "code": "MERCHANT_NOT_FOUND" } }
+  ],
+  "counts": { "total": 2, "created": 0, "updated": 1, "unchanged": 0, "deleted": 0, "failed": 1 }
+}
+```
+</CodeGroup>
+
+The batch is not atomic: each operation succeeds or fails on its own, in request order, with `result` set to `CREATED`, `UPDATED`, `UNCHANGED`, `DELETED` or `FAILED`. Retry only the failed ones.
+
+### Imports
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant RS as Receipt source
+    participant SB as Smartbills
+    RS->>SB: POST /v1/merchant-imports, mode REPLACE
+    SB-->>RS: 201, AWAITING_UPLOAD with upload.url
+    RS->>SB: PUT upload.url, the file
+    SB-->>RS: 202, PROCESSING
+    Note over SB: Would remove over 5% of merchants
+    RS->>SB: GET /v1/merchant-imports/importId
+    SB-->>RS: AWAITING_CONFIRMATION, pendingDeletions 1240
+    RS->>SB: POST /v1/merchant-imports/importId/confirm, 1240
+    SB-->>RS: 202, PROCESSING, then COMPLETED
+```
+
+<Steps>
+  <Step title="Start the import">
+    [Start a merchant import](/enrichment/reference/create-merchant-import) with `mode` `UPSERT` (add and update only) or `REPLACE` (the file is the full list), and `compression` `NONE` or `GZIP`.
+  </Step>
+  <Step title="Upload the file">
+    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one merchant operation per line.
+
+    Processing starts by itself once the file is received. The import moves from `AWAITING_UPLOAD` to `PROCESSING`, then `COMPLETED`. It can also end `FAILED` (nothing was applied; `failure` says why), `CANCELLED` or `EXPIRED`.
+  </Step>
+  <Step title="Confirm a large deletion">
+    In `REPLACE` mode, merchants missing from the file are removed. If that would remove more than 5% of your merchants (and at least 100), the import waits in `AWAITING_CONFIRMATION`. [Confirm](/enrichment/reference/confirm-merchant-import) with the exact `pendingDeletions`, or [cancel](/enrichment/reference/cancel-merchant-import).
+  </Step>
+  <Step title="Read the result">
+    [Get the import](/enrichment/reference/get-merchant-import) for `counts`, and `errors` for the first 100 failed lines with their line numbers in your file. There is no error file: fix those lines and import again.
+  </Step>
+</Steps>
+
+```text merchants.ndjson
+{"operation":"UPSERT","id":"MLX0Z8K4QH","merchant":{"status":"ACTIVE","countryCode":"CA","acceptors":[{"id":"000441234567","terminalIds":["T0012"]}]}}
+{"operation":"UPSERT","id":"MLX0Z8K4QJ","merchant":{"status":"OPTED_OUT","countryCode":"CA","acceptors":[{"descriptors":["EXAMPLE CAFE*"]}]}}
+{"operation":"DELETE","id":"MLX0OLD1"}
+```
+
+## Opt-outs and sensitive categories
+
+- A merchant can opt out in your settings or on request. Apply it within 24 hours by setting `status` to `OPTED_OUT`. Do not delete the merchant: a deleted merchant comes back on your next sync.
+- A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`; Smartbills marks the merchant opted out.
+- Sensitive categories are excluded by default unless the merchant opts in: medical and dental (MCC 8011 to 8099), pharmacies (5912), counselling and social services (8351, 8398), legal services (8111), dating (7273), gambling (7995) and adult content.
+- Card platforms never learn that a merchant opted out or was excluded. They see `NOT_ROUTABLE`.
+
+## Removing a merchant
+
+[Remove a merchant](/enrichment/reference/delete-merchant) when you no longer serve it. Routing stops at once and Smartbills deletes its routing values. A search for a merchant you no longer serve answers `NOT_FOUND` with `MERCHANT_UNKNOWN`, and Smartbills removes the routing entry.
+
+## Keeping in sync
+
+- Send changes as they happen with the batch, and run a `REPLACE` import nightly or weekly as a safety net.
+- Read [List your merchants](/enrichment/reference/list-merchants) with `updatedSince` to compare, and `routingStatus` to find acceptors that never get searches.
+- Use `If-Match` with the `ETag` from [Get a merchant](/enrichment/reference/get-merchant) when two systems may write the same merchant.
+
+Acceptor IDs and descriptors still identify merchants, so Smartbills stores them encrypted, uses them only to route searches, never builds merchant lists or benchmarks from them or resells them, and deletes them when you remove a merchant.

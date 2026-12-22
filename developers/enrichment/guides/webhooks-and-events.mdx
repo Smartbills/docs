@@ -1,0 +1,161 @@
+---
+title: 'Webhooks and events'
+description: 'Receive, verify and act on receipt results and updates, and replay deliveries you missed.'
+noindex: true
+---
+
+import EventTypes from '/snippets/enrichment/en/event-types.mdx';
+import ReceiptStatuses from '/snippets/enrichment/en/receipt-statuses.mdx';
+
+For card platforms. [Sending a transaction](/enrichment/reference/find-receipt) answers `200` with the result when it is ready within about 4 seconds. Webhooks carry everything else:
+
+- the result of a transaction answered `202`, `PENDING`;
+- the result of every transaction in a batch, and of `CARDHOLDER_VIEW` and `DISPUTE` transactions unless Smartbills turned real time on for you;
+- the new versions of a receipt after a refund, an exchange or a correction, and its withdrawal, for 180 days.
+
+A result comes once: in the answer or by webhook. You need a webhook before you send anything: without one, the answer is `409` with `WEBHOOK_NOT_REGISTERED`.
+
+<EventTypes />
+
+## Set your webhook URL
+
+Each application sets its webhook URL in the [developer console](https://developers.smartbills.io), on the Webhooks page of your integration. The signing secret is shown once, when you first save the URL: put it in your secrets manager. You can rotate it there. Sandbox and production applications each have their own URL and secret.
+
+## Receive and verify
+
+<Steps>
+  <Step title="Read the raw body">
+    Keep the bytes as received, before any JSON parsing.
+  </Step>
+  <Step title="Check the timestamp">
+    Refuse a delivery whose `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
+  </Step>
+  <Step title="Check the signature">
+    Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
+  </Step>
+  <Step title="Deduplicate">
+    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once, and a [redelivered](/enrichment/reference/redeliver-event) event keeps its ID. Events can arrive out of order: keep the receipt with the highest `data.receipt.version`.
+  </Step>
+  <Step title="Answer quickly">
+    Store the event and answer `2XX`. Do the slow work after you answer.
+  </Step>
+</Steps>
+
+Any answer other than `2XX`, or no answer, is retried after 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and 24 hours. After the last retry the event is marked `FAILED`.
+
+<CodeGroup>
+```js Node.js
+import express from 'express';
+import crypto from 'node:crypto';
+
+const SECRET = process.env.SMARTBILLS_WEBHOOK_SECRET;
+const app = express();
+
+app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
+  const ts = req.get('x-smartbills-timestamp');
+  const sig = req.get('x-smartbills-signature-v2') || '';
+  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
+
+  const expected = crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64');
+  const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  if (!ok) return res.sendStatus(401);
+
+  const eventId = req.get('x-smartbills-event-id');
+  if (await events.seen(eventId)) return res.sendStatus(200); // a repeat delivery
+
+  await events.store(eventId, JSON.parse(req.body.toString('utf8')));
+  res.sendStatus(200);
+  queue.push(eventId); // process after answering
+});
+```
+
+```csharp C#
+app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) =>
+{
+    using var ms = new MemoryStream();
+    await req.Body.CopyToAsync(ms);
+    var body = ms.ToArray();
+
+    var ts = req.Headers["X-Smartbills-Timestamp"].ToString();
+    if (!long.TryParse(ts, out var unix) || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - unix) > 300)
+        return Results.BadRequest();
+
+    var secret = Encoding.UTF8.GetBytes(builder.Configuration["Smartbills:WebhookSecret"]!);
+    var signed = Encoding.UTF8.GetBytes(ts + ".").Concat(body).ToArray();
+    var expected = Convert.ToBase64String(HMACSHA256.HashData(secret, signed));
+    var given = req.Headers["X-Smartbills-Signature-V2"].ToString();
+    if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
+        return Results.Unauthorized();
+
+    var eventId = req.Headers["X-Smartbills-Event-Id"].ToString();
+    if (await events.TryStoreAsync(eventId, body)) await events.EnqueueAsync(eventId);
+    return Results.Ok();
+});
+```
+</CodeGroup>
+
+`events` and `queue` stand for your own storage and job queue.
+
+## Act on the result
+
+The answer and every event carry the same transaction: the answer is the transaction itself, an event has it in `data`. Handle both with the same code. When an event is `FOUND`, the full receipt is in `data.receipt.content`, so no further call is needed.
+
+| `data.status` | What to do |
+| --- | --- |
+| `FOUND` | Store `receipt.content` and `receipt.version` with your transaction. Read `match.confidence` to decide how to attach it. |
+| `NOT_FOUND` | No receipt. Read `reason`. Do not send the same transaction again unless the reason says it could help. |
+| `MULTIPLE_FOUND` | No receipt. Several sales fit and nobody guessed. |
+| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later if you send the transaction again with a new `clientReference`. `SPEND_LIMIT_REACHED` works once you raise your limit. `RECEIPT_INVALID` will not. |
+| `CANCELLED` | You stopped the search. |
+
+Each reason is explained in [codes and formats](/enrichment/codes-and-formats#transaction-reasons).
+
+### How sure the match is
+
+Every `FOUND` carries `match.rule` and `match.confidence`, which Smartbills sets from the rule. It is also on [Get a transaction](/enrichment/reference/get-transaction) and [List transactions](/enrichment/reference/list-transactions).
+
+| `match.confidence` | From | Suggested handling |
+| --- | --- | --- |
+| `CERTAIN` | An identifier the network or merchant set: network transaction ID, acquirer reference number, merchant reference or retrieval reference number. | Attach the receipt to the transaction automatically. |
+| `STRONG` | The authorization code with the card's last four, the date and the amount. | Attach it automatically. |
+| `LIKELY` | Card digits, or a bank amount, with the date. | Store it, and ask the cardholder to confirm it belongs to the transaction before you attach it or use it in an expense. |
+
+Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you already hold. It never sends a transaction.
+
+## When a receipt changes
+
+| Event | What to do |
+| --- | --- |
+| `receipt.updated` | Replace your stored receipt with `data.receipt.content`. It is the full receipt, never a list of changes, with the refund or exchange in it. |
+| `receipt.revoked` | Delete your stored receipt and do not show it again. The source withdrew it, for example because it went to the wrong transaction. |
+
+Both come for 180 days, until `receipt.updatesUntilAt`, even when you deleted Smartbills' copy. There is nothing to turn on.
+
+## Delete the receipt
+
+Smartbills deletes its copy after 72 hours. To delete it as soon as you stored yours:
+
+```bash
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F/receipt?version=1" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+`version` is optional. With it, Smartbills deletes nothing and answers `409` with `RECEIPT_VERSION_MISMATCH` if a newer version arrived meanwhile. The transaction stays and the payment is never touched. Calling it again returns the same answer. Smartbills holds each new version for 72 hours too, so call it again after a `receipt.updated` if you want that copy gone as well.
+
+On a `PENDING` transaction, the same call stops the search: the transaction becomes `CANCELLED`.
+
+## Reconcile
+
+Webhooks can be delayed or, after every retry failed, marked `FAILED`. Once a day:
+
+- [List webhook events](/enrichment/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/enrichment/reference/redeliver-event). A redelivery carries the transaction as it is now, under the same event ID; the receipt is in it only while Smartbills holds a copy. The delivery log keeps metadata for 13 months, never the bodies.
+- [List transactions](/enrichment/reference/list-transactions) with `status` `FOUND` to find receipts you did not store. The list never shows what was bought: [get the receipt](/enrichment/reference/get-receipt) for that.
+- List transactions with `status` `PENDING` and `createdBefore` a few days ago to spot stuck ones.
+- [Get a transaction](/enrichment/reference/get-transaction) by ID, or filter by `clientReference`, to settle one transaction.
+
+## The lifecycle of a receipt
+
+<ReceiptStatuses />
+
+[Get the receipt of a transaction](/enrichment/reference/get-receipt) returns the copy Smartbills holds. When it is `EXPIRED`, Smartbills asks the source again and returns the current version without keeping it, for 180 days; it answers `503` with `Retry-After` when the source cannot answer right now. Once you deleted the receipt or the source withdrew it, it answers `410` with `RECEIPT_GONE`.

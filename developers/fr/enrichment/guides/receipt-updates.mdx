@@ -1,0 +1,114 @@
+---
+title: 'Mises à jour de reçus'
+description: 'Comment une source envoie les remboursements, les échanges et les corrections des reçus qu’elle a renvoyés, ou en retire un.'
+noindex: true
+---
+
+Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. La source envoie la nouvelle version du reçu complet, et Smartbills la transmet aux plateformes de cartes qui le détiennent.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Plateforme de cartes
+    participant SB as Smartbills
+    participant RS as Source de reçus
+    SB->>RS: POST /receipts/search, avec watch.until
+    RS-->>SB: FOUND, version 1
+    Note over RS: Enregistre watch.until sur la vente
+    SB->>CP: Le reçu, version 1
+    Note over RS: Le magasin rembourse un article
+    RS->>SB: PUT du reçu, version 2
+    SB-->>RS: 204
+    SB->>CP: receipt.updated, version 2
+```
+
+## Pour les sources de reçus
+
+### Savoir quels reçus signaler
+
+Vous ne signalez que les reçus que vous avez renvoyés, pas tous vos remboursements. Chaque recherche porte `watch.until`, une date 180 jours plus tard. Quand vous répondez `FOUND`, enregistrez-la sur la vente :
+
+```js Node.js
+if (result.kind === 'one') {
+  await db.sales.update(result.sale.id, { watchedUntil: search.watch.until });
+}
+```
+
+Si la même vente est recherchée de nouveau, gardez la date la plus tardive. Quand une vente change, regardez d’abord cette date :
+
+```js Node.js
+export async function onSaleChanged(sale) {
+  if (!sale.watchedUntil || new Date(sale.watchedUntil) < new Date()) return; // personne n’a ce reçu
+  await sendReceipt(sale);
+}
+```
+
+Si vos magasins remboursent 1 million de ventes et que Smartbills en a demandé 3, vous envoyez 3 mises à jour.
+
+### Envoyer une nouvelle version
+
+[Envoyez une nouvelle version d’un reçu](/fr/enrichment/reference/update-receipt) avec le reçu complet, comme vous le renverriez à une recherche :
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d @receipt-version-2.json
+```
+
+```json receipt-version-2.json, abrégé
+{
+  "receiptVersion": 2,
+  "receipt": {
+    "receiptId": "rcpt_8f41c2",
+    "date": "2026-11-14T19:41:37-05:00",
+    "merchant": { "name": "Example Bistro" },
+    "refunds": [
+      {
+        "id": "rf_1",
+        "refundedAt": "2026-11-20T12:05:00-05:00",
+        "items": [ { "lineItemId": "li_2", "name": "Espresso", "quantity": "1", "total": { "amount": "2.30", "currency": "CAD" } } ],
+        "total": { "amount": "2.30", "currency": "CAD" },
+        "paymentIndex": 0
+      }
+    ],
+    "total": { "amount": "27.61", "currency": "CAD" }
+  }
+}
+```
+
+- Envoyez le reçu entier, jamais seulement ce qui a changé. La vente reste telle qu’elle était; les remboursements et les échanges sont listés à côté. Voir [remboursements et échanges](/fr/enrichment/guides/receipt-fields#remboursements-et-échanges).
+- `receiptVersion` augmente chaque fois que le reçu change. Une version plus ancienne ou répétée est ignorée : vous pouvez réessayer sans risque.
+- Envoyez-la dès que la vente change.
+
+La réponse est `204` dès que le reçu est valide, qu’une plateforme de cartes le détienne encore ou non : on ne vous dit jamais qui le détient. Un reçu qui enfreint une règle répond `422` avec les raisons dans `errors`, et rien n’est envoyé à personne.
+
+### Retirer un reçu
+
+[Retirez un reçu](/fr/enrichment/reference/withdraw-receipt) dès que vous savez qu’il est allé à la mauvaise transaction, ou quand son marchand s’est retiré et a demandé qu’on reprenne ses reçus :
+
+```bash
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+Smartbills supprime sa copie et demande à chaque plateforme de cartes qui détient le reçu de supprimer la sienne. Un retrait est définitif : les versions suivantes de ce reçu sont ignorées. Un remboursement n’est pas un retrait; envoyez plutôt une nouvelle version.
+
+### Servir la version actuelle
+
+Quand une plateforme de cartes demande un reçu après 72 heures, Smartbills n’en a plus de copie et appelle [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt)`?merchantId=` suivi de l’identifiant du marchand. Répondez avec le reçu tel qu’il est maintenant, dans le même format que le `PUT` ci-dessus.
+
+Répondez `404` si vous ne connaissez pas le reçu. Répondez `410` si vous l’avez retiré : Smartbills le traite alors comme retiré pour tous ceux qui le détiennent. Vérifiez le jeton comme pour les recherches; c’est un `GET`, donc le jeton n’a pas de `body_sha256`, et `htu` comprend la requête `merchantId`.
+
+## Pour les plateformes de cartes
+
+Il n’y a rien à activer. Pendant 180 jours après l’émission du reçu, jusqu’à `receipt.updatesUntilAt`, vous recevez :
+
+| Événement | Que faire |
+| --- | --- |
+| [`receipt.updated`](/fr/enrichment/reference/event-receipt-updated) | Remplacez le reçu conservé par `data.receipt.content`, le reçu complet avec sa nouvelle `version`. |
+| [`receipt.revoked`](/fr/enrichment/reference/event-receipt-revoked) | Supprimez le reçu conservé. Ne le montrez plus. |
+
+Vous les recevez même si vous avez [supprimé](/fr/enrichment/reference/delete-receipt) la copie de Smartbills.

@@ -11,8 +11,8 @@
     "test:watch": "mint test:watch",
     "test:coverage": "mint test:coverage",
     "test:coverage:watch": "mint test:coverage:watch",
-    "receipt-network:sync": "node scripts/sync-receipt-network-spec.mjs",
-    "receipt-network:check": "node scripts/sync-receipt-network-spec.mjs --check"
+    "enrichment:sync": "node scripts/sync-enrichment-spec.mjs",
+    "enrichment:check": "node scripts/sync-enrichment-spec.mjs --check"
   },
   "dependencies": {
     "mint": "^4.2.313",

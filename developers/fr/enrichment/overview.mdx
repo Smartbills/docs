@@ -1,0 +1,103 @@
+---
+title: 'Fonctionnement de l’API d’enrichissement'
+sidebarTitle: 'Fonctionnement'
+description: 'Les reçus détaillés des transactions par carte et bancaires, directement du système qui les a émis.'
+noindex: true
+---
+
+import Environments from '/snippets/enrichment/fr/environments.mdx';
+
+L’API d’enrichissement obtient le reçu détaillé d’une transaction par carte ou bancaire auprès du système qui l’a émis, et le livre à la plateforme de cartes du titulaire qui a payé.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Plateforme de cartes
+    participant SB as Smartbills
+    participant RS as Source de reçus
+    CP->>SB: POST /v1/transactions
+    Note over SB: Trouve le marchand dans la table de routage
+    SB->>RS: POST /receipts/search
+    Note over RS: Apparie la vente selon les règles de Smartbills
+    RS-->>SB: 200, FOUND avec le reçu complet
+    Note over SB: Valide le reçu
+    alt Prêt en environ 4 secondes
+        SB-->>CP: 200, FOUND avec le reçu
+    else Vente pas encore finale, ou source lente
+        SB-->>CP: 202, PENDING
+        SB->>CP: Webhook receipt.completed, plus tard
+    end
+    Note over CP: Conserve le reçu
+    Note over SB: Supprime sa copie après 72 heures
+    opt La vente change dans les 180 jours
+        RS->>SB: PUT de la nouvelle version du reçu
+        SB->>CP: Webhook receipt.updated
+    end
+```
+
+## Qui fait quoi
+
+| Rôle | Qui | Ce qu’il construit |
+| --- | --- | --- |
+| Plateforme de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Envoie ses propres transactions, reçoit le reçu dans la réponse ou par webhook, et le conserve. |
+| Smartbills | Le service entre les deux. | Achemine chaque transaction vers la source de reçus qui a inscrit le marchand, vérifie le reçu, le livre et supprime sa copie. |
+| Source de reçus | Les systèmes de point de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. | Héberge un point de terminaison de recherche, inscrit les valeurs de routage de ses marchands et envoie les nouvelles versions des reçus qu’elle a renvoyés. |
+
+## Le déroulement d’une recherche
+
+<Steps>
+  <Step title="La plateforme de cartes envoie une transaction">
+    Elle envoie une transaction à [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt).
+  </Step>
+  <Step title="Smartbills l’achemine">
+    Smartbills trouve le marchand dans la table de routage inscrite par la source et appelle le [point de terminaison de recherche](/fr/enrichment/reference/hosted-receipt-search) de cette source.
+  </Step>
+  <Step title="La source apparie la vente">
+    La source applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) et répond avec le reçu détaillé complet, ou indique pourquoi elle ne peut pas.
+  </Step>
+  <Step title="Smartbills livre le reçu">
+    Smartbills valide le reçu et le renvoie dans la réponse, `200`, quand cela prend environ 4 secondes ou moins. Sinon, il répond `202` avec la transaction `PENDING`, et envoie le résultat dans un webhook signé [`receipt.completed`](/fr/enrichment/reference/event-receipt-completed). [Obtenir une transaction](/fr/enrichment/reference/get-transaction) renvoie la même transaction pour le rapprochement.
+  </Step>
+  <Step title="La plateforme de cartes le conserve">
+    Smartbills garde une copie pendant 72 heures, au cas où la plateforme l’aurait manqué, puis la supprime. La plateforme peut la [supprimer](/fr/enrichment/reference/delete-receipt) plus tôt.
+  </Step>
+  <Step title="Le reçu reste à jour">
+    Pendant 180 jours, la source envoie chaque nouvelle version du reçu, après un remboursement, un échange ou une correction, ou le [retire](/fr/enrichment/reference/withdraw-receipt). La plateforme de cartes reçoit le nouveau reçu complet par webhook. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+  </Step>
+</Steps>
+
+## Principes
+
+- **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que sa source est lente, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
+- **L’envoi des transactions est automatique.** Les plateformes de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
+- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source, et chaque reçu pendant 72 heures au plus. Ensuite, il garde la transaction, sans ce qui a été acheté, pour livrer les mises à jour et les retraits pendant 180 jours.
+- **Les sources ne signalent que l’utile.** Une source envoie les mises à jour des reçus qu’elle a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
+- **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
+- **Les plateformes de cartes ne savent jamais quelle source sert un marchand**, ni l’identifiant de marchand de la source, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.
+
+## Par où commencer
+
+<CardGroup cols={2}>
+  <Card title="Plateformes de cartes" icon="credit-card" href="/fr/enrichment/getting-started">
+    Lisez ensuite l’authentification, les recommandations de champs et les webhooks. Testez avec les descripteurs du bac à sable.
+  </Card>
+  <Card title="Sources de reçus" icon="store" href="/fr/enrichment/getting-started">
+    Lisez ensuite la vérification du jeton de Smartbills, le point de terminaison de recherche, les règles d’appariement et l’inscription des marchands.
+  </Card>
+</CardGroup>
+
+Tout le monde devrait lire les [conventions](/fr/enrichment/conventions) : versions, idempotence, pagination, montants et identifiants. [Codes et formats](/fr/enrichment/codes-and-formats) liste chaque statut, code d’erreur et énumération.
+
+## Environnements
+
+<Environments />
+
+Le bac à sable a ses propres identifiants, clés et secrets de webhook. Rien du bac à sable n’atteint la production, et inversement.
+
+<Note>
+Les exemples de code utilisent des variables d’environnement plutôt que des URL : `$SMARTBILLS_BASE_URL` pour l’URL de base de votre environnement, `$SMARTBILLS_TOKEN_URL` pour l’URL du jeton, `SMARTBILLS_AUTH_ISSUER` pour l’émetteur que votre assertion client nomme en `aud`, et `SMARTBILLS_ISSUER` et `SMARTBILLS_JWKS_URL` pour l’émetteur du jeton et les clés de signature. Prenez leurs valeurs dans le tableau ci-dessus.
+</Note>
+
+## Référence de l’API
+
+Les URL de base, les versions, les erreurs et chaque opération sont dans la [vue d’ensemble de l’API](/fr/enrichment/api-overview).

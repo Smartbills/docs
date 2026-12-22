@@ -1,0 +1,161 @@
+---
+title: 'Webhooks et événements'
+description: 'Recevoir, vérifier et traiter les résultats et les mises à jour de reçus, et rejouer les livraisons manquées.'
+noindex: true
+---
+
+import EventTypes from '/snippets/enrichment/fr/event-types.mdx';
+import ReceiptStatuses from '/snippets/enrichment/fr/receipt-statuses.mdx';
+
+Pour les plateformes de cartes. [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) répond `200` avec le résultat quand il est prêt en environ 4 secondes. Les webhooks portent tout le reste :
+
+- le résultat d’une transaction dont la réponse était `202`, `PENDING`;
+- le résultat de chaque transaction d’un lot, et des transactions `CARDHOLDER_VIEW` et `DISPUTE`, sauf si Smartbills a activé le temps réel pour vous;
+- les nouvelles versions d’un reçu après un remboursement, un échange ou une correction, et son retrait, pendant 180 jours.
+
+Un résultat arrive une seule fois : dans la réponse ou par webhook. Il vous faut un webhook avant tout envoi : sans webhook, la réponse est `409` avec `WEBHOOK_NOT_REGISTERED`.
+
+<EventTypes />
+
+## Inscrire votre URL de webhook
+
+Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de votre intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL : mettez-le dans votre gestionnaire de secrets. Vous pouvez le renouveler au même endroit. Les applications du bac à sable et de production ont chacune leur URL et leur secret.
+
+## Recevoir et vérifier
+
+<Steps>
+  <Step title="Lire le corps brut">
+    Gardez les octets tels que reçus, avant tout décodage JSON.
+  </Step>
+  <Step title="Vérifier l’horodatage">
+    Refusez une livraison dont `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
+  </Step>
+  <Step title="Vérifier la signature">
+    Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
+  </Step>
+  <Step title="Dédoublonner">
+    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois, et un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant. Les événements peuvent arriver dans le désordre : gardez le reçu dont `data.receipt.version` est la plus élevée.
+  </Step>
+  <Step title="Répondre vite">
+    Conservez l’événement et répondez `2XX`. Faites le travail lent après la réponse.
+  </Step>
+</Steps>
+
+Toute réponse autre que `2XX`, ou l’absence de réponse, entraîne de nouvelles tentatives après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures. Après la dernière, l’événement est marqué `FAILED`.
+
+<CodeGroup>
+```js Node.js
+import express from 'express';
+import crypto from 'node:crypto';
+
+const SECRET = process.env.SMARTBILLS_WEBHOOK_SECRET;
+const app = express();
+
+app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
+  const ts = req.get('x-smartbills-timestamp');
+  const sig = req.get('x-smartbills-signature-v2') || '';
+  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
+
+  const expected = crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64');
+  const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  if (!ok) return res.sendStatus(401);
+
+  const eventId = req.get('x-smartbills-event-id');
+  if (await events.seen(eventId)) return res.sendStatus(200); // livraison répétée
+
+  await events.store(eventId, JSON.parse(req.body.toString('utf8')));
+  res.sendStatus(200);
+  queue.push(eventId); // traitement après la réponse
+});
+```
+
+```csharp C#
+app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) =>
+{
+    using var ms = new MemoryStream();
+    await req.Body.CopyToAsync(ms);
+    var body = ms.ToArray();
+
+    var ts = req.Headers["X-Smartbills-Timestamp"].ToString();
+    if (!long.TryParse(ts, out var unix) || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - unix) > 300)
+        return Results.BadRequest();
+
+    var secret = Encoding.UTF8.GetBytes(builder.Configuration["Smartbills:WebhookSecret"]!);
+    var signed = Encoding.UTF8.GetBytes(ts + ".").Concat(body).ToArray();
+    var expected = Convert.ToBase64String(HMACSHA256.HashData(secret, signed));
+    var given = req.Headers["X-Smartbills-Signature-V2"].ToString();
+    if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
+        return Results.Unauthorized();
+
+    var eventId = req.Headers["X-Smartbills-Event-Id"].ToString();
+    if (await events.TryStoreAsync(eventId, body)) await events.EnqueueAsync(eventId);
+    return Results.Ok();
+});
+```
+</CodeGroup>
+
+`events` et `queue` représentent votre propre stockage et votre file de tâches.
+
+## Traiter le résultat
+
+La réponse et chaque événement portent la même transaction : la réponse est la transaction elle-même, un événement la place dans `data`. Traitez les deux avec le même code. Quand un événement est `FOUND`, le reçu complet est dans `data.receipt.content` : aucun autre appel n’est nécessaire.
+
+| `data.status` | Que faire |
+| --- | --- |
+| `FOUND` | Conservez `receipt.content` et `receipt.version` avec votre transaction. Lisez `match.confidence` pour décider comment le rattacher. |
+| `NOT_FOUND` | Aucun reçu. Lisez `reason`. Ne renvoyez pas la même transaction, sauf si la raison indique que cela peut aider. |
+| `MULTIPLE_FOUND` | Aucun reçu. Plusieurs ventes correspondent et personne n’a deviné. |
+| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard si vous renvoyez la transaction avec un nouveau `clientReference`. `SPEND_LIMIT_REACHED` réussit une fois votre plafond augmenté. `RECEIPT_INVALID`, non. |
+| `CANCELLED` | Vous avez arrêté la recherche. |
+
+Chaque raison est expliquée dans [codes et formats](/fr/enrichment/codes-and-formats#raisons-des-transactions).
+
+### Le degré de certitude de l’appariement
+
+Chaque `FOUND` porte `match.rule` et `match.confidence`, que Smartbills déduit de la règle. On le trouve aussi dans [Obtenir une transaction](/fr/enrichment/reference/get-transaction) et [Lister les transactions](/fr/enrichment/reference/list-transactions).
+
+| `match.confidence` | Provient de | Traitement suggéré |
+| --- | --- | --- |
+| `CERTAIN` | Un identifiant attribué par le réseau ou le marchand : identifiant de transaction du réseau, numéro de référence de l’acquéreur, référence du marchand ou numéro de référence de récupération. | Rattachez le reçu à la transaction automatiquement. |
+| `STRONG` | Le code d’autorisation avec les quatre derniers chiffres de la carte, la date et le montant. | Rattachez-le automatiquement. |
+| `LIKELY` | Les chiffres de la carte, ou un montant bancaire, avec la date. | Conservez-le, et demandez au titulaire de confirmer qu’il correspond à la transaction avant de le rattacher ou de l’utiliser dans une dépense. |
+
+Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous détenez déjà. Cela n’envoie jamais de transaction.
+
+## Quand un reçu change
+
+| Événement | Que faire |
+| --- | --- |
+| `receipt.updated` | Remplacez le reçu conservé par `data.receipt.content`. C’est le reçu complet, jamais une liste de changements, remboursement ou échange compris. |
+| `receipt.revoked` | Supprimez le reçu conservé et ne le montrez plus. La source l’a retiré, par exemple parce qu’il est allé à la mauvaise transaction. |
+
+Les deux arrivent pendant 180 jours, jusqu’à `receipt.updatesUntilAt`, même si vous avez supprimé la copie de Smartbills. Il n’y a rien à activer.
+
+## Supprimer le reçu
+
+Smartbills supprime sa copie après 72 heures. Pour la supprimer dès que la vôtre est conservée :
+
+```bash
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F/receipt?version=1" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+`version` est facultatif. S’il est présent et qu’une version plus récente est arrivée entre-temps, Smartbills ne supprime rien et répond `409` avec `RECEIPT_VERSION_MISMATCH`. La transaction reste, et le paiement n’est jamais touché. Un nouvel appel renvoie la même réponse. Smartbills garde aussi chaque nouvelle version pendant 72 heures : refaites l’appel après un `receipt.updated` si vous voulez supprimer cette copie.
+
+Sur une transaction `PENDING`, le même appel arrête la recherche : la transaction devient `CANCELLED`.
+
+## Faire le rapprochement
+
+Les webhooks peuvent être retardés ou, après l’échec de toutes les tentatives, marqués `FAILED`. Une fois par jour :
+
+- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement; le reçu n’y figure que si Smartbills en a encore une copie. Le journal de livraison garde les métadonnées 13 mois, jamais les corps.
+- [Listez les transactions](/fr/enrichment/reference/list-transactions) avec `status` `FOUND` pour trouver les reçus que vous n’avez pas conservés. La liste ne montre jamais ce qui a été acheté : pour cela, [obtenez le reçu](/fr/enrichment/reference/get-receipt).
+- Listez les transactions avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
+- [Obtenez une transaction](/fr/enrichment/reference/get-transaction) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.
+
+## Le cycle de vie d’un reçu
+
+<ReceiptStatuses />
+
+[Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) renvoie la copie que garde Smartbills. Quand le reçu est `EXPIRED`, Smartbills le redemande à la source et renvoie la version actuelle sans la garder, pendant 180 jours; la réponse est `503` avec `Retry-After` quand la source ne peut pas répondre à ce moment. Une fois le reçu supprimé par vous ou retiré par la source, la réponse est `410` avec `RECEIPT_GONE`.

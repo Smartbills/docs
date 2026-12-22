@@ -1,0 +1,103 @@
+---
+title: 'How the Enrichment API works'
+sidebarTitle: 'How it works'
+description: 'Itemized receipts for card and bank transactions, straight from the point of sale that issued them.'
+noindex: true
+---
+
+import Environments from '/snippets/enrichment/en/environments.mdx';
+
+The Enrichment API gets the itemized receipt of a card or bank transaction from the system that issued it, and delivers it to the card platform of the cardholder who paid.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CP as Card platform
+    participant SB as Smartbills
+    participant RS as Receipt source
+    CP->>SB: POST /v1/transactions
+    Note over SB: Find the merchant in the routing table
+    SB->>RS: POST /receipts/search
+    Note over RS: Match the sale with Smartbills' matching rules
+    RS-->>SB: 200, FOUND with the full receipt
+    Note over SB: Validate the receipt
+    alt Ready within about 4 seconds
+        SB-->>CP: 200, FOUND with the receipt
+    else Sale not final yet, or slow source
+        SB-->>CP: 202, PENDING
+        SB->>CP: receipt.completed webhook, later
+    end
+    Note over CP: Store the receipt
+    Note over SB: Delete its copy after 72 hours
+    opt The sale changes within 180 days
+        RS->>SB: PUT the new version of the receipt
+        SB->>CP: receipt.updated webhook
+    end
+```
+
+## Who does what
+
+| Role | Who they are | What they build |
+| --- | --- | --- |
+| Card platform | Card issuers, processors and expense platforms. | Send transactions from their own records, receive the receipt in the answer or by webhook, and store it. |
+| Smartbills | The service between them. | Routes each transaction to the receipt source that registered the merchant, checks the receipt, delivers it and deletes its copy. |
+| Receipt source | Point-of-sale systems, and every other system that issues receipts: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. | Host a search endpoint, register their merchants' routing values, and send the new versions of the receipts they returned. |
+
+## How a search works
+
+<Steps>
+  <Step title="The card platform sends a transaction">
+    It sends one transaction to [Find the receipt of a transaction](/enrichment/reference/find-receipt).
+  </Step>
+  <Step title="Smartbills routes it">
+    Smartbills finds the merchant in the routing table that the source registered, and calls that source's own [search endpoint](/enrichment/reference/hosted-receipt-search).
+  </Step>
+  <Step title="The source matches the sale">
+    The source applies [Smartbills' matching rules](/enrichment/guides/matching-rules) and answers with the full itemized receipt, or says why it can't.
+  </Step>
+  <Step title="Smartbills delivers the receipt">
+    Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds or less. Otherwise it answers `202` with the transaction `PENDING`, and sends the result in a signed [`receipt.completed`](/enrichment/reference/event-receipt-completed) webhook. [Get a transaction](/enrichment/reference/get-transaction) returns the same transaction for reconciliation.
+  </Step>
+  <Step title="The card platform stores it">
+    Smartbills keeps a copy for 72 hours, in case the card platform missed it, then deletes it. The card platform can [delete it](/enrichment/reference/delete-receipt) sooner.
+  </Step>
+  <Step title="The receipt stays up to date">
+    For 180 days, the source sends each new version of the receipt, after a refund, an exchange or a correction, or [withdraws](/enrichment/reference/withdraw-receipt) it. The card platform gets the full new receipt by webhook. See [receipt updates](/enrichment/guides/receipt-updates).
+  </Step>
+</Steps>
+
+## Principles
+
+- **The receipt comes back in real time when it can.** When the sale isn't final or its source is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
+- **Transactions are sent automatically.** Card platforms send transactions from their own records, for example when a transaction posts. A request never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
+- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers, and each receipt for 72 hours at most. After that it keeps the transaction, without what was bought, to deliver updates and withdrawals for 180 days.
+- **Sources report only what matters.** A source sends updates for the receipts it returned, never for its other sales, and is never told who has them.
+- **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
+- **Card platforms never learn which source served a merchant**, the source's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.
+
+## Where to start
+
+<CardGroup cols={2}>
+  <Card title="Card platforms" icon="credit-card" href="/enrichment/getting-started">
+    Then read authentication, field recommendations and webhooks and events. Test with the sandbox descriptors.
+  </Card>
+  <Card title="Receipt sources" icon="store" href="/enrichment/getting-started">
+    Then read verify Smartbills' token, build the search endpoint, matching rules and register merchants.
+  </Card>
+</CardGroup>
+
+Everyone should read [Conventions](/enrichment/conventions) for versioning, idempotency, pagination, money and IDs. [Codes and formats](/enrichment/codes-and-formats) lists every status, error code and enum.
+
+## Environments
+
+<Environments />
+
+The sandbox has its own credentials, keys and webhook secrets. Nothing from the sandbox reaches production, and the reverse.
+
+<Note>
+Code samples in these docs use environment variables instead of URLs: `$SMARTBILLS_BASE_URL` for the base URL of your environment, `$SMARTBILLS_TOKEN_URL` for the token URL, `SMARTBILLS_AUTH_ISSUER` for the issuer your client assertion names as `aud`, and `SMARTBILLS_ISSUER` and `SMARTBILLS_JWKS_URL` for the token issuer and signing keys. Take their values from the table above.
+</Note>
+
+## API reference
+
+Base URLs, versions, errors and every operation are in the [API overview](/enrichment/api-overview).
