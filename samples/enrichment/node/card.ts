@@ -18,6 +18,14 @@ const smartbills = new TransactionEnrichmentClient({
 // [end setup]
 
 {
+  // [start createAccessToken]
+  // The SDK gets tokens for you and reuses them.
+  // To get one yourself:
+  const token = await smartbills.credentials.getToken();
+  // [end createAccessToken]
+  console.log(token.length);
+}
+{
   // [start findReceipt]
   const transaction = await smartbills.transactions.findReceipt(
     {

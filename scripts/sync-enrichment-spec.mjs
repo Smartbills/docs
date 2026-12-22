@@ -92,12 +92,9 @@ function addSamples() {
     { dir: 'go', ext: 'go', lang: 'go', label: 'Go', comment: '//' },
     { dir: 'php', ext: 'php', lang: 'php', label: 'PHP', comment: '//' },
   ];
-  // The SDKs get tokens themselves, so there is no call to show.
-  // Smartbills makes the calls to the hosted endpoints, not the SDKs.
-  const NO_SAMPLE = ['createAccessToken', 'hostedReceiptSearch', 'hostedGetReceipt', 'hostedHealth'];
   const samples = {};
   for (const l of LANGUAGES) {
-    for (const file of ['card', 'source']) {
+    for (const file of ['card', 'source', 'hosted']) {
       const name = ['dotnet', 'java'].includes(l.dir) ? file[0].toUpperCase() + file.slice(1) : file;
       const p = path.join(ROOT, '..', 'samples', 'enrichment', l.dir, `${name}.${l.ext}`);
       const text = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
@@ -105,12 +102,15 @@ function addSamples() {
       for (const m of text.matchAll(/^([ \t]*)\S+ \[start (\w+)\]\n([\s\S]*?)\n[ \t]*\S+ \[end \2\]$/gm)) {
         regions[m[2]] = m[3].split('\n').map(line => (line.startsWith(m[1]) ? line.slice(m[1].length) : line).replace(/\t/g, '    ').trimEnd()).join('\n');
       }
-      if (!regions.setup) fail(`samples/enrichment/${l.dir}/${name}.${l.ext} has no setup`);
-      sdkSetup[file].push('```' + `${l.lang} ${l.label}\n${regions.setup}\n` + '```');
+      if (sdkSetup[file] && !regions.setup) fail(`samples/enrichment/${l.dir}/${name}.${l.ext} has no setup`);
+      sdkSetup[file]?.push('```' + `${l.lang} ${l.label}\n${regions.setup}\n` + '```');
       for (const [id, body] of Object.entries(regions)) {
         if (id === 'setup') continue;
         // The client's setup is in the authentication guide (the sdk-setup snippets).
-        (samples[id] ||= []).push({ ...l, source: `${l.comment} smartbills is the SDK client: see Authentication.\n${body}` });
+        // A hosted endpoint is your own code: the first sample sets up the verifier the others use.
+        const intro = file !== 'hosted' ? `${l.comment} smartbills is the SDK client: see Authentication.\n`
+          : id === 'hostedReceiptSearch' ? '' : `${l.comment} The setup is in the sample of Search for a receipt.\n`;
+        (samples[id] ||= []).push({ ...l, source: intro + body });
       }
     }
   }
@@ -122,7 +122,6 @@ function addSamples() {
   const used = new Set();
   paths = paths.replace(/^      operationId: (\w+)\n/gm, (line, id) => {
     used.add(id);
-    if (NO_SAMPLE.includes(id)) return line;
     const list = samples[id] || [];
     for (const l of LANGUAGES) if (!list.some(s => s.dir === l.dir)) fail(`${id} has no ${l.label} sample`);
     return `${line}      x-codeSamples:\n` + list.map(s => `        - lang: ${s.lang}\n          label: ${s.label}\n          source: |\n`
