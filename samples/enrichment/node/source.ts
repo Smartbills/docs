@@ -19,13 +19,14 @@ const smartbills = new ReceiptSourceClient({
 
 {
   // [start getEndpoint]
-  const endpoint = await smartbills.getEndpoint();
+  const endpoint = await smartbills.endpoint.get();
   console.log(endpoint.baseUrl, endpoint.status);
   // [end getEndpoint]
 }
 {
   // [start putEndpoint]
-  await smartbills.putEndpoint({
+  // Replaces the whole endpoint: a field you leave out goes back to its default.
+  await smartbills.endpoint.update({
     baseUrl: 'https://pos.example.com/smartbills',
     version: API_VERSION,
     maxRequestsPerSecond: 50,
@@ -34,32 +35,32 @@ const smartbills = new ReceiptSourceClient({
 }
 {
   // [start runTestSearch]
-  const result = await smartbills.runTestSearch('FOUND', 'sbtest-conformance');
+  const result = await smartbills.endpoint.test('FOUND', 'sbtest-conformance');
   console.log(result);
   // [end runTestSearch]
 }
 {
   // [start getCertification]
-  const certification = await smartbills.getCertification();
+  const certification = await smartbills.endpoint.getCertification();
   console.log(certification.certified);
   // [end getCertification]
 }
 {
   // [start listMerchants]
-  for await (const merchant of smartbills.iterateMerchants({ status: 'ACTIVE' })) {
-    console.log(merchant.id);
-  }
+  const page = await smartbills.merchants.list({ status: 'ACTIVE', limit: 50 });
+  for (const merchant of page.data) console.log(merchant.id);
+  // Next page: pass cursor: page.nextCursor. For every page, use merchants.iterate.
   // [end listMerchants]
 }
 {
   // [start getMerchant]
-  const merchant = await smartbills.getMerchant('MLX0Z8K4QH');
+  const merchant = await smartbills.merchants.getById('MLX0Z8K4QH');
   console.log(merchant.status, merchant.acceptors);
   // [end getMerchant]
 }
 {
   // [start putMerchant]
-  await smartbills.putMerchant('MLX0Z8K4QH', {
+  await smartbills.merchants.upsert('MLX0Z8K4QH', {
     status: 'ACTIVE',
     countryCode: 'CA',
     acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
@@ -68,12 +69,12 @@ const smartbills = new ReceiptSourceClient({
 }
 {
   // [start deleteMerchant]
-  await smartbills.deleteMerchant('MLX0Z8K4QH');
+  await smartbills.merchants.delete('MLX0Z8K4QH');
   // [end deleteMerchant]
 }
 {
   // [start batchMerchants]
-  const batch = await smartbills.batchMerchants([
+  const batch = await smartbills.merchants.batchUpdate([
     {
       operation: 'UPSERT',
       id: 'MLX0Z8K4QH',
@@ -86,66 +87,66 @@ const smartbills = new ReceiptSourceClient({
 }
 {
   // [start listMerchantImports]
-  const page = await smartbills.listImports({ limit: 50 });
+  const page = await smartbills.merchantImports.list({ limit: 50 });
   for (const merchantImport of page.data) console.log(merchantImport.id, merchantImport.status);
   // [end listMerchantImports]
 }
 {
   // [start createMerchantImport]
   // Creates the import, uploads the file and waits until it ends:
-  const merchantImport = await smartbills.importMerchants(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
+  const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
   console.log(merchantImport.status);
 
   // Or only create it, and upload the file yourself:
-  const created = await smartbills.createImport('UPSERT');
+  const created = await smartbills.merchantImports.create('UPSERT');
   // [end createMerchantImport]
   console.log(created);
 }
 {
   // [start getMerchantImport]
-  const merchantImport = await smartbills.getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+  const merchantImport = await smartbills.merchantImports.getById('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
   console.log(merchantImport.status);
   // [end getMerchantImport]
 }
 {
   // [start uploadMerchantImportFile]
-  const created = await smartbills.createImport('UPSERT');
-  await smartbills.uploadImportFile(created, readFileSync('merchants.ndjson'));
+  const created = await smartbills.merchantImports.create('UPSERT');
+  await smartbills.merchantImports.uploadFile(created, readFileSync('merchants.ndjson'));
   // [end uploadMerchantImportFile]
 }
 {
   // [start confirmMerchantImport]
   // The number must equal the import's pendingDeletions.
-  await smartbills.confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
+  await smartbills.merchantImports.confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
   // [end confirmMerchantImport]
 }
 {
   // [start cancelMerchantImport]
-  await smartbills.cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+  await smartbills.merchantImports.cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
   // [end cancelMerchantImport]
 }
 {
   // [start listSearches]
-  for await (const search of smartbills.iterateSearches({ status: 'REJECTED' })) {
-    console.log(search.errors);
-  }
+  const page = await smartbills.searches.list({ status: 'REJECTED', limit: 50 });
+  for (const search of page.data) console.log(search.searchId, search.errors);
+  // Next page: pass cursor: page.nextCursor. For every page, use searches.iterate.
   // [end listSearches]
 }
 {
   // [start updateReceipt]
   // The whole receipt as it now stands, with a higher version than the last one you sent.
-  await smartbills.updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
+  await smartbills.receipts.update('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
   // [end updateReceipt]
 }
 {
   // [start withdrawReceipt]
-  await smartbills.withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
+  await smartbills.receipts.withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
   // [end withdrawReceipt]
 }
 {
   // [start getJwks]
   // SmartbillsTokenVerifier fetches and caches these keys for you.
-  const jwks = await smartbills.getJwks();
+  const jwks = await smartbills.signingKeys.get();
   console.log(jwks.keys);
   // [end getJwks]
 }

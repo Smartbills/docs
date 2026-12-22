@@ -14,8 +14,16 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 // [end setup]
 
 {
+    // [start createAccessToken]
+    // The SDK gets tokens for you and reuses them.
+    // To get one yourself:
+    var token = await smartbills.OAuth.GetTokenAsync();
+    // [end createAccessToken]
+    Console.WriteLine(token.Length);
+}
+{
     // [start findReceipt]
-    var transaction = await smartbills.FindReceiptAsync(new TransactionRequest
+    var transaction = await smartbills.Transactions.FindReceiptAsync(new TransactionRequest
     {
         ClientReference = "card-8f2a41c0",
         Purpose = Purposes.Expense,
@@ -35,7 +43,7 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 }
 {
     // [start findReceipts]
-    var batch = await smartbills.FindReceiptsAsync(
+    var batch = await smartbills.Transactions.FindReceiptsAsync(
     [
         new TransactionRequest
         {
@@ -57,15 +65,14 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 }
 {
     // [start listTransactions]
-    await foreach (var transaction in smartbills.IterateTransactionsAsync(new TransactionQuery { Status = "FOUND" }))
-    {
-        Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
-    }
+    var page = await smartbills.Transactions.ListAsync(new TransactionQuery { Status = "FOUND" }, limit: 50);
+    foreach (var transaction in page.Data) Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
+    // Next page: pass cursor: page.NextCursor. For every page, use Transactions.IterateAsync.
     // [end listTransactions]
 }
 {
     // [start getTransaction]
-    var transaction = await smartbills.GetTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+    var transaction = await smartbills.Transactions.GetByIdAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
     Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
     // [end getTransaction]
 }
@@ -87,28 +94,28 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 }
 {
     // [start getReceipt]
-    var receipt = await smartbills.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+    var receipt = await smartbills.Transactions.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
     Console.WriteLine(receipt.Content);
 
     // The same receipt as a PDF:
-    await File.WriteAllBytesAsync("receipt.pdf", await smartbills.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+    await File.WriteAllBytesAsync("receipt.pdf", await smartbills.Transactions.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
     // [end getReceipt]
 }
 {
     // [start deleteReceipt]
     // Pass the version you stored: a newer one is never deleted unseen.
-    await smartbills.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
+    await smartbills.Transactions.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
     // [end deleteReceipt]
 }
 {
     // [start listEvents]
-    var page = await smartbills.ListEventsAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
+    var page = await smartbills.Events.ListAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
     foreach (var delivery in page.Data) Console.WriteLine($"{delivery.Id} {delivery.Type}");
     // [end listEvents]
 }
 {
     // [start redeliverEvent]
-    await smartbills.RedeliverEventAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
+    await smartbills.Events.RedeliverAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
     // [end redeliverEvent]
 }
 

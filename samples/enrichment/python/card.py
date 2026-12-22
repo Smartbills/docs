@@ -17,8 +17,14 @@ smartbills = TransactionEnrichmentClient(
 )
 # [end setup]
 
+# [start createAccessToken]
+# The SDK gets tokens for you and reuses them.
+# To get one yourself:
+token = smartbills.oauth.get_token()
+# [end createAccessToken]
+
 # [start findReceipt]
-transaction = smartbills.find_receipt(
+transaction = smartbills.transactions.find_receipt(
     {
         "clientReference": "card-8f2a41c0",
         "purpose": "EXPENSE",
@@ -40,7 +46,7 @@ if transaction["status"] == "FOUND" and receipt:
 # [end findReceipt]
 
 # [start findReceipts]
-batch = smartbills.find_receipts([
+batch = smartbills.transactions.find_receipts([
     {
         "clientReference": "card-8f2a41c0",
         "purpose": "EXPENSE",
@@ -58,12 +64,14 @@ print(batch)
 # [end findReceipts]
 
 # [start listTransactions]
-for transaction in smartbills.iter_transactions(status="FOUND"):
+page = smartbills.transactions.list(status="FOUND", limit=50)
+for transaction in page["data"]:
     print(transaction["id"], transaction["clientReference"])
+# Next page: pass cursor=page["nextCursor"]. For every page, use transactions.iterate.
 # [end listTransactions]
 
 # [start getTransaction]
-transaction = smartbills.get_transaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+transaction = smartbills.transactions.get_by_id("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 print(transaction["status"], transaction.get("receipt"))
 # [end getTransaction]
 
@@ -85,24 +93,24 @@ print(transaction["status"])  # PENDING: the result arrives in a receipt.complet
 # [end updateTransaction]
 
 # [start getReceipt]
-receipt = smartbills.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+receipt = smartbills.transactions.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 print(receipt["content"])
 
 # The same receipt as a PDF:
-Path("receipt.pdf").write_bytes(smartbills.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+Path("receipt.pdf").write_bytes(smartbills.transactions.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
 # [end getReceipt]
 
 # [start deleteReceipt]
 # Pass the version you stored: a newer one is never deleted unseen.
-smartbills.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+smartbills.transactions.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
 # [end deleteReceipt]
 
 # [start listEvents]
-page = smartbills.list_events(delivery_status="FAILED", limit=50)
+page = smartbills.events.list(delivery_status="FAILED", limit=50)
 for event in page["data"]:
     print(event["id"], event["type"])
 # [end listEvents]
 
 # [start redeliverEvent]
-smartbills.redeliver_event("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K")
+smartbills.events.redeliver("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K")
 # [end redeliverEvent]

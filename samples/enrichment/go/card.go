@@ -30,9 +30,22 @@ func newClient() (*te.Client, error) {
 	return smartbills, nil
 }
 
+func createAccessToken(ctx context.Context, smartbills *te.Client) error {
+	// [start createAccessToken]
+	// The SDK gets tokens for you and reuses them.
+	// To get one yourself:
+	token, err := smartbills.OAuth.GetToken(ctx)
+	if err != nil {
+		return err
+	}
+	// [end createAccessToken]
+	fmt.Println(len(token))
+	return nil
+}
+
 func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	// [start findReceipt]
-	transaction, err := smartbills.FindReceipt(ctx, te.TransactionRequest{
+	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
 		ClientReference: "card-8f2a41c0",
 		Purpose:         te.PurposeExpense,
 		Transaction: te.Transaction{
@@ -57,7 +70,7 @@ func findReceipt(ctx context.Context, smartbills *te.Client) error {
 
 func findReceipts(ctx context.Context, smartbills *te.Client) error {
 	// [start findReceipts]
-	batch, err := smartbills.FindReceipts(ctx, []te.TransactionRequest{
+	batch, err := smartbills.Transactions.FindReceipts(ctx, []te.TransactionRequest{
 		{
 			ClientReference: "card-8f2a41c0",
 			Purpose:         te.PurposeExpense,
@@ -81,20 +94,21 @@ func findReceipts(ctx context.Context, smartbills *te.Client) error {
 
 func listTransactions(ctx context.Context, smartbills *te.Client) error {
 	// [start listTransactions]
-	err := smartbills.EachTransaction(ctx, te.TransactionQuery{Status: "FOUND"}, func(transaction te.TransactionResult) error {
-		fmt.Println(transaction.ID, transaction.ClientReference)
-		return nil
-	})
+	page, err := smartbills.Transactions.List(ctx, te.TransactionQuery{Status: "FOUND", Limit: 50})
 	if err != nil {
 		return err
 	}
+	for _, transaction := range page.Data {
+		fmt.Println(transaction.ID, transaction.ClientReference)
+	}
+	// Next page: set Cursor to *page.NextCursor. For every page, use Transactions.Each.
 	// [end listTransactions]
 	return nil
 }
 
 func getTransaction(ctx context.Context, smartbills *te.Client) error {
 	// [start getTransaction]
-	transaction, err := smartbills.GetTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	transaction, err := smartbills.Transactions.GetByID(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 	if err != nil {
 		return err
 	}
@@ -124,14 +138,14 @@ func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 
 func getReceipt(ctx context.Context, smartbills *te.Client) error {
 	// [start getReceipt]
-	receipt, err := smartbills.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	receipt, err := smartbills.Transactions.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 	if err != nil {
 		return err
 	}
 	fmt.Println(receipt.Content)
 
 	// The same receipt as a PDF:
-	pdf, err := smartbills.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+	pdf, err := smartbills.Transactions.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 	if err != nil {
 		return err
 	}
@@ -143,7 +157,7 @@ func getReceipt(ctx context.Context, smartbills *te.Client) error {
 func deleteReceipt(ctx context.Context, smartbills *te.Client) error {
 	// [start deleteReceipt]
 	// Pass the version you stored: a newer one is never deleted unseen.
-	_, err := smartbills.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+	_, err := smartbills.Transactions.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
 	if err != nil {
 		return err
 	}
@@ -153,7 +167,7 @@ func deleteReceipt(ctx context.Context, smartbills *te.Client) error {
 
 func listEvents(ctx context.Context, smartbills *te.Client) error {
 	// [start listEvents]
-	page, err := smartbills.ListEvents(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+	page, err := smartbills.Events.List(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
 	if err != nil {
 		return err
 	}
@@ -166,7 +180,7 @@ func listEvents(ctx context.Context, smartbills *te.Client) error {
 
 func redeliverEvent(ctx context.Context, smartbills *te.Client) error {
 	// [start redeliverEvent]
-	_, err := smartbills.RedeliverEvent(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
+	_, err := smartbills.Events.Redeliver(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
 	if err != nil {
 		return err
 	}

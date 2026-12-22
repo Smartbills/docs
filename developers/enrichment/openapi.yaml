@@ -112,6 +112,52 @@ paths:
     post:
       tags: [Authentication]
       operationId: createAccessToken
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK gets tokens for you and reuses them.
+            // To get one yourself:
+            const token = await smartbills.oauth.getToken();
+        - lang: python
+          label: Python
+          source: |
+            # smartbills is the SDK client: see Authentication.
+            # The SDK gets tokens for you and reuses them.
+            # To get one yourself:
+            token = smartbills.oauth.get_token()
+        - lang: csharp
+          label: .NET
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK gets tokens for you and reuses them.
+            // To get one yourself:
+            var token = await smartbills.OAuth.GetTokenAsync();
+        - lang: java
+          label: Java
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK gets tokens for you and reuses them.
+            // To get one yourself:
+            String token = smartbills.oauth().getToken();
+        - lang: go
+          label: Go
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK gets tokens for you and reuses them.
+            // To get one yourself:
+            token, err := smartbills.OAuth.GetToken(ctx)
+            if err != nil {
+                return err
+            }
+        - lang: php
+          label: PHP
+          source: |
+            // smartbills is the SDK client: see Authentication.
+            // The SDK gets tokens for you and reuses them.
+            // To get one yourself:
+            $token = $smartbills->oauth->getToken();
       summary: Get an access token
       servers:
         - url: https://api.smartbills.io/auth
@@ -170,7 +216,7 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const transaction = await smartbills.findReceipt(
+            const transaction = await smartbills.transactions.findReceipt(
               {
                 clientReference: 'card-8f2a41c0',
                 purpose: 'EXPENSE',
@@ -191,7 +237,7 @@ paths:
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            transaction = smartbills.find_receipt(
+            transaction = smartbills.transactions.find_receipt(
                 {
                     "clientReference": "card-8f2a41c0",
                     "purpose": "EXPENSE",
@@ -214,7 +260,7 @@ paths:
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var transaction = await smartbills.FindReceiptAsync(new TransactionRequest
+            var transaction = await smartbills.Transactions.FindReceiptAsync(new TransactionRequest
             {
                 ClientReference = "card-8f2a41c0",
                 Purpose = Purposes.Expense,
@@ -240,7 +286,7 @@ paths:
                     new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                     new TransactionCard("VISA", "424242", "4242", null, null),
                     null);
-            var transaction = smartbills.findReceipt(
+            var transaction = smartbills.transactions().findReceipt(
                     new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
                     "card-8f2a41c0"); // the idempotency key
 
@@ -250,7 +296,7 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            transaction, err := smartbills.FindReceipt(ctx, te.TransactionRequest{
+            transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
                 ClientReference: "card-8f2a41c0",
                 Purpose:         te.PurposeExpense,
                 Transaction: te.Transaction{
@@ -273,7 +319,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $transaction = $smartbills->findReceipt([
+            $transaction = $smartbills->transactions->findReceipt([
                 'clientReference' => 'card-8f2a41c0',
                 'purpose' => 'EXPENSE',
                 'transaction' => [
@@ -356,47 +402,52 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            for await (const transaction of smartbills.iterateTransactions({ status: 'FOUND' })) {
-              console.log(transaction.id, transaction.clientReference);
-            }
+            const page = await smartbills.transactions.list({ status: 'FOUND', limit: 50 });
+            for (const transaction of page.data) console.log(transaction.id, transaction.clientReference);
+            // Next page: pass cursor: page.nextCursor. For every page, use transactions.iterate.
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            for transaction in smartbills.iter_transactions(status="FOUND"):
+            page = smartbills.transactions.list(status="FOUND", limit=50)
+            for transaction in page["data"]:
                 print(transaction["id"], transaction["clientReference"])
+            # Next page: pass cursor=page["nextCursor"]. For every page, use transactions.iterate.
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await foreach (var transaction in smartbills.IterateTransactionsAsync(new TransactionQuery { Status = "FOUND" }))
-            {
-                Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
-            }
+            var page = await smartbills.Transactions.ListAsync(new TransactionQuery { Status = "FOUND" }, limit: 50);
+            foreach (var transaction in page.Data) Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
+            // Next page: pass cursor: page.NextCursor. For every page, use Transactions.IterateAsync.
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.forEachTransaction(Map.of("status", "FOUND"), transaction ->
-                    System.out.println(transaction.id() + " " + transaction.clientReference()));
+            var page = smartbills.transactions().list(Map.of("status", "FOUND", "limit", "50"));
+            for (var transaction : page.data()) System.out.println(transaction.id() + " " + transaction.clientReference());
+            // Next page: add "cursor", page.nextCursor(). For every page, use transactions().forEach.
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            err := smartbills.EachTransaction(ctx, te.TransactionQuery{Status: "FOUND"}, func(transaction te.TransactionResult) error {
-                fmt.Println(transaction.ID, transaction.ClientReference)
-                return nil
-            })
+            page, err := smartbills.Transactions.List(ctx, te.TransactionQuery{Status: "FOUND", Limit: 50})
             if err != nil {
                 return err
             }
+            for _, transaction := range page.Data {
+                fmt.Println(transaction.ID, transaction.ClientReference)
+            }
+            // Next page: set Cursor to *page.NextCursor. For every page, use Transactions.Each.
         - lang: php
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            foreach ($smartbills->eachTransaction(['status' => 'FOUND']) as $transaction) {
+            $page = $smartbills->transactions->list(['status' => 'FOUND', 'limit' => 50]);
+            foreach ($page['data'] as $transaction) {
                 echo $transaction['id'], ' ', $transaction['clientReference'], PHP_EOL;
             }
+            // Next page: add 'cursor' => $page['nextCursor']. For every page, use transactions->each.
       summary: List transactions
       description: |
         Each transaction shows whether it has a receipt, its version, its status and when it expires, never what was
@@ -438,7 +489,7 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const batch = await smartbills.findReceipts([
+            const batch = await smartbills.transactions.findReceipts([
               {
                 clientReference: 'card-8f2a41c0',
                 purpose: 'EXPENSE',
@@ -457,7 +508,7 @@ paths:
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            batch = smartbills.find_receipts([
+            batch = smartbills.transactions.find_receipts([
                 {
                     "clientReference": "card-8f2a41c0",
                     "purpose": "EXPENSE",
@@ -476,7 +527,7 @@ paths:
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var batch = await smartbills.FindReceiptsAsync(
+            var batch = await smartbills.Transactions.FindReceiptsAsync(
             [
                 new TransactionRequest
                 {
@@ -504,7 +555,7 @@ paths:
                     new TransactionMerchant(new TransactionAcceptor(null, null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                     new TransactionCard("VISA", null, "4242", null, null),
                     null);
-            var batch = smartbills.findReceipts(
+            var batch = smartbills.transactions().findReceipts(
                     List.of(new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card)), // up to 100
                     null);
             System.out.println(batch);
@@ -512,7 +563,7 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            batch, err := smartbills.FindReceipts(ctx, []te.TransactionRequest{
+            batch, err := smartbills.Transactions.FindReceipts(ctx, []te.TransactionRequest{
                 {
                     ClientReference: "card-8f2a41c0",
                     Purpose:         te.PurposeExpense,
@@ -534,7 +585,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $batch = $smartbills->findReceipts([
+            $batch = $smartbills->transactions->findReceipts([
                 [
                     'clientReference' => 'card-8f2a41c0',
                     'purpose' => 'EXPENSE',
@@ -617,31 +668,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const transaction = await smartbills.getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            const transaction = await smartbills.transactions.getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
             console.log(transaction.status, transaction.receipt?.content);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            transaction = smartbills.get_transaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            transaction = smartbills.transactions.get_by_id("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
             print(transaction["status"], transaction.get("receipt"))
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var transaction = await smartbills.GetTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            var transaction = await smartbills.Transactions.GetByIdAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
             Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var transaction = smartbills.getTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            var transaction = smartbills.transactions().getById("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
             System.out.println(transaction.status() + " " + transaction.receipt());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            transaction, err := smartbills.GetTransaction(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            transaction, err := smartbills.Transactions.GetByID(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
             if err != nil {
                 return err
             }
@@ -650,7 +701,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $transaction = $smartbills->getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            $transaction = $smartbills->transactions->getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
             print_r([$transaction['status'], $transaction['receipt'] ?? null]);
       summary: Get a transaction
       description: |
@@ -836,50 +887,50 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const receipt = await smartbills.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            const receipt = await smartbills.transactions.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
             console.log(receipt.content);
 
             // The same receipt as a PDF:
-            writeFileSync('receipt.pdf', await smartbills.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+            writeFileSync('receipt.pdf', await smartbills.transactions.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            receipt = smartbills.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            receipt = smartbills.transactions.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
             print(receipt["content"])
 
             # The same receipt as a PDF:
-            Path("receipt.pdf").write_bytes(smartbills.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+            Path("receipt.pdf").write_bytes(smartbills.transactions.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var receipt = await smartbills.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            var receipt = await smartbills.Transactions.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
             Console.WriteLine(receipt.Content);
 
             // The same receipt as a PDF:
-            await File.WriteAllBytesAsync("receipt.pdf", await smartbills.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+            await File.WriteAllBytesAsync("receipt.pdf", await smartbills.Transactions.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var receipt = smartbills.getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+            var receipt = smartbills.transactions().getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
             System.out.println(receipt.content());
 
             // The same receipt as a PDF:
-            Files.write(Path.of("receipt.pdf"), smartbills.getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+            Files.write(Path.of("receipt.pdf"), smartbills.transactions().getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            receipt, err := smartbills.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            receipt, err := smartbills.Transactions.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
             if err != nil {
                 return err
             }
             fmt.Println(receipt.Content)
 
             // The same receipt as a PDF:
-            pdf, err := smartbills.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+            pdf, err := smartbills.Transactions.GetReceiptPDF(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
             if err != nil {
                 return err
             }
@@ -888,11 +939,11 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $receipt = $smartbills->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+            $receipt = $smartbills->transactions->getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
             print_r($receipt['content']);
 
             // The same receipt as a PDF:
-            file_put_contents('receipt.pdf', $smartbills->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+            file_put_contents('receipt.pdf', $smartbills->transactions->getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
       summary: Get the receipt of a transaction
       description: |
         The itemized receipt, the same object as the transaction's `receipt`. After 72 hours Smartbills no longer has
@@ -933,31 +984,31 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // Pass the version you stored: a newer one is never deleted unseen.
-            await smartbills.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+            await smartbills.transactions.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             # Pass the version you stored: a newer one is never deleted unseen.
-            smartbills.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+            smartbills.transactions.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             // Pass the version you stored: a newer one is never deleted unseen.
-            await smartbills.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
+            await smartbills.Transactions.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             // Pass the version you stored: a newer one is never deleted unseen.
-            smartbills.deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
+            smartbills.transactions().deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
             // Pass the version you stored: a newer one is never deleted unseen.
-            _, err := smartbills.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
+            _, err := smartbills.Transactions.DeleteReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
             if err != nil {
                 return err
             }
@@ -966,7 +1017,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // Pass the version you stored: a newer one is never deleted unseen.
-            $smartbills->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+            $smartbills->transactions->deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
       summary: Delete the receipt
       description: |
         Once you saved the receipt, deletes Smartbills' copy now instead of after 72 hours. Optional. While the
@@ -1007,33 +1058,33 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            for await (const event of smartbills.iterateEvents({ deliveryStatus: 'FAILED' })) {
-              console.log(event.id, event.type);
-            }
+            const page = await smartbills.events.list({ deliveryStatus: 'FAILED', limit: 50 });
+            for (const event of page.data) console.log(event.id, event.type);
+            // Next page: pass cursor: page.nextCursor. For every page, use events.iterate.
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            page = smartbills.list_events(delivery_status="FAILED", limit=50)
+            page = smartbills.events.list(delivery_status="FAILED", limit=50)
             for event in page["data"]:
                 print(event["id"], event["type"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = await smartbills.ListEventsAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
+            var page = await smartbills.Events.ListAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
             foreach (var delivery in page.Data) Console.WriteLine($"{delivery.Id} {delivery.Type}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = smartbills.listEvents(Map.of("deliveryStatus", "FAILED", "limit", "50"));
+            var page = smartbills.events().list(Map.of("deliveryStatus", "FAILED", "limit", "50"));
             for (var event : page.data()) System.out.println(event.id() + " " + event.type());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            page, err := smartbills.ListEvents(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+            page, err := smartbills.Events.List(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
             if err != nil {
                 return err
             }
@@ -1044,7 +1095,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $page = $smartbills->listEvents(['deliveryStatus' => 'FAILED', 'limit' => 50]);
+            $page = $smartbills->events->list(['deliveryStatus' => 'FAILED', 'limit' => 50]);
             foreach ($page['data'] as $event) {
                 echo $event['id'], ' ', $event['type'], PHP_EOL;
             }
@@ -1084,27 +1135,27 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
+            await smartbills.events.redeliver('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.redeliver_event("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K")
+            smartbills.events.redeliver("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.RedeliverEventAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
+            await smartbills.Events.RedeliverAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.redeliverEvent("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
+            smartbills.events().redeliver("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            _, err := smartbills.RedeliverEvent(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
+            _, err := smartbills.Events.Redeliver(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
             if err != nil {
                 return err
             }
@@ -1112,7 +1163,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
+            $smartbills->events->redeliver('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
       summary: Send an event again
       description: |
         Sends the event again under the same event ID, with the transaction as it is now. The receipt is in it only
@@ -1146,31 +1197,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const endpoint = await smartbills.getEndpoint();
+            const endpoint = await smartbills.endpoint.get();
             console.log(endpoint.baseUrl, endpoint.status);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            endpoint = smartbills.get_endpoint()
+            endpoint = smartbills.endpoint.get()
             print(endpoint["baseUrl"], endpoint["status"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var endpoint = await smartbills.GetEndpointAsync();
+            var endpoint = await smartbills.Endpoint.GetAsync();
             Console.WriteLine($"{endpoint.BaseUrl} {endpoint.Status}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var endpoint = smartbills.getEndpoint();
+            var endpoint = smartbills.endpoint().get();
             System.out.println(endpoint.baseUrl() + " " + endpoint.status());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            endpoint, err := smartbills.GetEndpoint(ctx)
+            endpoint, err := smartbills.Endpoint.Get(ctx)
             if err != nil {
                 return err
             }
@@ -1179,7 +1230,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $endpoint = $smartbills->getEndpoint();
+            $endpoint = $smartbills->endpoint->get();
             echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
       summary: Get your registered endpoint
       security: [{ oauth2: [receipts.endpoint.read] }]
@@ -1207,7 +1258,8 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.putEndpoint({
+            // Replaces the whole endpoint: a field you leave out goes back to its default.
+            await smartbills.endpoint.update({
               baseUrl: 'https://pos.example.com/smartbills',
               version: API_VERSION,
               maxRequestsPerSecond: 50,
@@ -1216,7 +1268,8 @@ paths:
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.put_endpoint({
+            # Replaces the whole endpoint: a field you leave out goes back to its default.
+            smartbills.endpoint.update({
                 "baseUrl": "https://pos.example.com/smartbills",
                 "version": API_VERSION,
                 "maxRequestsPerSecond": 50,
@@ -1225,7 +1278,8 @@ paths:
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.PutEndpointAsync(new EndpointWrite
+            // Replaces the whole endpoint: a field you leave out goes back to its default.
+            await smartbills.Endpoint.UpdateAsync(new EndpointWrite
             {
                 BaseUrl = "https://pos.example.com/smartbills",
                 Version = SmartbillsEnvironment.ApiVersion,
@@ -1235,12 +1289,14 @@ paths:
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.putEndpoint(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
+            // Replaces the whole endpoint: a field you leave out goes back to its default.
+            smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            _, err := smartbills.PutEndpoint(ctx, rs.EndpointWrite{
+            // Replaces the whole endpoint: a field you leave out goes back to its default.
+            _, err := smartbills.Endpoint.Update(ctx, rs.EndpointWrite{
                 BaseURL:              "https://pos.example.com/smartbills",
                 Version:              rs.APIVersion,
                 MaxRequestsPerSecond: 50,
@@ -1252,7 +1308,8 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->putEndpoint([
+            // Replaces the whole endpoint: a field you leave out goes back to its default.
+            $smartbills->endpoint->update([
                 'baseUrl' => 'https://pos.example.com/smartbills',
                 'version' => Environment::API_VERSION,
                 'maxRequestsPerSecond' => 50,
@@ -1296,31 +1353,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const result = await smartbills.runTestSearch('FOUND', 'sbtest-conformance');
+            const result = await smartbills.endpoint.test('FOUND', 'sbtest-conformance');
             console.log(result);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            result = smartbills.run_test_search("FOUND", "sbtest-conformance")
+            result = smartbills.endpoint.test("FOUND", "sbtest-conformance")
             print(result)
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var result = await smartbills.RunTestSearchAsync(TestScenarios.Found, "sbtest-conformance");
+            var result = await smartbills.Endpoint.TestAsync(TestScenarios.Found, "sbtest-conformance");
             Console.WriteLine(result);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var result = smartbills.runTestSearch("FOUND", "sbtest-conformance");
+            var result = smartbills.endpoint().test("FOUND", "sbtest-conformance");
             System.out.println(result);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            result, err := smartbills.RunTestSearch(ctx, "FOUND", "sbtest-conformance", nil)
+            result, err := smartbills.Endpoint.Test(ctx, "FOUND", "sbtest-conformance", nil)
             if err != nil {
                 return err
             }
@@ -1329,7 +1386,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $result = $smartbills->runTestSearch('FOUND', 'sbtest-conformance');
+            $result = $smartbills->endpoint->test('FOUND', 'sbtest-conformance');
             print_r($result);
       summary: Run a conformance scenario, or search for a transaction of your own, against your endpoint (sandbox only)
       description: |
@@ -1396,31 +1453,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const certification = await smartbills.getCertification();
+            const certification = await smartbills.endpoint.getCertification();
             console.log(certification.certified);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            certification = smartbills.get_certification()
+            certification = smartbills.endpoint.get_certification()
             print(certification["certified"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var certification = await smartbills.GetCertificationAsync();
+            var certification = await smartbills.Endpoint.GetCertificationAsync();
             Console.WriteLine(certification.Certified);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var certification = smartbills.getCertification();
+            var certification = smartbills.endpoint().getCertification();
             System.out.println(certification.certified());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            certification, err := smartbills.GetCertification(ctx)
+            certification, err := smartbills.Endpoint.GetCertification(ctx)
             if err != nil {
                 return err
             }
@@ -1429,7 +1486,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $certification = $smartbills->getCertification();
+            $certification = $smartbills->endpoint->getCertification();
             var_dump($certification['certified']);
       summary: Your certification status (sandbox)
       description: |
@@ -1461,46 +1518,52 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            for await (const merchant of smartbills.iterateMerchants({ status: 'ACTIVE' })) {
-              console.log(merchant.id);
-            }
+            const page = await smartbills.merchants.list({ status: 'ACTIVE', limit: 50 });
+            for (const merchant of page.data) console.log(merchant.id);
+            // Next page: pass cursor: page.nextCursor. For every page, use merchants.iterate.
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            for merchant in smartbills.iter_merchants(status="ACTIVE"):
+            page = smartbills.merchants.list(status="ACTIVE", limit=50)
+            for merchant in page["data"]:
                 print(merchant["id"])
+            # Next page: pass cursor=page["nextCursor"]. For every page, use merchants.iterate.
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await foreach (var merchant in smartbills.IterateMerchantsAsync(status: "ACTIVE"))
-            {
-                Console.WriteLine(merchant.Id);
-            }
+            var page = await smartbills.Merchants.ListAsync(status: "ACTIVE", limit: 50);
+            foreach (var merchant in page.Data) Console.WriteLine(merchant.Id);
+            // Next page: pass cursor: page.NextCursor. For every page, use Merchants.IterateAsync.
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.forEachMerchant("ACTIVE", merchant -> System.out.println(merchant.id()));
+            var page = smartbills.merchants().list(Map.of("status", "ACTIVE", "limit", "50"));
+            for (var merchant : page.data()) System.out.println(merchant.id());
+            // Next page: add "cursor", page.nextCursor(). For every page, use merchants().forEach.
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            err := smartbills.EachMerchant(ctx, rs.MerchantQuery{Status: "ACTIVE"}, func(merchant rs.Merchant) error {
-                fmt.Println(merchant.ID)
-                return nil
-            })
+            page, err := smartbills.Merchants.List(ctx, rs.MerchantQuery{Status: "ACTIVE", Limit: 50})
             if err != nil {
                 return err
             }
+            for _, merchant := range page.Data {
+                fmt.Println(merchant.ID)
+            }
+            // Next page: set Cursor to *page.NextCursor. For every page, use Merchants.Each.
         - lang: php
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            foreach ($smartbills->eachMerchant(['status' => 'ACTIVE']) as $merchant) {
+            $page = $smartbills->merchants->list(['status' => 'ACTIVE', 'limit' => 50]);
+            foreach ($page['data'] as $merchant) {
                 echo $merchant['id'], PHP_EOL;
             }
+            // Next page: add 'cursor' => $page['nextCursor']. For every page, use merchants->each.
       summary: List your merchants
       security: [{ oauth2: [receipts.merchants.read] }]
       parameters:
@@ -1538,31 +1601,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const merchant = await smartbills.getMerchant('MLX0Z8K4QH');
+            const merchant = await smartbills.merchants.getById('MLX0Z8K4QH');
             console.log(merchant.status, merchant.acceptors);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            merchant = smartbills.get_merchant("MLX0Z8K4QH")
+            merchant = smartbills.merchants.get_by_id("MLX0Z8K4QH")
             print(merchant["status"], merchant["acceptors"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var merchant = await smartbills.GetMerchantAsync("MLX0Z8K4QH");
+            var merchant = await smartbills.Merchants.GetByIdAsync("MLX0Z8K4QH");
             Console.WriteLine($"{merchant.Status} {merchant.Acceptors.Count}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var merchant = smartbills.getMerchant("MLX0Z8K4QH");
+            var merchant = smartbills.merchants().getById("MLX0Z8K4QH");
             System.out.println(merchant.status() + " " + merchant.acceptors());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            merchant, err := smartbills.GetMerchant(ctx, "MLX0Z8K4QH")
+            merchant, err := smartbills.Merchants.GetByID(ctx, "MLX0Z8K4QH")
             if err != nil {
                 return err
             }
@@ -1571,7 +1634,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $merchant = $smartbills->getMerchant('MLX0Z8K4QH');
+            $merchant = $smartbills->merchants->getById('MLX0Z8K4QH');
             print_r($merchant['acceptors']);
       summary: Get a merchant
       security: [{ oauth2: [receipts.merchants.read] }]
@@ -1599,7 +1662,7 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.putMerchant('MLX0Z8K4QH', {
+            await smartbills.merchants.upsert('MLX0Z8K4QH', {
               status: 'ACTIVE',
               countryCode: 'CA',
               acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
@@ -1608,7 +1671,7 @@ paths:
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.put_merchant("MLX0Z8K4QH", {
+            smartbills.merchants.upsert("MLX0Z8K4QH", {
                 "status": "ACTIVE",
                 "countryCode": "CA",
                 "acceptors": [{
@@ -1622,7 +1685,7 @@ paths:
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.PutMerchantAsync("MLX0Z8K4QH", new MerchantWrite
+            await smartbills.Merchants.UpsertAsync("MLX0Z8K4QH", new MerchantWrite
             {
                 Status = "ACTIVE",
                 CountryCode = "CA",
@@ -1632,13 +1695,13 @@ paths:
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.putMerchant("MLX0Z8K4QH", new MerchantWrite("ACTIVE", "CA", List.of(
+            smartbills.merchants().upsert("MLX0Z8K4QH", new MerchantWrite("ACTIVE", "CA", List.of(
                     new Acceptor("000441234567", List.of("T0012"), List.of("SQ *EXAMPLE BISTRO MTL"), null, "5812", null, null, null))));
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            _, err := smartbills.PutMerchant(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
+            _, err := smartbills.Merchants.Upsert(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
                 Status:      "ACTIVE",
                 CountryCode: "CA",
                 Acceptors: []rs.Acceptor{{
@@ -1655,7 +1718,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->putMerchant('MLX0Z8K4QH', [
+            $smartbills->merchants->upsert('MLX0Z8K4QH', [
                 'status' => 'ACTIVE',
                 'countryCode' => 'CA',
                 'acceptors' => [[
@@ -1709,27 +1772,27 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.deleteMerchant('MLX0Z8K4QH');
+            await smartbills.merchants.delete('MLX0Z8K4QH');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.delete_merchant("MLX0Z8K4QH")
+            smartbills.merchants.delete("MLX0Z8K4QH")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.DeleteMerchantAsync("MLX0Z8K4QH");
+            await smartbills.Merchants.DeleteAsync("MLX0Z8K4QH");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.deleteMerchant("MLX0Z8K4QH");
+            smartbills.merchants().delete("MLX0Z8K4QH");
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            err := smartbills.DeleteMerchant(ctx, "MLX0Z8K4QH", nil)
+            err := smartbills.Merchants.Delete(ctx, "MLX0Z8K4QH", nil)
             if err != nil {
                 return err
             }
@@ -1737,7 +1800,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->deleteMerchant('MLX0Z8K4QH');
+            $smartbills->merchants->delete('MLX0Z8K4QH');
       summary: Remove a merchant
       description: Routing stops at once. Use `status` `OPTED_OUT` instead for a merchant that opted out, so your next sync doesn't add it back.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -1762,7 +1825,7 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const batch = await smartbills.batchMerchants([
+            const batch = await smartbills.merchants.batchUpdate([
               {
                 operation: 'UPSERT',
                 id: 'MLX0Z8K4QH',
@@ -1775,7 +1838,7 @@ paths:
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            batch = smartbills.batch_merchants([
+            batch = smartbills.merchants.batch_update([
                 {
                     "operation": "UPSERT",
                     "id": "MLX0Z8K4QH",
@@ -1788,7 +1851,7 @@ paths:
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var batch = await smartbills.BatchMerchantsAsync(
+            var batch = await smartbills.Merchants.BatchUpdateAsync(
             [
                 new MerchantOperation
                 {
@@ -1805,7 +1868,7 @@ paths:
             // smartbills is the SDK client: see Authentication.
             var merchant = new MerchantWrite("ACTIVE", "CA", List.of(
                     new Acceptor("000441234567", null, null, null, null, null, null, null)));
-            var batch = smartbills.batchMerchants(List.of(
+            var batch = smartbills.merchants().batchUpdate(List.of(
                     new MerchantOperation("UPSERT", "MLX0Z8K4QH", merchant),
                     new MerchantOperation("DELETE", "MLX0OLD001", null)));
             System.out.println(batch);
@@ -1813,7 +1876,7 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            batch, err := smartbills.BatchMerchants(ctx, []rs.MerchantOperation{
+            batch, err := smartbills.Merchants.BatchUpdate(ctx, []rs.MerchantOperation{
                 {
                     Operation: "UPSERT",
                     ID:        "MLX0Z8K4QH",
@@ -1829,7 +1892,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $batch = $smartbills->batchMerchants([
+            $batch = $smartbills->merchants->batchUpdate([
                 [
                     'operation' => 'UPSERT',
                     'id' => 'MLX0Z8K4QH',
@@ -1882,41 +1945,41 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // Creates the import, uploads the file and waits until it ends:
-            const merchantImport = await smartbills.importMerchants(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
+            const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
             console.log(merchantImport.status);
 
             // Or only create it, and upload the file yourself:
-            const created = await smartbills.createImport('UPSERT');
+            const created = await smartbills.merchantImports.create('UPSERT');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             # Creates the import, uploads the file and waits until it ends:
-            merchant_import = smartbills.import_merchants(open("merchants.ndjson", "rb").read(), "UPSERT")
+            merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read(), "UPSERT")
             print(merchant_import["status"])
 
             # Or only create it, and upload the file yourself:
-            created = smartbills.create_import("UPSERT")
+            created = smartbills.merchant_imports.create("UPSERT")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             // Creates the import, uploads the file and waits until it ends:
-            var merchantImport = await smartbills.ImportMerchantsAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
+            var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
             Console.WriteLine(merchantImport.Status);
 
             // Or only create it, and upload the file yourself:
-            var created = await smartbills.CreateImportAsync("UPSERT");
+            var created = await smartbills.MerchantImports.CreateAsync("UPSERT");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             // Creates the import, uploads the file and waits until it ends:
-            var merchantImport = smartbills.importMerchants(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
+            var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
             System.out.println(merchantImport.status());
 
             // Or only create it, and upload the file yourself:
-            var created = smartbills.createImport("UPSERT", "NONE");
+            var created = smartbills.merchantImports().create("UPSERT", "NONE");
         - lang: go
           label: Go
           source: |
@@ -1927,14 +1990,14 @@ paths:
             }
 
             // Creates the import, uploads the file and waits until it ends:
-            merchantImport, err := smartbills.ImportMerchants(ctx, file, "UPSERT", 0)
+            merchantImport, err := smartbills.MerchantImports.Run(ctx, file, "UPSERT", 0)
             if err != nil {
                 return err
             }
             fmt.Println(merchantImport.Status)
 
             // Or only create it, and upload the file yourself:
-            created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+            created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
             if err != nil {
                 return err
             }
@@ -1944,11 +2007,11 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // Creates the import, uploads the file and waits until it ends:
-            $import = $smartbills->importMerchants(file_get_contents('merchants.ndjson'), 'UPSERT');
+            $import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'), 'UPSERT');
             echo $import['status'], PHP_EOL;
 
             // Or only create it, and upload the file yourself:
-            $created = $smartbills->createImport('UPSERT');
+            $created = $smartbills->merchantImports->create('UPSERT');
       summary: Start a merchant import
       description: |
         Returns an upload target. Upload one merchant operation per line (NDJSON, optionally gzip): processing
@@ -1989,33 +2052,32 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const page = await smartbills.listImports({ limit: 50 });
+            const page = await smartbills.merchantImports.list({ limit: 50 });
             for (const merchantImport of page.data) console.log(merchantImport.id, merchantImport.status);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            page = smartbills.list_imports(limit=50)
+            page = smartbills.merchant_imports.list(limit=50)
             for merchant_import in page["data"]:
                 print(merchant_import["id"], merchant_import["status"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = await smartbills.ListImportsAsync(limit: 50);
+            var page = await smartbills.MerchantImports.ListAsync(limit: 50);
             foreach (var merchantImport in page.Data) Console.WriteLine($"{merchantImport.Id} {merchantImport.Status}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = smartbills.call("GET", "/v1/merchant-imports?limit=50", null, null,
-                    new TypeReference<Page<MerchantImport>>() {});
+            var page = smartbills.merchantImports().list(Map.of("limit", "50"));
             for (var merchantImport : page.data()) System.out.println(merchantImport.id() + " " + merchantImport.status());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            page, err := smartbills.ListImports(ctx, 50, "")
+            page, err := smartbills.MerchantImports.List(ctx, 50, "")
             if err != nil {
                 return err
             }
@@ -2026,7 +2088,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $page = $smartbills->listImports(['limit' => 50]);
+            $page = $smartbills->merchantImports->list(['limit' => 50]);
             foreach ($page['data'] as $import) {
                 echo $import['id'], ' ', $import['status'], PHP_EOL;
             }
@@ -2061,31 +2123,31 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const merchantImport = await smartbills.getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            const merchantImport = await smartbills.merchantImports.getById('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
             console.log(merchantImport.status);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            merchant_import = smartbills.get_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+            merchant_import = smartbills.merchant_imports.get_by_id("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
             print(merchant_import["status"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var merchantImport = await smartbills.GetImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            var merchantImport = await smartbills.MerchantImports.GetByIdAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
             Console.WriteLine(merchantImport.Status);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var merchantImport = smartbills.getImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            var merchantImport = smartbills.merchantImports().getById("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
             System.out.println(merchantImport.status());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            merchantImport, err := smartbills.GetImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+            merchantImport, err := smartbills.MerchantImports.GetByID(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1")
             if err != nil {
                 return err
             }
@@ -2094,7 +2156,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $import = $smartbills->getImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            $import = $smartbills->merchantImports->getById('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
             echo $import['status'], PHP_EOL;
       summary: Get a merchant import
       security: [{ oauth2: [receipts.merchants.read] }]
@@ -2122,26 +2184,26 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            const created = await smartbills.createImport('UPSERT');
-            await smartbills.uploadImportFile(created, readFileSync('merchants.ndjson'));
+            const created = await smartbills.merchantImports.create('UPSERT');
+            await smartbills.merchantImports.uploadFile(created, readFileSync('merchants.ndjson'));
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            created = smartbills.create_import("UPSERT")
-            smartbills.upload_import_file(created, open("merchants.ndjson", "rb").read())
+            created = smartbills.merchant_imports.create("UPSERT")
+            smartbills.merchant_imports.upload_file(created, open("merchants.ndjson", "rb").read())
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var created = await smartbills.CreateImportAsync("UPSERT");
-            await smartbills.UploadImportFileAsync(created, await File.ReadAllBytesAsync("merchants.ndjson"));
+            var created = await smartbills.MerchantImports.CreateAsync("UPSERT");
+            await smartbills.MerchantImports.UploadFileAsync(created, await File.ReadAllBytesAsync("merchants.ndjson"));
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var created = smartbills.createImport("UPSERT", "NONE");
-            smartbills.uploadImportFile(created, Files.readAllBytes(Path.of("merchants.ndjson")), "NONE");
+            var created = smartbills.merchantImports().create("UPSERT", "NONE");
+            smartbills.merchantImports().uploadFile(created, Files.readAllBytes(Path.of("merchants.ndjson")), "NONE");
         - lang: go
           label: Go
           source: |
@@ -2150,11 +2212,11 @@ paths:
             if err != nil {
                 return err
             }
-            created, err := smartbills.CreateImport(ctx, "UPSERT", "NONE", nil)
+            created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
             if err != nil {
                 return err
             }
-            _, err = smartbills.UploadImportFile(ctx, created, file, "NONE")
+            _, err = smartbills.MerchantImports.UploadFile(ctx, created, file, "NONE")
             if err != nil {
                 return err
             }
@@ -2162,8 +2224,8 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $created = $smartbills->createImport('UPSERT');
-            $smartbills->uploadImportFile($created, file_get_contents('merchants.ndjson'));
+            $created = $smartbills->merchantImports->create('UPSERT');
+            $smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.ndjson'));
       summary: Upload the import file
       description: The `upload.url` of an import points here. Up to 2 GB and 5,000,000 lines.
       security: [{ oauth2: [receipts.merchants.write] }]
@@ -2200,31 +2262,31 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The number must equal the import's pendingDeletions.
-            await smartbills.confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
+            await smartbills.merchantImports.confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             # The number must equal the import's pendingDeletions.
-            smartbills.confirm_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
+            smartbills.merchant_imports.confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             // The number must equal the import's pendingDeletions.
-            await smartbills.ConfirmImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
+            await smartbills.MerchantImports.ConfirmAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             // The number must equal the import's pendingDeletions.
-            smartbills.confirmImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
+            smartbills.merchantImports().confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
             // The number must equal the import's pendingDeletions.
-            _, err := smartbills.ConfirmImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
+            _, err := smartbills.MerchantImports.Confirm(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
             if err != nil {
                 return err
             }
@@ -2233,7 +2295,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The number must equal the import's pendingDeletions.
-            $smartbills->confirmImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
+            $smartbills->merchantImports->confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
       summary: Confirm a large deletion
       security: [{ oauth2: [receipts.merchants.write] }]
       parameters:
@@ -2272,27 +2334,27 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            await smartbills.merchantImports.cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.cancel_import("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
+            smartbills.merchant_imports.cancel("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.CancelImportAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            await smartbills.MerchantImports.CancelAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.cancelImport("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
+            smartbills.merchantImports().cancel("imp_01JF40A2B3C4D5E6F7G8H9J0K1");
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            _, err := smartbills.CancelImport(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", nil)
+            _, err := smartbills.MerchantImports.Cancel(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", nil)
             if err != nil {
                 return err
             }
@@ -2300,7 +2362,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->cancelImport('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
+            $smartbills->merchantImports->cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
       summary: Cancel an import that hasn't finished
       security: [{ oauth2: [receipts.merchants.write] }]
       parameters:
@@ -2330,32 +2392,34 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            for await (const search of smartbills.iterateSearches({ status: 'REJECTED' })) {
-              console.log(search.errors);
-            }
+            const page = await smartbills.searches.list({ status: 'REJECTED', limit: 50 });
+            for (const search of page.data) console.log(search.searchId, search.errors);
+            // Next page: pass cursor: page.nextCursor. For every page, use searches.iterate.
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            for search in smartbills.iter_searches(status="REJECTED"):
-                print(search["errors"])
+            page = smartbills.searches.list(status="REJECTED", limit=50)
+            for search in page["data"]:
+                print(search["searchId"], search["errors"])
+            # Next page: pass cursor=page["nextCursor"]. For every page, use searches.iterate.
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = await smartbills.ListSearchesAsync(status: "REJECTED", limit: 50);
+            var page = await smartbills.Searches.ListAsync(status: "REJECTED", limit: 50);
             foreach (var search in page.Data) Console.WriteLine($"{search.SearchId} {search.Errors?.Count}");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            var page = smartbills.listSearches(Map.of("status", "REJECTED", "limit", "50"));
+            var page = smartbills.searches().list(Map.of("status", "REJECTED", "limit", "50"));
             for (var search : page.data()) System.out.println(search.searchId() + " " + search.errors());
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            page, err := smartbills.ListSearches(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
+            page, err := smartbills.Searches.List(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
             if err != nil {
                 return err
             }
@@ -2366,7 +2430,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $page = $smartbills->listSearches(['status' => 'REJECTED', 'limit' => 50]);
+            $page = $smartbills->searches->list(['status' => 'REJECTED', 'limit' => 50]);
             foreach ($page['data'] as $search) {
                 print_r($search['errors'] ?? []);
             }
@@ -2409,31 +2473,31 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            await smartbills.updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
+            await smartbills.receipts.update('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             # The whole receipt as it now stands, with a higher version than the last one you sent.
-            smartbills.update_receipt("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
+            smartbills.receipts.update("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            await smartbills.UpdateReceiptAsync("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, BuildReceipt(sale)));
+            await smartbills.Receipts.UpdateAsync("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, BuildReceipt(sale)));
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            smartbills.updateReceipt("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, buildReceipt(sale)));
+            smartbills.receipts().update("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, buildReceipt(sale)));
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            err := smartbills.UpdateReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
+            err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
             if err != nil {
                 return err
             }
@@ -2442,7 +2506,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            $smartbills->updateReceipt('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
+            $smartbills->receipts->update('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
       summary: Send a new version of a receipt
       description: |
         After a refund, an exchange or a correction, send the whole receipt as it now stands, with a higher
@@ -2485,27 +2549,27 @@ paths:
           label: Node.js
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
+            await smartbills.receipts.withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
-            smartbills.withdraw_receipt("MLX0Z8K4QH", "rcpt_8f41c2")
+            smartbills.receipts.withdraw("MLX0Z8K4QH", "rcpt_8f41c2")
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
-            await smartbills.WithdrawReceiptAsync("MLX0Z8K4QH", "rcpt_8f41c2");
+            await smartbills.Receipts.WithdrawAsync("MLX0Z8K4QH", "rcpt_8f41c2");
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
-            smartbills.withdrawReceipt("MLX0Z8K4QH", "rcpt_8f41c2");
+            smartbills.receipts().withdraw("MLX0Z8K4QH", "rcpt_8f41c2");
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            err := smartbills.WithdrawReceipt(ctx, "MLX0Z8K4QH", "rcpt_8f41c2")
+            err := smartbills.Receipts.Withdraw(ctx, "MLX0Z8K4QH", "rcpt_8f41c2")
             if err != nil {
                 return err
             }
@@ -2513,7 +2577,7 @@ paths:
           label: PHP
           source: |
             // smartbills is the SDK client: see Authentication.
-            $smartbills->withdrawReceipt('MLX0Z8K4QH', 'rcpt_8f41c2');
+            $smartbills->receipts->withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
       summary: Withdraw a receipt
       description: |
         The receipt must no longer be used: it was matched to the wrong transaction, or the merchant took it back.
@@ -2547,35 +2611,35 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // SmartbillsTokenVerifier fetches and caches these keys for you.
-            const jwks = await smartbills.getJwks();
+            const jwks = await smartbills.signingKeys.get();
             console.log(jwks.keys);
         - lang: python
           label: Python
           source: |
             # smartbills is the SDK client: see Authentication.
             # SmartbillsTokenVerifier fetches and caches these keys for you.
-            jwks = smartbills.get_jwks()
+            jwks = smartbills.signing_keys.get()
             print(jwks["keys"])
         - lang: csharp
           label: .NET
           source: |
             // smartbills is the SDK client: see Authentication.
             // SmartbillsTokenVerifier fetches and caches these keys for you.
-            var jwks = await smartbills.GetJwksAsync();
+            var jwks = await smartbills.SigningKeys.GetAsync();
             Console.WriteLine(jwks);
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             // SmartbillsTokenVerifier fetches and caches these keys for you.
-            var jwks = smartbills.getJwks();
+            var jwks = smartbills.signingKeys().get();
             System.out.println(jwks);
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
             // The SDK's Verifier fetches and caches these keys for you.
-            jwks, err := smartbills.GetJWKS(ctx)
+            jwks, err := smartbills.SigningKeys.Get(ctx)
             if err != nil {
                 return err
             }
@@ -2585,7 +2649,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // SmartbillsTokenVerifier fetches and caches these keys for you.
-            $jwks = $smartbills->getJwks();
+            $jwks = $smartbills->signingKeys->get();
             print_r($jwks['keys']);
       summary: Smartbills' public signing keys
       description: ES256 keys that sign the bearer tokens on every call Smartbills makes to your endpoint. Cache up to 24 hours; fetch again on an unknown `kid`.
@@ -2608,6 +2672,553 @@ paths:
     post:
       tags: [Endpoints you host]
       operationId: hostedReceiptSearch
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            import express from 'express';
+            import { SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem, type SearchRequest } from '@smartbills/receipt-source';
+
+            const app = express();
+            const verifier = new SmartbillsTokenVerifier({
+              baseUrl: 'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
+              environment: 'sandbox',
+            });
+
+            app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
+              const call = await verifier.verify({ authorization: req.header('authorization'), method: 'POST', pathAndQuery: '/receipts/search', body: req.body });
+              if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+
+              const request: SearchRequest = JSON.parse(req.body.toString());
+              const matches = await findMatches(request.transaction); // your sales, by the matching rules
+
+              if (matches.length === 0) return res.json(SearchAnswers.notFound(request, 'NO_MATCHING_SALE'));
+              if (matches.length > 1) return res.json(SearchAnswers.multipleFound(request, matches.length)); // never pick one
+
+              const { sale, rule, paymentIndex } = matches[0];
+              await saveWatch(sale, request.watch.until); // report its changes until then
+              return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentIndex }, sale.version));
+            });
+        - lang: python
+          label: Python
+          source: |
+            import json
+            from fastapi import FastAPI, Request
+            from fastapi.responses import JSONResponse
+            from smartbills_receipt_source import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
+
+            app = FastAPI()
+            verifier = SmartbillsTokenVerifier(
+                base_url="https://pos.example.com/smartbills",  # the baseUrl you registered, exactly
+                environment_name="sandbox",
+            )
+
+
+            @app.post("/receipts/search")
+            async def search(request: Request) -> JSONResponse:
+                raw = await request.body()  # the raw bytes, before any JSON parsing
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "POST", "/receipts/search", raw))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                body = json.loads(raw)
+                matches = find_matches(body["transaction"])  # your sales, by the matching rules
+
+                if not matches:
+                    return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
+                if len(matches) > 1:
+                    return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
+
+                match = matches[0]
+                save_watch(match.sale, body["watch"]["until"])  # report its changes until then
+                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
+        - lang: csharp
+          label: .NET
+          source: |
+            using System.Text.Json;
+            using Smartbills.ReceiptSource;
+
+            var app = WebApplication.Create();
+            var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
+            {
+                BaseUrl = "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment = SmartbillsEnvironment.Sandbox,
+            });
+
+            IResult Json(object body, int status = 200) =>
+                Results.Json(body, SmartbillsJson.Options, status < 400 ? "application/json" : "application/problem+json", status);
+
+            app.MapPost("/receipts/search", async (HttpRequest http) =>
+            {
+                using var buffer = new MemoryStream();
+                await http.Body.CopyToAsync(buffer); // the raw bytes, before any JSON parsing
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "POST", "/receipts/search", buffer.ToArray()));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var request = JsonSerializer.Deserialize<SearchRequest>(buffer.ToArray(), SmartbillsJson.Options)!;
+                var matches = await FindMatchesAsync(request.Transaction); // your sales, by the matching rules
+
+                if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
+                if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
+
+                var (sale, rule, paymentIndex) = matches[0];
+                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
+                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
+            });
+        - lang: java
+          label: Java
+          source: |
+            private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
+                    "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                    SmartbillsEnvironment.SANDBOX);
+
+            private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
+                return ResponseEntity.status(status)
+                        .contentType(MediaType.parseMediaType(status < 400 ? "application/json" : "application/problem+json"))
+                        .body(SmartbillsJson.MAPPER.writeValueAsBytes(body));
+            }
+
+            @PostMapping("/receipts/search")
+            public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String authorization, @RequestBody byte[] raw) throws Exception {
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "POST", "/receipts/search", raw));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
+                var matches = findMatches(request.transaction()); // your sales, by the matching rules
+
+                if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
+                if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
+
+                var match = matches.get(0);
+                saveWatch(match.sale(), request.watch().until()); // report its changes until then
+                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
+            }
+        - lang: go
+          label: Go
+          source: |
+            var verifier = rs.NewVerifier(rs.VerifierOptions{
+                BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment: rs.Sandbox,
+            })
+
+            func writeJSON(w http.ResponseWriter, status int, body any) {
+                w.Header().Set("Content-Type", "application/json")
+                if status >= 400 {
+                    w.Header().Set("Content-Type", "application/problem+json")
+                }
+                w.WriteHeader(status)
+                json.NewEncoder(w).Encode(body)
+            }
+
+            func search(w http.ResponseWriter, r *http.Request) {
+                raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                var request rs.SearchRequest
+                if err := json.Unmarshal(raw, &request); err != nil {
+                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
+                    return
+                }
+                matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
+
+                switch len(matches) {
+                case 0:
+                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
+                case 1:
+                    m := matches[0]
+                    saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
+                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
+                default:
+                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
+                }
+            }
+
+            // http.HandleFunc("POST /receipts/search", search)
+        - lang: php
+          label: PHP
+          source: |
+            use Smartbills\ReceiptSource\Environment;
+            use Smartbills\ReceiptSource\RemoteKeySource;
+            use Smartbills\ReceiptSource\SearchAnswers;
+            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+
+            $verifier = new SmartbillsTokenVerifier(
+                'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
+                Environment::sandbox(),
+                keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
+                replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
+            );
+
+            function respond(int $status, array $body): never
+            {
+                http_response_code($status);
+                header('Content-Type: ' . ($status < 400 ? 'application/json' : 'application/problem+json'));
+                echo json_encode($body, JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            // POST /receipts/search
+            $raw = file_get_contents('php://input'); // the raw body, before any JSON parsing
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'POST', '/receipts/search', $raw);
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $request = json_decode($raw, true);
+            $matches = findMatches($request['transaction']); // your sales, by the matching rules
+
+            if (count($matches) === 0) {
+                respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
+            }
+            if (count($matches) > 1) {
+                respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
+            }
+
+            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
+            saveWatch($sale, $request['watch']['until']); // report its changes until then
+            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
+
+
+            @app.post("/receipts/search")
+            async def search(request: Request) -> JSONResponse:
+                raw = await request.body()  # the raw bytes, before any JSON parsing
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "POST", "/receipts/search", raw))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                body = json.loads(raw)
+                matches = find_matches(body["transaction"])  # your sales, by the matching rules
+
+                if not matches:
+                    return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
+                if len(matches) > 1:
+                    return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
+
+                match = matches[0]
+                save_watch(match.sale, body["watch"]["until"])  # report its changes until then
+                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
+        - lang: csharp
+          label: .NET
+          source: |
+            using System.Text.Json;
+            using Smartbills.ReceiptSource;
+
+            var app = WebApplication.Create();
+            var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
+            {
+                BaseUrl = "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment = SmartbillsEnvironment.Sandbox,
+            });
+
+            IResult Json(object body, int status = 200) =>
+                Results.Json(body, SmartbillsJson.Options, status < 400 ? "application/json" : "application/problem+json", status);
+
+            app.MapPost("/receipts/search", async (HttpRequest http) =>
+            {
+                using var buffer = new MemoryStream();
+                await http.Body.CopyToAsync(buffer); // the raw bytes, before any JSON parsing
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "POST", "/receipts/search", buffer.ToArray()));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var request = JsonSerializer.Deserialize<SearchRequest>(buffer.ToArray(), SmartbillsJson.Options)!;
+                var matches = await FindMatchesAsync(request.Transaction); // your sales, by the matching rules
+
+                if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
+                if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
+
+                var (sale, rule, paymentIndex) = matches[0];
+                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
+                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
+            });
+        - lang: java
+          label: Java
+          source: |
+            private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
+                    "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                    SmartbillsEnvironment.SANDBOX);
+
+            private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
+                return ResponseEntity.status(status)
+                        .contentType(MediaType.parseMediaType(status < 400 ? "application/json" : "application/problem+json"))
+                        .body(SmartbillsJson.MAPPER.writeValueAsBytes(body));
+            }
+
+            @PostMapping("/receipts/search")
+            public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String authorization, @RequestBody byte[] raw) throws Exception {
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "POST", "/receipts/search", raw));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
+                var matches = findMatches(request.transaction()); // your sales, by the matching rules
+
+                if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
+                if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
+
+                var match = matches.get(0);
+                saveWatch(match.sale(), request.watch().until()); // report its changes until then
+                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
+            }
+        - lang: go
+          label: Go
+          source: |
+            var verifier = rs.NewVerifier(rs.VerifierOptions{
+                BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment: rs.Sandbox,
+            })
+
+            func writeJSON(w http.ResponseWriter, status int, body any) {
+                w.Header().Set("Content-Type", "application/json")
+                if status >= 400 {
+                    w.Header().Set("Content-Type", "application/problem+json")
+                }
+                w.WriteHeader(status)
+                json.NewEncoder(w).Encode(body)
+            }
+
+            func search(w http.ResponseWriter, r *http.Request) {
+                raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                var request rs.SearchRequest
+                if err := json.Unmarshal(raw, &request); err != nil {
+                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
+                    return
+                }
+                matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
+
+                switch len(matches) {
+                case 0:
+                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
+                case 1:
+                    m := matches[0]
+                    saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
+                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
+                default:
+                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
+                }
+            }
+
+            // http.HandleFunc("POST /receipts/search", search)
+        - lang: php
+          label: PHP
+          source: |
+            use Smartbills\ReceiptSource\Environment;
+            use Smartbills\ReceiptSource\RemoteKeySource;
+            use Smartbills\ReceiptSource\SearchAnswers;
+            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+
+            $verifier = new SmartbillsTokenVerifier(
+                'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
+                Environment::sandbox(),
+                keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
+                replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
+            );
+
+            function respond(int $status, array $body): never
+            {
+                http_response_code($status);
+                header('Content-Type: ' . ($status < 400 ? 'application/json' : 'application/problem+json'));
+                echo json_encode($body, JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            // POST /receipts/search
+            $raw = file_get_contents('php://input'); // the raw body, before any JSON parsing
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'POST', '/receipts/search', $raw);
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $request = json_decode($raw, true);
+            $matches = findMatches($request['transaction']); // your sales, by the matching rules
+
+            if (count($matches) === 0) {
+                respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
+            }
+            if (count($matches) > 1) {
+                respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
+            }
+
+            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
+            saveWatch($sale, $request['watch']['until']); // report its changes until then
+            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
+
+
+            @app.post("/receipts/search")
+            async def search(request: Request) -> JSONResponse:
+                raw = await request.body()  # the raw bytes, before any JSON parsing
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "POST", "/receipts/search", raw))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                body = json.loads(raw)
+                matches = find_matches(body["transaction"])  # your sales, by the matching rules
+
+                if not matches:
+                    return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
+                if len(matches) > 1:
+                    return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
+
+                match = matches[0]
+                save_watch(match.sale, body["watch"]["until"])  # report its changes until then
+                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
+        - lang: csharp
+          label: .NET
+          source: |
+            using System.Text.Json;
+            using Smartbills.ReceiptSource;
+
+            var app = WebApplication.Create();
+            var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
+            {
+                BaseUrl = "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment = SmartbillsEnvironment.Sandbox,
+            });
+
+            IResult Json(object body, int status = 200) =>
+                Results.Json(body, SmartbillsJson.Options, status < 400 ? "application/json" : "application/problem+json", status);
+
+            app.MapPost("/receipts/search", async (HttpRequest http) =>
+            {
+                using var buffer = new MemoryStream();
+                await http.Body.CopyToAsync(buffer); // the raw bytes, before any JSON parsing
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "POST", "/receipts/search", buffer.ToArray()));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var request = JsonSerializer.Deserialize<SearchRequest>(buffer.ToArray(), SmartbillsJson.Options)!;
+                var matches = await FindMatchesAsync(request.Transaction); // your sales, by the matching rules
+
+                if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
+                if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
+
+                var (sale, rule, paymentIndex) = matches[0];
+                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
+                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
+            });
+        - lang: java
+          label: Java
+          source: |
+            private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
+                    "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                    SmartbillsEnvironment.SANDBOX);
+
+            private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
+                return ResponseEntity.status(status)
+                        .contentType(MediaType.parseMediaType(status < 400 ? "application/json" : "application/problem+json"))
+                        .body(SmartbillsJson.MAPPER.writeValueAsBytes(body));
+            }
+
+            @PostMapping("/receipts/search")
+            public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String authorization, @RequestBody byte[] raw) throws Exception {
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "POST", "/receipts/search", raw));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
+                var matches = findMatches(request.transaction()); // your sales, by the matching rules
+
+                if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
+                if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
+
+                var match = matches.get(0);
+                saveWatch(match.sale(), request.watch().until()); // report its changes until then
+                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
+            }
+        - lang: go
+          label: Go
+          source: |
+            var verifier = rs.NewVerifier(rs.VerifierOptions{
+                BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+                Environment: rs.Sandbox,
+            })
+
+            func writeJSON(w http.ResponseWriter, status int, body any) {
+                w.Header().Set("Content-Type", "application/json")
+                if status >= 400 {
+                    w.Header().Set("Content-Type", "application/problem+json")
+                }
+                w.WriteHeader(status)
+                json.NewEncoder(w).Encode(body)
+            }
+
+            func search(w http.ResponseWriter, r *http.Request) {
+                raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                var request rs.SearchRequest
+                if err := json.Unmarshal(raw, &request); err != nil {
+                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
+                    return
+                }
+                matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
+
+                switch len(matches) {
+                case 0:
+                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
+                case 1:
+                    m := matches[0]
+                    saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
+                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
+                default:
+                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
+                }
+            }
+
+            // http.HandleFunc("POST /receipts/search", search)
+        - lang: php
+          label: PHP
+          source: |
+            use Smartbills\ReceiptSource\Environment;
+            use Smartbills\ReceiptSource\RemoteKeySource;
+            use Smartbills\ReceiptSource\SearchAnswers;
+            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+
+            $verifier = new SmartbillsTokenVerifier(
+                'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
+                Environment::sandbox(),
+                keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
+                replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
+            );
+
+            function respond(int $status, array $body): never
+            {
+                http_response_code($status);
+                header('Content-Type: ' . ($status < 400 ? 'application/json' : 'application/problem+json'));
+                echo json_encode($body, JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            // POST /receipts/search
+            $raw = file_get_contents('php://input'); // the raw body, before any JSON parsing
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'POST', '/receipts/search', $raw);
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $request = json_decode($raw, true);
+            $matches = findMatches($request['transaction']); // your sales, by the matching rules
+
+            if (count($matches) === 0) {
+                respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
+            }
+            if (count($matches) > 1) {
+                respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
+            }
+
+            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
+            saveWatch($sale, $request['watch']['until']); // report its changes until then
+            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
       summary: "POST {baseUrl}/receipts/search"
       servers:
         - url: https://pos.example.com/smartbills
@@ -2684,6 +3295,311 @@ paths:
     get:
       tags: [Endpoints you host]
       operationId: hostedGetReceipt
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            import { problem } from '@smartbills/receipt-source';
+
+            app.get('/receipts/:receiptId', async (req, res) => {
+              const pathAndQuery = req.url; // relative to your baseUrl, query string included
+              const call = await verifier.verify({ authorization: req.header('authorization'), method: 'GET', pathAndQuery, body: null });
+              if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+
+              const sale = await getSale(String(req.query.merchantId), req.params.receiptId);
+              if (!sale) return res.status(404).type('application/problem+json').json(problem(404, 'NOT_FOUND', 'Not found'));
+              if (sale.withdrawn) return res.status(410).type('application/problem+json').json(problem(410, 'RECEIPT_GONE', 'Receipt gone'));
+
+              return res.json({ receiptVersion: sale.version, receipt: buildReceipt(sale) });
+            });
+        - lang: python
+          label: Python
+          source: |
+            # The setup is in the sample of Search for a receipt.
+            from smartbills_receipt_source import problem
+
+
+            @app.get("/receipts/{receipt_id}")
+            def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
+                path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                sale = get_sale(merchantId, receipt_id)
+                if sale is None:
+                    return JSONResponse(problem(404, "NOT_FOUND", "Not found"), status_code=404, media_type="application/problem+json")
+                if sale.withdrawn:
+                    return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
+
+                return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, string merchantId) =>
+            {
+                var path = http.Path.ToUriComponent() + http.QueryString.ToUriComponent(); // relative to your baseUrl, query string included
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "GET", path, default));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var sale = await GetSaleAsync(merchantId, receiptId);
+                if (sale is null) return Json(SearchAnswers.Problem(404, "NOT_FOUND", "Not found"), 404);
+                if (sale.Withdrawn) return Json(SearchAnswers.Problem(410, "RECEIPT_GONE", "Receipt gone"), 410);
+
+                return Json(new ReceiptWrite(sale.Version, BuildReceipt(sale)));
+            });
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/receipts/{receiptId}")
+            public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
+                    @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
+                var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var sale = getSale(merchantId, receiptId);
+                if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
+                if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
+
+                return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func getReceipt(w http.ResponseWriter, r *http.Request) {
+                path := r.URL.RequestURI() // relative to your baseUrl, query string included
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
+                switch {
+                case sale == nil:
+                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
+                case sale.withdrawn:
+                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
+                default:
+                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
+                }
+            }
+
+            // http.HandleFunc("GET /receipts/{receiptId}", getReceipt)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /receipts/{receiptId}?merchantId=...
+            $path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $receiptId = rawurldecode(basename(parse_url($path, PHP_URL_PATH)));
+            $sale = getSale($_GET['merchantId'], $receiptId);
+            if ($sale === null) {
+                respond(404, SearchAnswers::problem(404, 'NOT_FOUND', 'Not found'));
+            }
+            if ($sale['withdrawn']) {
+                respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
+            }
+
+            respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
+
+
+            @app.get("/receipts/{receipt_id}")
+            def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
+                path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                sale = get_sale(merchantId, receipt_id)
+                if sale is None:
+                    return JSONResponse(problem(404, "NOT_FOUND", "Not found"), status_code=404, media_type="application/problem+json")
+                if sale.withdrawn:
+                    return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
+
+                return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, string merchantId) =>
+            {
+                var path = http.Path.ToUriComponent() + http.QueryString.ToUriComponent(); // relative to your baseUrl, query string included
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "GET", path, default));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var sale = await GetSaleAsync(merchantId, receiptId);
+                if (sale is null) return Json(SearchAnswers.Problem(404, "NOT_FOUND", "Not found"), 404);
+                if (sale.Withdrawn) return Json(SearchAnswers.Problem(410, "RECEIPT_GONE", "Receipt gone"), 410);
+
+                return Json(new ReceiptWrite(sale.Version, BuildReceipt(sale)));
+            });
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/receipts/{receiptId}")
+            public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
+                    @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
+                var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var sale = getSale(merchantId, receiptId);
+                if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
+                if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
+
+                return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func getReceipt(w http.ResponseWriter, r *http.Request) {
+                path := r.URL.RequestURI() // relative to your baseUrl, query string included
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
+                switch {
+                case sale == nil:
+                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
+                case sale.withdrawn:
+                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
+                default:
+                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
+                }
+            }
+
+            // http.HandleFunc("GET /receipts/{receiptId}", getReceipt)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /receipts/{receiptId}?merchantId=...
+            $path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $receiptId = rawurldecode(basename(parse_url($path, PHP_URL_PATH)));
+            $sale = getSale($_GET['merchantId'], $receiptId);
+            if ($sale === null) {
+                respond(404, SearchAnswers::problem(404, 'NOT_FOUND', 'Not found'));
+            }
+            if ($sale['withdrawn']) {
+                respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
+            }
+
+            respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
+
+
+            @app.get("/receipts/{receipt_id}")
+            def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
+                path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
+                call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
+                if not call.ok:
+                    return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
+
+                sale = get_sale(merchantId, receipt_id)
+                if sale is None:
+                    return JSONResponse(problem(404, "NOT_FOUND", "Not found"), status_code=404, media_type="application/problem+json")
+                if sale.withdrawn:
+                    return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
+
+                return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, string merchantId) =>
+            {
+                var path = http.Path.ToUriComponent() + http.QueryString.ToUriComponent(); // relative to your baseUrl, query string included
+                var call = await verifier.VerifyAsync(new IncomingCall(http.Headers.Authorization, "GET", path, default));
+                if (!call.Ok) return Json(SearchAnswers.Unauthorized(), 401);
+
+                var sale = await GetSaleAsync(merchantId, receiptId);
+                if (sale is null) return Json(SearchAnswers.Problem(404, "NOT_FOUND", "Not found"), 404);
+                if (sale.Withdrawn) return Json(SearchAnswers.Problem(410, "RECEIPT_GONE", "Receipt gone"), 410);
+
+                return Json(new ReceiptWrite(sale.Version, BuildReceipt(sale)));
+            });
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/receipts/{receiptId}")
+            public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
+                    @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
+                var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
+                var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
+                if (!call.ok()) return json(401, SearchAnswers.unauthorized());
+
+                var sale = getSale(merchantId, receiptId);
+                if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
+                if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
+
+                return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func getReceipt(w http.ResponseWriter, r *http.Request) {
+                path := r.URL.RequestURI() // relative to your baseUrl, query string included
+                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
+                if !call.OK {
+                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    return
+                }
+
+                sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
+                switch {
+                case sale == nil:
+                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
+                case sale.withdrawn:
+                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
+                default:
+                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
+                }
+            }
+
+            // http.HandleFunc("GET /receipts/{receiptId}", getReceipt)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /receipts/{receiptId}?merchantId=...
+            $path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
+            $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
+            if (!$call['ok']) {
+                respond(401, SearchAnswers::unauthorized());
+            }
+
+            $receiptId = rawurldecode(basename(parse_url($path, PHP_URL_PATH)));
+            $sale = getSale($_GET['merchantId'], $receiptId);
+            if ($sale === null) {
+                respond(404, SearchAnswers::problem(404, 'NOT_FOUND', 'Not found'));
+            }
+            if ($sale['withdrawn']) {
+                respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
+            }
+
+            respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
       summary: "GET {baseUrl}/receipts/{receiptId}"
       servers:
         - url: https://pos.example.com/smartbills
@@ -2714,6 +3630,120 @@ paths:
     get:
       tags: [Endpoints you host]
       operationId: hostedHealth
+      x-codeSamples:
+        - lang: typescript
+          label: Node.js
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            import { health } from '@smartbills/receipt-source';
+
+            app.get('/health', (_req, res) => {
+              res.json(health('UP')); // or DEGRADED; answer 503 with DOWN
+            });
+        - lang: python
+          label: Python
+          source: |
+            # The setup is in the sample of Search for a receipt.
+            from smartbills_receipt_source import health
+
+
+            @app.get("/health")
+            def get_health() -> JSONResponse:
+                return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/health")
+            public ResponseEntity<byte[]> health() throws Exception {
+                return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func health(w http.ResponseWriter, r *http.Request) {
+                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
+            }
+
+            // http.HandleFunc("GET /health", health)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /health
+            respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
+
+
+            @app.get("/health")
+            def get_health() -> JSONResponse:
+                return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/health")
+            public ResponseEntity<byte[]> health() throws Exception {
+                return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func health(w http.ResponseWriter, r *http.Request) {
+                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
+            }
+
+            // http.HandleFunc("GET /health", health)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /health
+            respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
+
+
+            @app.get("/health")
+            def get_health() -> JSONResponse:
+                return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
+        - lang: csharp
+          label: .NET
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
+        - lang: java
+          label: Java
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            @GetMapping("/health")
+            public ResponseEntity<byte[]> health() throws Exception {
+                return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
+            }
+        - lang: go
+          label: Go
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            func health(w http.ResponseWriter, r *http.Request) {
+                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
+            }
+
+            // http.HandleFunc("GET /health", health)
+        - lang: php
+          label: PHP
+          source: |
+            // The setup is in the sample of Search for a receipt.
+            // GET /health
+            respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
       summary: "GET {baseUrl}/health"
       servers:
         - url: https://pos.example.com/smartbills
