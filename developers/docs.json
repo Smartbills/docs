@@ -64,6 +64,19 @@
       "linkedin": "https://www.linkedin.com/company/smartbills"
     }
   },
+  "api": {
+    "examples": {
+      "languages": [
+        "typescript",
+        "python",
+        "csharp",
+        "java",
+        "go",
+        "php",
+        "curl"
+      ]
+    }
+  },
   "navigation": {
     "languages": [
       {

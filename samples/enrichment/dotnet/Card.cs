@@ -1,0 +1,99 @@
+// [start setup]
+using Smartbills.TransactionEnrichment;
+
+var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClientOptions
+{
+    Environment = SmartbillsEnvironment.Sandbox,
+    Credentials = new ClientCredentialsOptions
+    {
+        ClientId = Environment.GetEnvironmentVariable("SMARTBILLS_CLIENT_ID")!,
+        KeyId = Environment.GetEnvironmentVariable("SMARTBILLS_KEY_ID")!,
+        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(File.ReadAllText("keys/smartbills-private-key.pem")),
+    },
+});
+// [end setup]
+
+{
+    // [start findReceipt]
+    var transaction = await smartbills.FindReceiptAsync(new TransactionRequest
+    {
+        ClientReference = "card-8f2a41c0",
+        Purpose = Purposes.Expense,
+        Transaction = new Transaction
+        {
+            Type = "CARD",
+            Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+            TransactedAt = "2026-11-14T19:42:00-05:00",
+            Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Id = "000441234567", Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+            Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
+        },
+    }, new RequestOptions { IdempotencyKey = "card-8f2a41c0" });
+
+    if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt?.Content);
+    // PENDING: the result arrives in a receipt.completed webhook.
+    // [end findReceipt]
+}
+{
+    // [start findReceipts]
+    var batch = await smartbills.FindReceiptsAsync(
+    [
+        new TransactionRequest
+        {
+            ClientReference = "card-8f2a41c0",
+            Purpose = Purposes.Expense,
+            Transaction = new Transaction
+            {
+                Type = "CARD",
+                Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+                TransactedAt = "2026-11-14T19:42:00-05:00",
+                Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+                Card = new TransactionCard { Brand = "VISA", Last4 = "4242" },
+            },
+        },
+        // up to 100 transactions
+    ]);
+    Console.WriteLine(batch);
+    // [end findReceipts]
+}
+{
+    // [start listTransactions]
+    await foreach (var transaction in smartbills.IterateTransactionsAsync(new TransactionQuery { Status = "FOUND" }))
+    {
+        Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
+    }
+    // [end listTransactions]
+}
+{
+    // [start getTransaction]
+    var transaction = await smartbills.GetTransactionAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+    Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
+    // [end getTransaction]
+}
+{
+    // [start getReceipt]
+    var receipt = await smartbills.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+    Console.WriteLine(receipt.Content);
+
+    // The same receipt as a PDF:
+    await File.WriteAllBytesAsync("receipt.pdf", await smartbills.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+    // [end getReceipt]
+}
+{
+    // [start deleteReceipt]
+    // Pass the version you stored: a newer one is never deleted unseen.
+    await smartbills.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
+    // [end deleteReceipt]
+}
+{
+    // [start listEvents]
+    var page = await smartbills.ListEventsAsync(new EventQuery { DeliveryStatus = "FAILED" }, limit: 50);
+    foreach (var delivery in page.Data) Console.WriteLine($"{delivery.Id} {delivery.Type}");
+    // [end listEvents]
+}
+{
+    // [start redeliverEvent]
+    await smartbills.RedeliverEventAsync("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K");
+    // [end redeliverEvent]
+}
+
+static Task StoreAsync(string transactionId, Receipt? receipt) => Task.CompletedTask;
