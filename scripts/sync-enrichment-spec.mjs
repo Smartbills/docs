@@ -46,10 +46,41 @@ if (!checkOnly) {
   console.log(`Copied ${source} to ${path.relative(ROOT, SPEC_COPY)}.`);
 }
 const sdkSetup = { card: [], source: [] };
+hostedAsPaths();
 addSamples();
 const spec = YAML.parse(fs.readFileSync(SPEC_COPY, 'utf8'));
 
-// ---------- 1b. SDK samples ----------
+// ---------- 1b. endpoints a receipt source hosts ----------
+// The spec has them under `webhooks`, as the calls Smartbills makes. Mintlify labels those HOOK, like the events
+// sent to a webhook URL; they are plain GET and POST calls, so the copy has them under `paths`, on the source's
+// own base URL. Does nothing on a copy already changed.
+function hostedAsPaths() {
+  const raw = fs.readFileSync(SPEC_COPY, 'utf8');
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const all = raw.replace(/\r\n/g, '\n');
+  const start = all.search(/^webhooks:\n/m);
+  const length = all.slice(start).search(/\n(?=components:)/) + 1;
+  const moved = [];
+  const kept = all.slice(start + 'webhooks:\n'.length, start + length).split(/^(?=  \w+:\n)/m).filter(block => {
+    if (!block.includes('tags: [Endpoints you host]')) return true;
+    const m = /^      summary: "You host: (GET|POST) \{baseUrl\}([^?"]+)[^"]*"\n/m.exec(block);
+    if (!m) { fail(`Cannot read the method and path in the summary of ${block.split(':')[0].trim()}`); return true; }
+    moved.push(block.trimEnd()
+      .replace(/^  \w+:\n/, `  ${m[2]}:\n`)
+      .replace(m[0], `      summary: "${m[1]} {baseUrl}${m[2]}"\n      servers:\n        - url: https://pos.example.com/smartbills\n          description: Your registered baseUrl\n      security: [{ smartbillsToken: [] }]\n`)
+      .replace(/^        - \{ name: Authorization, .*\n/m, ''));
+    return false;
+  });
+  if (!moved.length) return;
+  const scheme = '    smartbillsToken:\n      type: http\n      scheme: bearer\n      bearerFormat: JWT\n      description: |\n'
+    + '        An ES256 JWT signed by Smartbills, on every call it makes to you. Check it before you do anything else, and answer\n'
+    + '        `401` when a check fails.\n';
+  const out = `${all.slice(0, start).trimEnd()}\n\n${moved.join('\n\n')}\n\nwebhooks:\n${kept.join('')}${all.slice(start + length)}`
+    .replace(/^  securitySchemes:\n/m, line => line + scheme);
+  fs.writeFileSync(SPEC_COPY, out.replace(/\n/g, eol));
+}
+
+// ---------- 1c. SDK samples ----------
 // samples/enrichment holds one program per SDK, which compiles against it. Each operation's code is between
 // "[start operationId]" and "[end operationId]", and goes into the copy of the spec as x-codeSamples.
 function addSamples() {
@@ -62,7 +93,8 @@ function addSamples() {
     { dir: 'php', ext: 'php', lang: 'php', label: 'PHP', comment: '//' },
   ];
   // The SDKs get tokens themselves, so there is no call to show.
-  const NO_SAMPLE = ['createAccessToken'];
+  // Smartbills makes the calls to the hosted endpoints, not the SDKs.
+  const NO_SAMPLE = ['createAccessToken', 'hostedReceiptSearch', 'hostedGetReceipt', 'hostedHealth'];
   const samples = {};
   for (const l of LANGUAGES) {
     for (const file of ['card', 'source']) {
@@ -169,7 +201,7 @@ const FR_TITLES = {
 };
 // Who calls an operation: card platforms (Get receipts), receipt sources (Supply receipts), Smartbills
 // calling a receipt source's endpoints, or Smartbills sending a webhook to a card platform.
-// The tag of the endpoints a receipt source hosts, whose summaries read "You host: METHOD {baseUrl}/path".
+// The tag of the endpoints a receipt source hosts (see hostedAsPaths).
 const HOSTED_TAG = 'Endpoints you host';
 const SOURCE_TAGS = ['Endpoint', 'Merchants', 'Merchant imports', 'Searches', 'Receipts', 'Keys'];
 // The operation groups of the API reference tab. Each one is a group of docs.json, found by name in the
@@ -201,11 +233,8 @@ for (const o of ops) {
   const leaves = LEAVES.filter(l => l.has(o));
   if (leaves.length !== 1) fail(`${o.id}: tag "${o.tag}" matches ${leaves.length} operation groups of the API reference`);
   o.leaf = leaves[0] || LEAVES[0];
-  if (o.kind === 'webhook' && o.tag === HOSTED_TAG) {
-    const m = /^You host:\s*(GET|POST|PUT|DELETE)\s+\{baseUrl\}(\S+)/.exec(o.op.summary || '');
-    if (!m) fail(`Cannot read the method and path in the summary of ${o.id}`);
-    o.display = `${m?.[1] || o.method.toUpperCase()} {baseUrl}${(m?.[2] || '').replace(/\?.*$/, '')}`;
-  } else if (o.kind === 'webhook') o.display = o.op.summary;
+  if (o.tag === HOSTED_TAG) o.display = `${o.method.toUpperCase()} {baseUrl}${o.path}`;
+  else if (o.kind === 'webhook') o.display = o.op.summary;
   // An operation on another server than the API's (the token endpoint) shows its full URL.
   else o.display = `${o.method.toUpperCase()} ${o.server || ''}${o.path}`;
   o.openapi = o.kind === 'webhook' ? `${SPEC_URL_PATH} webhook ${o.key}` : `${SPEC_URL_PATH} ${o.method.toUpperCase()} ${o.path}`;
@@ -229,7 +258,9 @@ for (const lang of Object.keys(LANGS)) {
   const keep = new Set(ops.map(o => `${o.slug}.mdx`));
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.mdx') && !keep.has(f)) fs.rmSync(path.join(dir, f));
   for (const o of ops) {
-    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\nnoindex: true\n---\n`;
+    // No "Try it" on the endpoints a source hosts: there is no server of ours to call.
+    const playground = o.tag === HOSTED_TAG ? "playground: 'simple'\n" : '';
+    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\n${playground}noindex: true\n---\n`;
     fs.writeFileSync(path.join(dir, `${o.slug}.mdx`), body);
   }
 }
@@ -258,7 +289,7 @@ if (docsText !== fs.readFileSync(docsPath, 'utf8')) fs.writeFileSync(docsPath, d
 const servers = spec.servers || [];
 const prodServer = servers.find(s => /production/i.test(s.description || '')) || servers[0];
 const sandboxServer = servers.find(s => /sandbox/i.test(s.description || ''));
-const tokenText = spec.webhooks?.receiptSearch?.post?.description || '';
+const tokenText = spec.paths?.['/receipts/search']?.post?.description || '';
 const issMatch = /`iss`:\s*`([^`]+)`\s*\(sandbox:\s*`([^`]+)`\)/.exec(tokenText);
 const jwksMatch = /JWKS\s*\(`([^`]+)`;\s*sandbox:\s*`([^`]+)`\)/.exec(tokenText);
 if (!prodServer || !sandboxServer) fail('The spec needs a production and a sandbox server.');

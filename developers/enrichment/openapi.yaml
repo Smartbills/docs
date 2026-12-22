@@ -2437,12 +2437,15 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
 
-webhooks:
-  receiptSearch:
+  /receipts/search:
     post:
       tags: [Endpoints you host]
       operationId: hostedReceiptSearch
-      summary: "You host: POST {baseUrl}/receipts/search"
+      summary: "POST {baseUrl}/receipts/search"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills sends one transaction, already routed to one of your merchants. Answer within 2.5 seconds
         with `200` and a `status`; a slower answer counts as a failure and is retried. Retries reuse the same
@@ -2482,7 +2485,6 @@ webhooks:
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: Smartbills-Request-Id, in: header, required: true, schema: { type: string } }
-        - { name: Authorization, in: header, required: true, schema: { type: string }, description: "Bearer <ES256 JWT signed by Smartbills>" }
       requestBody:
         required: true
         content:
@@ -2505,11 +2507,16 @@ webhooks:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  receiptFetch:
+
+  /receipts/{receiptId}:
     get:
       tags: [Endpoints you host]
       operationId: hostedGetReceipt
-      summary: "You host: GET {baseUrl}/receipts/{receiptId}?merchantId=…"
+      summary: "GET {baseUrl}/receipts/{receiptId}"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills asks again for a receipt you returned, when a card platform lost its copy and Smartbills no longer
         has one. Rare, and only until the `watch.until` of the search. Return the current version. Answer `410` when
@@ -2530,11 +2537,16 @@ webhooks:
         '410': { $ref: '#/components/responses/HostedReceiptGone' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  health:
+
+  /health:
     get:
       tags: [Endpoints you host]
       operationId: hostedHealth
-      summary: "You host: GET {baseUrl}/health"
+      summary: "GET {baseUrl}/health"
+      servers:
+        - url: https://pos.example.com/smartbills
+          description: Your registered baseUrl
+      security: [{ smartbillsToken: [] }]
       description: |
         Smartbills calls it every 30 minutes, when you register your endpoint, and in the console. Answer
         within 1 second: `200` for `UP` and `DEGRADED`, `503` for `DOWN`. It is for monitoring: it never takes
@@ -2554,6 +2566,8 @@ webhooks:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+
+webhooks:
   receiptCompleted:
     post:
       tags: [Events]
@@ -2596,6 +2610,13 @@ webhooks:
 
 components:
   securitySchemes:
+    smartbillsToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        An ES256 JWT signed by Smartbills, on every call it makes to you. Check it before you do anything else, and answer
+        `401` when a check fails.
     oauth2:
       type: oauth2
       description: |
