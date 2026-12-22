@@ -25,7 +25,7 @@ class Card {
                 new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                 new TransactionCard("VISA", "424242", "4242", null, null),
                 null);
-        var transaction = smartbills.findReceipt(
+        var transaction = smartbills.transactions().findReceipt(
                 new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
                 "card-8f2a41c0"); // the idempotency key
 
@@ -42,7 +42,7 @@ class Card {
                 new TransactionMerchant(new TransactionAcceptor(null, null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                 new TransactionCard("VISA", null, "4242", null, null),
                 null);
-        var batch = smartbills.findReceipts(
+        var batch = smartbills.transactions().findReceipts(
                 List.of(new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card)), // up to 100
                 null);
         System.out.println(batch);
@@ -51,45 +51,46 @@ class Card {
 
     static void listTransactions(TransactionEnrichmentClient smartbills) throws Exception {
         // [start listTransactions]
-        smartbills.forEachTransaction(Map.of("status", "FOUND"), transaction ->
-                System.out.println(transaction.id() + " " + transaction.clientReference()));
+        var page = smartbills.transactions().list(Map.of("status", "FOUND", "limit", "50"));
+        for (var transaction : page.data()) System.out.println(transaction.id() + " " + transaction.clientReference());
+        // Next page: add "cursor", page.nextCursor(). For every page, use transactions().forEach.
         // [end listTransactions]
     }
 
     static void getTransaction(TransactionEnrichmentClient smartbills) throws Exception {
         // [start getTransaction]
-        var transaction = smartbills.getTransaction("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+        var transaction = smartbills.transactions().getById("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
         System.out.println(transaction.status() + " " + transaction.receipt());
         // [end getTransaction]
     }
 
     static void getReceipt(TransactionEnrichmentClient smartbills) throws Exception {
         // [start getReceipt]
-        var receipt = smartbills.getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+        var receipt = smartbills.transactions().getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
         System.out.println(receipt.content());
 
         // The same receipt as a PDF:
-        Files.write(Path.of("receipt.pdf"), smartbills.getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+        Files.write(Path.of("receipt.pdf"), smartbills.transactions().getReceiptPdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
         // [end getReceipt]
     }
 
     static void deleteReceipt(TransactionEnrichmentClient smartbills) throws Exception {
         // [start deleteReceipt]
         // Pass the version you stored: a newer one is never deleted unseen.
-        smartbills.deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
+        smartbills.transactions().deleteReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1);
         // [end deleteReceipt]
     }
 
     static void listEvents(TransactionEnrichmentClient smartbills) throws Exception {
         // [start listEvents]
-        var page = smartbills.listEvents(Map.of("deliveryStatus", "FAILED", "limit", "50"));
+        var page = smartbills.events().list(Map.of("deliveryStatus", "FAILED", "limit", "50"));
         for (var event : page.data()) System.out.println(event.id() + " " + event.type());
         // [end listEvents]
     }
 
     static void redeliverEvent(TransactionEnrichmentClient smartbills) throws Exception {
         // [start redeliverEvent]
-        smartbills.redeliverEvent("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
+        smartbills.events().redeliver("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
         // [end redeliverEvent]
     }
 

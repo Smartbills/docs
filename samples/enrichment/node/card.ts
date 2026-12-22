@@ -19,7 +19,7 @@ const smartbills = new TransactionEnrichmentClient({
 
 {
   // [start findReceipt]
-  const transaction = await smartbills.findReceipt(
+  const transaction = await smartbills.transactions.findReceipt(
     {
       clientReference: 'card-8f2a41c0',
       purpose: 'EXPENSE',
@@ -40,7 +40,7 @@ const smartbills = new TransactionEnrichmentClient({
 }
 {
   // [start findReceipts]
-  const batch = await smartbills.findReceipts([
+  const batch = await smartbills.transactions.findReceipts([
     {
       clientReference: 'card-8f2a41c0',
       purpose: 'EXPENSE',
@@ -59,41 +59,41 @@ const smartbills = new TransactionEnrichmentClient({
 }
 {
   // [start listTransactions]
-  for await (const transaction of smartbills.iterateTransactions({ status: 'FOUND' })) {
-    console.log(transaction.id, transaction.clientReference);
-  }
+  const page = await smartbills.transactions.list({ status: 'FOUND', limit: 50 });
+  for (const transaction of page.data) console.log(transaction.id, transaction.clientReference);
+  // Next page: pass cursor: page.nextCursor. For every page, use transactions.iterate.
   // [end listTransactions]
 }
 {
   // [start getTransaction]
-  const transaction = await smartbills.getTransaction('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+  const transaction = await smartbills.transactions.getById('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
   console.log(transaction.status, transaction.receipt?.content);
   // [end getTransaction]
 }
 {
   // [start getReceipt]
-  const receipt = await smartbills.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
+  const receipt = await smartbills.transactions.getReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
   console.log(receipt.content);
 
   // The same receipt as a PDF:
-  writeFileSync('receipt.pdf', await smartbills.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
+  writeFileSync('receipt.pdf', await smartbills.transactions.getReceiptPdf('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F'));
   // [end getReceipt]
 }
 {
   // [start deleteReceipt]
   // Pass the version you stored: a newer one is never deleted unseen.
-  await smartbills.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
+  await smartbills.transactions.deleteReceipt('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', 1);
   // [end deleteReceipt]
 }
 {
   // [start listEvents]
-  for await (const event of smartbills.iterateEvents({ deliveryStatus: 'FAILED' })) {
-    console.log(event.id, event.type);
-  }
+  const page = await smartbills.events.list({ deliveryStatus: 'FAILED', limit: 50 });
+  for (const event of page.data) console.log(event.id, event.type);
+  // Next page: pass cursor: page.nextCursor. For every page, use events.iterate.
   // [end listEvents]
 }
 {
   // [start redeliverEvent]
-  await smartbills.redeliverEvent('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
+  await smartbills.events.redeliver('evt_01JF3ZKA0B1C2D3E4F5G6H7J8K');
   // [end redeliverEvent]
 }
