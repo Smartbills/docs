@@ -21,7 +21,7 @@ const smartbills = new TransactionEnrichmentClient({
   // [start createAccessToken]
   // The SDK gets tokens for you and reuses them.
   // To get one yourself:
-  const token = await smartbills.credentials.getToken();
+  const token = await smartbills.oauth.getToken();
   // [end createAccessToken]
   console.log(token.length);
 }

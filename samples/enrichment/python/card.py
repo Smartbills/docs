@@ -20,7 +20,7 @@ smartbills = TransactionEnrichmentClient(
 # [start createAccessToken]
 # The SDK gets tokens for you and reuses them.
 # To get one yourself:
-token = smartbills.credentials.get_token()
+token = smartbills.oauth.get_token()
 # [end createAccessToken]
 
 # [start findReceipt]
