@@ -4,7 +4,7 @@ description: 'Ce que contient un reçu du réseau : articles, chaque taxe, pourb
 noindex: true
 ---
 
-Chaque demande `FOUND` porte un reçu complet et détaillé, dans le format Smartbills. Il n’existe pas de version abrégée : les fournisseurs de reçus remplissent chaque partie qui s’applique, et les partenaires de cartes le reçoivent tel quel. Le [guide des champs du reçu](/fr/receipt-network/guides/receipt-fields) décrit chaque champ, avec un exemple.
+Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format Smartbills. Il n’existe pas de version abrégée : les fournisseurs de reçus remplissent chaque partie qui s’applique, et les partenaires de cartes le reçoivent tel quel. Le [guide des champs du reçu](/fr/receipt-network/guides/receipt-fields) décrit chaque champ, avec un exemple.
 
 ## Ce que contient chaque reçu
 
@@ -42,7 +42,7 @@ Aucun courriel, téléphone ou adresse du client, aucune adresse de facturation 
 
 ## Le degré de certitude de la correspondance
 
-Le fournisseur de reçus indique quelle [règle d’appariement](/fr/receipt-network/guides/matching-rules) a trouvé la vente, et Smartbills la traduit en `match.confidence` sur la demande et dans le webhook.
+Le fournisseur de reçus indique quelle [règle d’appariement](/fr/receipt-network/guides/matching-rules) a trouvé la vente, et Smartbills la traduit en `match.confidence` sur la transaction et dans le webhook.
 
 | `match.confidence` | Trouvée par | Que faire |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Le fournisseur de reçus indique quelle [règle d’appariement](/fr/receipt-net
 | `STRONG` | Le code d’autorisation | Joindre le reçu automatiquement. |
 | `LIKELY` | Les six premiers et quatre derniers chiffres de la carte, ou le montant, la date et les quatre derniers chiffres | Demander au titulaire de confirmer le reçu avant de le joindre. |
 
-Quand plus d’une vente correspond, personne ne devine : la demande se termine en `MULTIPLE_FOUND`, sans reçu.
+Quand plus d’une vente correspond, personne ne devine : la transaction se termine en `MULTIPLE_FOUND`, sans reçu.
 
 ## Après la livraison
 

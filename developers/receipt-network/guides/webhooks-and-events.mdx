@@ -1,13 +1,13 @@
 ---
 title: 'Webhooks and events'
-description: 'Receive, verify and act on lookup results, acknowledge receipts, and replay deliveries you missed.'
+description: 'Receive, verify and act on enrichment results, acknowledge receipts, and replay deliveries you missed.'
 noindex: true
 ---
 
 import EventTypes from '/snippets/receipt-network/en/event-types.mdx';
 import ReceiptStatuses from '/snippets/receipt-network/en/receipt-statuses.mdx';
 
-For card partners. A lookup answers `202` at once; the result reaches you later, in a signed webhook.
+For card partners. Enriching a transaction answers `202` at once; the result reaches you later, in a signed webhook.
 
 <EventTypes />
 
@@ -28,7 +28,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
   </Step>
   <Step title="Deduplicate">
-    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once. A [redelivered](/receipt-network/reference/redeliver-event) event has a new ID, so also deduplicate on the lookup ID, the event type and `data.receipt.version`.
+    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once. A [redelivered](/receipt-network/reference/redeliver-event) event has a new ID, so also deduplicate on the transaction ID, the event type and `data.receipt.version`.
   </Step>
   <Step title="Answer quickly">
     Store the event and answer `2XX`. Do the slow work after you answer.
@@ -90,23 +90,23 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
 
 `events` and `queue` stand for your own storage and job queue.
 
-## Act on the lookup
+## Act on the result
 
-Every event carries the whole lookup in `data`. When it is `FOUND`, the full receipt is in `data.receipt.content`, so no further call is needed.
+Every event carries the whole transaction in `data`. When it is `FOUND`, the full receipt is in `data.receipt.content`, so no further call is needed.
 
 | `data.status` | What to do |
 | --- | --- |
 | `FOUND` | Store `receipt.content` with your transaction, then acknowledge `receipt.version`. Read `match.confidence` to decide how to attach it. |
-| `NOT_FOUND` | No receipt. Read `reason`. Do not create the same lookup again unless the reason says it could help. |
+| `NOT_FOUND` | No receipt. Read `reason`. Do not send the same transaction again unless the reason says it could help. |
 | `MULTIPLE_FOUND` | No receipt. Several sales fit and nobody guessed. |
-| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later with a new lookup; `RECEIPT_INVALID` will not. |
+| `FAILED` | No receipt. `PROVIDER_UNAVAILABLE` or `INTERNAL_ERROR` may work later if you send the transaction again; `RECEIPT_INVALID` will not. |
 | `CANCELLED` | You cancelled it. |
 
-Each reason is explained in [codes and formats](/receipt-network/codes-and-formats#lookup-reasons).
+Each reason is explained in [codes and formats](/receipt-network/codes-and-formats#transaction-reasons).
 
 ### How sure the match is
 
-Every `FOUND` carries `match.rule` and `match.confidence`, which Smartbills sets from the rule. It is also on [Get a lookup](/receipt-network/reference/get-lookup) and [List lookups](/receipt-network/reference/list-lookups).
+Every `FOUND` carries `match.rule` and `match.confidence`, which Smartbills sets from the rule. It is also on [Get a transaction](/receipt-network/reference/get-transaction) and [List transactions](/receipt-network/reference/list-transactions).
 
 | `match.confidence` | From | Suggested handling |
 | --- | --- | --- |
@@ -114,31 +114,31 @@ Every `FOUND` carries `match.rule` and `match.confidence`, which Smartbills sets
 | `STRONG` | The authorization code with the card's last four, the date and the amount. | Attach it automatically. |
 | `LIKELY` | Card digits, or a bank amount, with the date. | Store it, and ask the cardholder to confirm it belongs to the transaction before you attach it or use it in an expense. |
 
-Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you already hold. It never triggers a lookup.
+Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you already hold. It never sends a transaction.
 
 ## Acknowledge
 
 ```bash
-curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups/lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F/acknowledge" \
+curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F/receipt/acknowledge" \
   -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Idempotency-Key: ack-lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F-v1" \
+  -H "Idempotency-Key: ack-txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F-v1" \
   -H "Content-Type: application/json" \
   -d '{ "receiptVersion": 1 }'
 ```
 
-Acknowledge only once the receipt is safely stored: Smartbills deletes its copy right away. Acknowledging twice returns the same answer. A receipt not acknowledged within 72 hours is deleted and you get `receipt.expired`; create a new lookup if you still need it.
+Acknowledge only once the receipt is safely stored: Smartbills deletes its copy right away. Acknowledging twice returns the same answer. A receipt not acknowledged within 72 hours is deleted and you get `receipt.expired`; send the transaction again if you still need it.
 
 ## Reconcile
 
 Webhooks can be delayed or, after every retry failed, marked `FAILED`. Once a day:
 
-- [List webhook events](/receipt-network/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/receipt-network/reference/redeliver-event). A redelivery carries the lookup as it is now, under a new event ID; the receipt is in it only while the lookup still holds one. The delivery log keeps metadata for 13 months, never the bodies.
-- [List lookups](/receipt-network/reference/list-lookups) with `receiptStatus` `AVAILABLE` to find receipts you have not acknowledged.
-- List lookups with `status` `PENDING` and `createdBefore` a few days ago to spot stuck ones.
-- [Get a lookup](/receipt-network/reference/get-lookup) by ID, or filter by `clientReference`, to settle one transaction.
+- [List webhook events](/receipt-network/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/receipt-network/reference/redeliver-event). A redelivery carries the transaction as it is now, under a new event ID; the receipt is in it only while the transaction still holds one. The delivery log keeps metadata for 13 months, never the bodies.
+- [List transactions](/receipt-network/reference/list-transactions) with `receiptStatus` `AVAILABLE` to find receipts you have not acknowledged.
+- List transactions with `status` `PENDING` and `createdBefore` a few days ago to spot stuck ones.
+- [Get a transaction](/receipt-network/reference/get-transaction) by ID, or filter by `clientReference`, to settle one transaction.
 
 ## The lifecycle of a receipt
 
 <ReceiptStatuses />
 
-`GET /v1/lookups/{lookupId}` answers `410` with `RECEIPT_GONE` once a receipt was acknowledged, expired or revoked.
+`GET /v1/transactions/{transactionId}/receipt` answers `410` with `RECEIPT_GONE` once a receipt was acknowledged, expired or revoked.

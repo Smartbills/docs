@@ -2,12 +2,13 @@
 
 | Operation | Endpoint | Group |
 | --- | --- | --- |
-| [List lookups](/receipt-network/reference/list-lookups) | `GET /v1/lookups` | Lookups |
-| [Create a lookup](/receipt-network/reference/create-lookup) | `POST /v1/lookups` | Lookups |
-| [Create up to 100 lookups](/receipt-network/reference/create-lookups-batch) | `POST /v1/lookups/batch` | Lookups |
-| [Get a lookup](/receipt-network/reference/get-lookup) | `GET /v1/lookups/{lookupId}` | Lookups |
-| [Cancel a pending lookup](/receipt-network/reference/cancel-lookup) | `POST /v1/lookups/{lookupId}/cancel` | Lookups |
-| [Acknowledge the receipt](/receipt-network/reference/acknowledge-lookup) | `POST /v1/lookups/{lookupId}/acknowledge` | Lookups |
+| [Enrich a transaction](/receipt-network/reference/enrich-transaction) | `POST /v1/transactions/enrich` | Transactions |
+| [Enrich up to 100 transactions](/receipt-network/reference/enrich-transactions-batch) | `POST /v1/transactions/enrich/batch` | Transactions |
+| [List transactions](/receipt-network/reference/list-transactions) | `GET /v1/transactions` | Transactions |
+| [Get a transaction](/receipt-network/reference/get-transaction) | `GET /v1/transactions/{transactionId}` | Transactions |
+| [Get the receipt of a transaction](/receipt-network/reference/get-transaction-receipt) | `GET /v1/transactions/{transactionId}/receipt` | Transactions |
+| [Acknowledge the receipt](/receipt-network/reference/acknowledge-receipt) | `POST /v1/transactions/{transactionId}/receipt/acknowledge` | Transactions |
+| [Cancel a pending transaction](/receipt-network/reference/cancel-transaction) | `POST /v1/transactions/{transactionId}/cancel` | Transactions |
 | [List webhook events and their delivery](/receipt-network/reference/list-events) | `GET /v1/events` | Event deliveries |
 | [Send an event again](/receipt-network/reference/redeliver-event) | `POST /v1/events/{eventId}/redeliver` | Event deliveries |
 | [Get your registered endpoint](/receipt-network/reference/get-endpoint) | `GET /v1/endpoint` | Endpoint and certification |
@@ -32,7 +33,7 @@
 | [Search for a receipt](/receipt-network/reference/pos-receipt-search) | `POST {baseUrl}/receipts/search` | Endpoints you host |
 | [Get the current version of a receipt](/receipt-network/reference/pos-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Endpoints you host |
 | [Report health](/receipt-network/reference/pos-health) | `GET {baseUrl}/health` | Endpoints you host |
-| [receipt.lookup.completed](/receipt-network/reference/event-lookup-completed) | `receipt.lookup.completed` | Webhook events |
+| [transaction.enriched](/receipt-network/reference/event-transaction-enriched) | `transaction.enriched` | Webhook events |
 | [receipt.updated](/receipt-network/reference/event-receipt-updated) | `receipt.updated` | Webhook events |
 | [receipt.revoked](/receipt-network/reference/event-receipt-revoked) | `receipt.revoked` | Webhook events |
 | [receipt.expired](/receipt-network/reference/event-receipt-expired) | `receipt.expired` | Webhook events |

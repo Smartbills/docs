@@ -7,7 +7,7 @@ noindex: true
 import EventTypes from '/snippets/receipt-network/fr/event-types.mdx';
 import ReceiptStatuses from '/snippets/receipt-network/fr/receipt-statuses.mdx';
 
-Pour les partenaires de cartes. Une demande répond `202` aussitôt; le résultat vous arrive plus tard, dans un webhook signé.
+Pour les partenaires de cartes. L’enrichissement d’une transaction répond `202` aussitôt; le résultat vous arrive plus tard, dans un webhook signé.
 
 <EventTypes />
 
@@ -28,7 +28,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
     Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
   </Step>
   <Step title="Dédoublonner">
-    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois. Un événement [renvoyé](/fr/receipt-network/reference/redeliver-event) a un nouvel identifiant : dédoublonnez aussi sur l’identifiant de la demande, le type d’événement et `data.receipt.version`.
+    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois. Un événement [renvoyé](/fr/receipt-network/reference/redeliver-event) a un nouvel identifiant : dédoublonnez aussi sur l’identifiant de la transaction, le type d’événement et `data.receipt.version`.
   </Step>
   <Step title="Répondre vite">
     Conservez l’événement et répondez `2XX`. Faites le travail lent après la réponse.
@@ -90,23 +90,23 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
 
 `events` et `queue` représentent votre propre stockage et votre file de tâches.
 
-## Traiter la demande
+## Traiter le résultat
 
-Chaque événement porte la demande complète dans `data`. Quand elle est `FOUND`, le reçu complet est dans `data.receipt.content` : aucun autre appel n’est nécessaire.
+Chaque événement porte la transaction complète dans `data`. Quand elle est `FOUND`, le reçu complet est dans `data.receipt.content` : aucun autre appel n’est nécessaire.
 
 | `data.status` | Que faire |
 | --- | --- |
 | `FOUND` | Conservez `receipt.content` avec votre transaction, puis confirmez `receipt.version`. Lisez `match.confidence` pour décider comment le rattacher. |
-| `NOT_FOUND` | Aucun reçu. Lisez `reason`. Ne recréez pas la même demande, sauf si la raison indique que cela peut aider. |
+| `NOT_FOUND` | Aucun reçu. Lisez `reason`. Ne renvoyez pas la même transaction, sauf si la raison indique que cela peut aider. |
 | `MULTIPLE_FOUND` | Aucun reçu. Plusieurs ventes correspondent et personne n’a deviné. |
-| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard avec une nouvelle demande; `RECEIPT_INVALID`, non. |
+| `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard si vous renvoyez la transaction; `RECEIPT_INVALID`, non. |
 | `CANCELLED` | Vous l’avez annulée. |
 
-Chaque raison est expliquée dans [codes et formats](/fr/receipt-network/codes-and-formats#raisons-des-demandes).
+Chaque raison est expliquée dans [codes et formats](/fr/receipt-network/codes-and-formats#raisons-des-transactions).
 
 ### Le degré de certitude de l’appariement
 
-Chaque `FOUND` porte `match.rule` et `match.confidence`, que Smartbills déduit de la règle. On le trouve aussi dans [Obtenir une demande de reçu](/fr/receipt-network/reference/get-lookup) et [Lister les demandes de reçus](/fr/receipt-network/reference/list-lookups).
+Chaque `FOUND` porte `match.rule` et `match.confidence`, que Smartbills déduit de la règle. On le trouve aussi dans [Obtenir une transaction](/fr/receipt-network/reference/get-transaction) et [Lister les transactions](/fr/receipt-network/reference/list-transactions).
 
 | `match.confidence` | Provient de | Traitement suggéré |
 | --- | --- | --- |
@@ -114,31 +114,31 @@ Chaque `FOUND` porte `match.rule` et `match.confidence`, que Smartbills déduit 
 | `STRONG` | Le code d’autorisation avec les quatre derniers chiffres de la carte, la date et le montant. | Rattachez-le automatiquement. |
 | `LIKELY` | Les chiffres de la carte, ou un montant bancaire, avec la date. | Conservez-le, et demandez au titulaire de confirmer qu’il correspond à la transaction avant de le rattacher ou de l’utiliser dans une dépense. |
 
-Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous détenez déjà. Cela ne déclenche jamais de demande.
+Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous détenez déjà. Cela n’envoie jamais de transaction.
 
 ## Confirmer la réception
 
 ```bash
-curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups/lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F/acknowledge" \
+curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F/receipt/acknowledge" \
   -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Idempotency-Key: ack-lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F-v1" \
+  -H "Idempotency-Key: ack-txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F-v1" \
   -H "Content-Type: application/json" \
   -d '{ "receiptVersion": 1 }'
 ```
 
-Ne confirmez qu’une fois le reçu bien conservé : Smartbills supprime aussitôt sa copie. Confirmer deux fois renvoie la même réponse. Un reçu non confirmé dans les 72 heures est supprimé et vous recevez `receipt.expired`; créez une nouvelle demande si vous en avez encore besoin.
+Ne confirmez qu’une fois le reçu bien conservé : Smartbills supprime aussitôt sa copie. Confirmer deux fois renvoie la même réponse. Un reçu non confirmé dans les 72 heures est supprimé et vous recevez `receipt.expired`; renvoyez la transaction si vous en avez encore besoin.
 
 ## Faire le rapprochement
 
 Les webhooks peuvent être retardés ou, après l’échec de toutes les tentatives, marqués `FAILED`. Une fois par jour :
 
-- [Listez les événements webhook](/fr/receipt-network/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/receipt-network/reference/redeliver-event). Un renvoi porte la demande telle qu’elle est maintenant, sous un nouvel identifiant d’événement; le reçu n’y figure que si la demande en détient encore un. Le journal de livraison garde les métadonnées 13 mois, jamais les corps.
-- [Listez les demandes](/fr/receipt-network/reference/list-lookups) avec `receiptStatus` `AVAILABLE` pour trouver les reçus non confirmés.
-- Listez les demandes avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
-- [Obtenez une demande](/fr/receipt-network/reference/get-lookup) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.
+- [Listez les événements webhook](/fr/receipt-network/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/receipt-network/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous un nouvel identifiant d’événement; le reçu n’y figure que si la transaction en détient encore un. Le journal de livraison garde les métadonnées 13 mois, jamais les corps.
+- [Listez les transactions](/fr/receipt-network/reference/list-transactions) avec `receiptStatus` `AVAILABLE` pour trouver les reçus non confirmés.
+- Listez les transactions avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
+- [Obtenez une transaction](/fr/receipt-network/reference/get-transaction) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.
 
 ## Le cycle de vie d’un reçu
 
 <ReceiptStatuses />
 
-`GET /v1/lookups/{lookupId}` répond `410` avec `RECEIPT_GONE` une fois un reçu confirmé, expiré ou révoqué.
+`GET /v1/transactions/{transactionId}/receipt` répond `410` avec `RECEIPT_GONE` une fois un reçu confirmé, expiré ou révoqué.

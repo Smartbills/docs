@@ -6,7 +6,7 @@ noindex: true
 
 ## Acknowledgement
 
-The card partner confirms it stored a receipt, and Smartbills deletes its copy. A receipt that is not acknowledged is deleted after 72 hours. [More](/receipt-network/reference/acknowledge-lookup)
+The card partner confirms it stored a receipt, and Smartbills deletes its copy. A receipt that is not acknowledged is deleted after 72 hours. [More](/receipt-network/reference/acknowledge-receipt)
 
 ## API version
 
@@ -14,7 +14,7 @@ A date sent in the `Smartbills-Version` header. The current version is `2027-01-
 
 ## Card partner
 
-A card issuer, processor or expense platform that creates lookups through the Transaction Enrichment API.
+A card issuer, processor or expense platform that sends transactions through the Transaction Enrichment API.
 
 ## Certification
 
@@ -38,15 +38,11 @@ The receipt search, the receipt fetch and the health check that a receipt provid
 
 ## Follow updates
 
-`followUpdates` on a lookup: the card partner receives refunds, corrections and revocations of the receipt for 120 days. [More](/receipt-network/guides/receipt-changes)
+`followUpdates` on a transaction: the card partner receives refunds, corrections and revocations of the receipt for 120 days. [More](/receipt-network/guides/receipt-changes)
 
 ## Industry block
 
 Details next to the core receipt for stays, flights, rentals, rides, fulfillments and subscriptions. [More](/receipt-network/guides/receipt-fields)
-
-## Lookup
-
-A request for the receipt of one transaction. It is answered `202` while `PENDING`, and its result arrives by webhook. [More](/receipt-network/reference/create-lookup)
 
 ## Match confidence
 
@@ -62,7 +58,7 @@ A point-of-sale, hotel, rental, ride, airline or e-commerce system that answers 
 
 ## Routing values
 
-What the card network shows about a merchant: acceptor and terminal IDs, descriptors, location, category code and facilitator IDs. Smartbills routes each lookup with them. [More](/receipt-network/guides/register-merchants)
+What the card network shows about a merchant: acceptor and terminal IDs, descriptors, location, category code and facilitator IDs. Smartbills routes each transaction with them. [More](/receipt-network/guides/register-merchants)
 
 ## Sandbox
 
@@ -74,8 +70,12 @@ The ES256 bearer token Smartbills sends on every search and receipt fetch. Recei
 
 ## Test descriptors
 
-Descriptors starting with `SBTEST *` that end a sandbox lookup as described, without a receipt provider. [More](/receipt-network/testing)
+Descriptors starting with `SBTEST *` that end a sandbox transaction as described, without a receipt provider. [More](/receipt-network/testing)
+
+## Transaction
+
+A card or bank transaction you send for enrichment. The call answers `202` with the transaction `PENDING`, and its result arrives by webhook. [More](/receipt-network/reference/enrich-transaction)
 
 ## Webhook
 
-A signed event Smartbills sends to a card partner: `receipt.lookup.completed`, `receipt.updated`, `receipt.revoked` or `receipt.expired`. [More](/receipt-network/guides/webhooks-and-events)
+A signed event Smartbills sends to a card partner: `transaction.enriched`, `receipt.updated`, `receipt.revoked` or `receipt.expired`. [More](/receipt-network/guides/webhooks-and-events)

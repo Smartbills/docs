@@ -10,7 +10,7 @@ Smartbills Receipt Network gets the itemized receipt of a card or bank transacti
 
 ```mermaid
 flowchart LR
-    CP[Card partner] -- "1. Lookup for a transaction" --> SB[Smartbills]
+    CP[Card partner] -- "1. Transaction to enrich" --> SB[Smartbills]
     SB -- "2. Search" --> RP[Receipt provider]
     RP -- "3. Itemized receipt" --> SB
     SB -- "4. Signed webhook" --> CP
@@ -26,7 +26,7 @@ flowchart LR
 
 <CardGroup cols={2}>
   <Card title="Transaction Enrichment API" icon="credit-card" href="/receipt-network/use-cases">
-    For card partners: issuers, processors and expense platforms. Create a lookup for a transaction and get its itemized receipt by webhook.
+    For card partners: issuers, processors and expense platforms. Send a transaction and get its itemized receipt by webhook.
   </Card>
   <Card title="Receipt Provider API" icon="store" href="/receipt-network/guides/search-endpoint">
     For receipt providers: point-of-sale, hotel, rental, ride and e-commerce systems. Host one search endpoint, register your merchants and answer with the receipt.
@@ -37,7 +37,7 @@ flowchart LR
 
 <CardGroup cols={3}>
   <Card title="How it works" icon="diagram-project" href="/receipt-network/overview">
-    Who does what, how a lookup works and the principles of the network.
+    Who does what, how enrichment works and the principles of the network.
   </Card>
   <Card title="Understanding receipts" icon="receipt" href="/receipt-network/understanding-receipts">
     What a receipt contains, and how sure each match is.

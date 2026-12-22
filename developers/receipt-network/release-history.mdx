@@ -10,9 +10,9 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 
 **Transaction Enrichment API**
 
-- Lookups: create one or up to 100, get, list, cancel and acknowledge.
+- Transactions: enrich one or up to 100, get, list and cancel; get and acknowledge the receipt.
 - Purposes `EXPENSE`, `CARDHOLDER_VIEW` and `DISPUTE`.
-- Receipts delivered by signed webhook only: `receipt.lookup.completed`, `receipt.updated`, `receipt.revoked` and `receipt.expired`, signed with `X-Smartbills-Signature-V2`. Webhook URL and secret set in the developer console.
+- Receipts delivered by signed webhook only: `transaction.enriched`, `receipt.updated`, `receipt.revoked` and `receipt.expired`, signed with `X-Smartbills-Signature-V2`. Webhook URL and secret set in the developer console.
 - Webhook delivery log, kept 13 months, and redelivery of an event.
 - `match.confidence` on every match: `CERTAIN`, `STRONG` or `LIKELY`.
 - Receipts held 72 hours for acknowledgement; updates followed for 120 days on request.

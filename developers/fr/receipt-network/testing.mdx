@@ -11,12 +11,12 @@ Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secr
 
 ## Bac à sable pour les partenaires de cartes
 
-Nul besoin d’un vrai PDV pour tester. Créez une demande dont `transaction.merchant.network.descriptor` est une des valeurs ci-dessous : elle saute le routage et se termine comme indiqué, avec les webhooks correspondants.
+Nul besoin d’un vrai PDV pour tester. Envoyez une transaction dont `transaction.merchant.network.descriptor` est une des valeurs ci-dessous : elle saute le routage et se termine comme indiqué, avec les webhooks correspondants.
 
 <SandboxScenarios />
 
-```bash Une demande FOUND dans le bac à sable
-curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
+```bash Une transaction FOUND dans le bac à sable
+curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions/enrich" \
   -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
   -H "Smartbills-Version: 2027-01-15" \
   -H "Idempotency-Key: test-found-0001" \
@@ -43,7 +43,7 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
 - [ ] `SBTEST *REVOKED` supprime votre reçu conservé.
 - [ ] `SBTEST *NOT READY` et `SBTEST *FOUND SLOW` restent `PENDING` dans votre système, sans erreur ni délai dépassé.
 - [ ] `SBTEST *HOTEL` et `SBTEST *RIDE` affichent correctement leurs blocs sectoriels.
-- [ ] Une demande non confirmée se termine par `receipt.expired` après 72 heures.
+- [ ] Un reçu non confirmé se termine par `receipt.expired` après 72 heures.
 
 ## Scénarios de conformité pour les PDV
 
@@ -148,9 +148,9 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Limite de débit | PDV | 20 requêtes par seconde, pointes de 40, sur l’API des fournisseurs de reçus |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
 
-Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce PDV pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les demandes attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais une source du routage.
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce PDV pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais une source du routage.
 
 ## Journaux utiles
 
 - Les fournisseurs de PDV lisent [Lister les recherches qui vous ont été envoyées](/fr/receipt-network/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
-- Les partenaires de cartes lisent [Lister les demandes de reçus](/fr/receipt-network/reference/list-lookups), filtrées par `status`, `receiptStatus` ou `clientReference`, et [Lister les événements webhook](/fr/receipt-network/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.
+- Les partenaires de cartes lisent [Lister les transactions](/fr/receipt-network/reference/list-transactions), filtrées par `status`, `receiptStatus` ou `clientReference`, et [Lister les événements webhook](/fr/receipt-network/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.

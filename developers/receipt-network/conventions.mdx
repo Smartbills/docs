@@ -16,7 +16,7 @@ The API version is a date, sent in the `Smartbills-Version` header, not in the p
 - Breaking changes come in a new dated version. When a version is deprecated, you have 6 months to move.
 - Smartbills sends its version to the POS in the same header. A POS that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
 
-Some enums are open: `LookupReason` says so. Fall back on `status` for a value you do not know.
+Some enums are open: `EnrichmentReason` says so. Fall back on `status` for a value you do not know.
 
 ## Headers
 
@@ -29,10 +29,10 @@ Some enums are open: `LookupReason` says so. Fall back on `status` for a value y
 | `Idempotent-Replayed` | Response | `true` when the answer replays an earlier request with the same key. |
 | `ETag` | Response | On `GET` and `PUT` of `/v1/endpoint` and `/v1/merchants/{merchantId}`: the version you read. |
 | `If-Match` | Request | The `ETag` you read, on `PUT` and `DELETE` of those resources. A mismatch answers `412` with `PRECONDITION_FAILED`. |
-| `Location` | Response | The URL of a new lookup. |
+| `Location` | Response | The URL of the transaction you sent. |
 | `Retry-After` | Response | Seconds to wait, on `429` and `503`. |
 | `Content-Type` | Both | `application/json`; `application/problem+json` for errors; `application/x-ndjson` or `application/gzip` for an import file. |
-| `Accept` | Request | `application/pdf` on [Get a lookup](/receipt-network/reference/get-lookup) for the receipt as a PDF. |
+| `Accept` | Request | `application/pdf` on [Get the receipt of a transaction](/receipt-network/reference/get-transaction-receipt) for the receipt as a PDF. |
 | `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/receipt-network/authentication#smartbills-calling-the-card-partner). |
 
 ## Rate limits
@@ -41,7 +41,7 @@ Limits apply per client. Over the limit, Smartbills answers `429` with `RATE_LIM
 
 | API | Production | Sandbox |
 | --- | --- | --- |
-| Transaction Enrichment API (`/v1/lookups`, `/v1/events`) | 100 requests a second, bursts of 200 | 10 requests a second, bursts of 20 |
+| Transaction Enrichment API (`/v1/transactions`, `/v1/events`) | 100 requests a second, bursts of 200 | 10 requests a second, bursts of 20 |
 | Receipt Provider API | 20 requests a second, bursts of 40 | 5 requests a second, bursts of 10 |
 
 The sandbox is for building and certifying an integration, not for load tests.
@@ -53,13 +53,13 @@ Searches Smartbills sends to a POS follow the `maxRequestsPerSecond` the POS reg
 | What | When Smartbills tries again |
 | --- | --- |
 | A search answered `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds`, 60 to 86,400; 900 when absent. |
-| A search that failed: timeout, connection failure, `429`, `5xx` or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the lookup's `deadlineAt`. Every retry reuses the `requestId`. |
+| A search that failed: timeout, connection failure, `429`, `5xx` or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the transaction's `deadlineAt`. Every retry reuses the `requestId`. |
 | A receipt provider with 5 failed searches in a row | Paused for 30 seconds. One probe search then decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt. |
 | A webhook not answered with `2XX` | After 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours and 24 hours, then the event is marked `FAILED`. |
 
 ## Idempotency
 
-Every `POST` to Smartbills needs an `Idempotency-Key` header. Use one key per operation you mean to do once, such as one key per transaction for a lookup.
+Every `POST` to Smartbills needs an `Idempotency-Key` header. Use one key per operation you mean to do once, such as one key per transaction you send.
 
 - Smartbills keeps each key for 24 hours.
 - A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice.
@@ -74,7 +74,7 @@ Every `POST` to Smartbills needs an `Idempotency-Key` header. Use one key per op
 List endpoints return a page of results, newest first, and a cursor.
 
 ```json
-{ "data": [ { "id": "lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F", "status": "FOUND" } ], "nextCursor": "eyJiZWZvcmUiOiJsa3BfMDFKRjNaSzhRMiJ9" }
+{ "data": [ { "id": "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", "status": "FOUND" } ], "nextCursor": "eyJiZWZvcmUiOiJ0eG5fMDFKRjNaSzhRMiJ9" }
 ```
 
 - `limit` sets the page size, from 1 to 200, default 50.
@@ -125,7 +125,7 @@ Money is always an object with a decimal string and a currency, in requests and 
 
 | Prefix | What | Example |
 | --- | --- | --- |
-| `lkp_` | A lookup | `lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
+| `txn_` | A transaction you sent | `txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
 | `req_` | A search sent to a POS, and the request ID of an error | `req_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
 | `imp_` | A merchant import | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | A webhook event | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
@@ -157,7 +157,7 @@ The transaction object is the same in both directions: card partners send it to 
 
 | Limit | Value |
 | --- | --- |
-| Lookups per batch | 100 |
+| Transactions per batch | 100 |
 | Merchant batch | 1,000 operations and 5 MB |
 | Import file | 2 GB and 5,000,000 lines |
 | Acceptors per merchant | 50 |
@@ -165,7 +165,7 @@ The transaction object is the same in both directions: card partners send it to 
 | Descriptors per acceptor | 20 |
 | Line items per receipt | 1,000 |
 | Search answer, receipt included | 1 MB |
-| Lookup deadline | 72 hours by default, at most 7 days |
+| Enrichment deadline | 72 hours by default, at most 7 days |
 | Receipt held for acknowledgement | 72 hours |
 | Updates followed | 120 days |
 | Receipt changes accepted | For receipts returned in the last 180 days |

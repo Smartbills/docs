@@ -53,12 +53,12 @@ Smartbills envoie une transaction par recherche, déjà acheminée vers un march
 
 ## Rendre les nouvelles tentatives sûres
 
-Une nouvelle tentative porte le même `requestId` et un `attempt` plus élevé. Renvoyez la même réponse : gardez votre réponse par `requestId` jusqu’à l’échéance de la demande (72 heures par défaut, 7 jours au plus) et rejouez-la.
+Une nouvelle tentative porte le même `requestId` et un `attempt` plus élevé. Renvoyez la même réponse : gardez votre réponse par `requestId` jusqu’à l’échéance de la transaction (72 heures par défaut, 7 jours au plus) et rejouez-la.
 
 | Votre réponse | Tentative suivante |
 | --- | --- |
 | `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds` (de 60 à 86 400; 900 si vous l’omettez). |
-| Un échec : délai de plus de 2,5 secondes, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la demande. |
+| Un échec : délai de plus de 2,5 secondes, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. |
 | Toute autre réponse | Aucune. La réponse est finale. |
 
 Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers vous pendant 30 secondes. Une recherche de sondage décide ensuite : une réponse relance le routage, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative.

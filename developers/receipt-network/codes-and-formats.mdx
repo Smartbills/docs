@@ -7,8 +7,8 @@ noindex: true
 import HttpStatuses from '/snippets/receipt-network/en/http-statuses.mdx';
 import ErrorCodes from '/snippets/receipt-network/en/error-codes.mdx';
 import FieldErrorCodes from '/snippets/receipt-network/en/field-error-codes.mdx';
-import LookupStatuses from '/snippets/receipt-network/en/lookup-statuses.mdx';
-import LookupReasons from '/snippets/receipt-network/en/lookup-reasons.mdx';
+import TransactionStatuses from '/snippets/receipt-network/en/transaction-statuses.mdx';
+import TransactionReasons from '/snippets/receipt-network/en/transaction-reasons.mdx';
 import SearchStatuses from '/snippets/receipt-network/en/search-statuses.mdx';
 import SearchLogStatuses from '/snippets/receipt-network/en/search-log-statuses.mdx';
 import ReceiptStatuses from '/snippets/receipt-network/en/receipt-statuses.mdx';
@@ -34,17 +34,17 @@ On `VALIDATION_FAILED`, and in rejected receipts in the searches log, `errors[]`
 
 <FieldErrorCodes />
 
-## Lookup statuses
+## Transaction statuses
 
-A lookup starts `PENDING` and ends in one final status. The webhook fires when it does.
+A transaction starts `PENDING` and ends in one final status. The webhook fires when it does.
 
-<LookupStatuses />
+<TransactionStatuses />
 
-## Lookup reasons
+## Transaction reasons
 
-`reason` explains a lookup that is waiting or ended without a receipt. It is an open enum: fall back on `status` for a value you do not know.
+`reason` explains a transaction that is waiting or ended without a receipt. It is an open enum: fall back on `status` for a value you do not know.
 
-<LookupReasons />
+<TransactionReasons />
 
 ## Search statuses and reasons
 
@@ -68,7 +68,7 @@ The status of each entry in [List searches sent to you](/receipt-network/referen
 
 ## Every enum
 
-Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as `receipt.lookup.completed`. Within a version, Smartbills may add values; ignore values you do not know.
+Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as `transaction.enriched`. Within a version, Smartbills may add values; ignore values you do not know.
 
 ### Named enums
 
@@ -85,7 +85,7 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | Money | Object with a decimal string and an ISO 4217 code | `{ "amount": "27.61", "currency": "CAD" }` |
 | Timestamps, fields ending in `At` | RFC 3339 with an offset | `2026-11-14T19:42:00-05:00` |
 | Dates, fields ending in `Date` | `YYYY-MM-DD` | `2026-11-16` |
-| Smartbills IDs | Prefix and ULID | `lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
+| Smartbills IDs | Prefix and ULID | `txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
 | Countries | ISO 3166-1 alpha-2 | `CA` |
 | Locales | Language, optional region | `fr-CA` |
 | Tax rates | Percent as a decimal string | `"9.975"` |
@@ -98,9 +98,9 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Many lookups end `NOT_FOUND` with `NOT_ROUTABLE` | The merchant is not on the network yet, or you send too few routing values. | Send `acceptorId`, `terminalId`, `facilitator`, the descriptor as cleared and the location. |
-| Many lookups end `NO_MATCHING_SALE` | No identifier the POS can match on. | Send every authorization and every reference you hold. |
-| Many lookups end `MULTIPLE_FOUND` | An identifier you send points to the wrong sale, so the identifiers disagree. | Send identifiers exactly as received; leave out one you are not sure of. |
+| Many transactions end `NOT_FOUND` with `NOT_ROUTABLE` | The merchant is not on the network yet, or you send too few routing values. | Send `acceptorId`, `terminalId`, `facilitator`, the descriptor as cleared and the location. |
+| Many transactions end `NO_MATCHING_SALE` | No identifier the POS can match on. | Send every authorization and every reference you hold. |
+| Many transactions end `MULTIPLE_FOUND` | An identifier you send points to the wrong sale, so the identifiers disagree. | Send identifiers exactly as received; leave out one you are not sure of. |
 | `422` with `INSUFFICIENT_TRANSACTION_DATA` | No matching rule can be applied. | Add an identifier, an authorization code with the last four, or the first six and last four. |
 | `409` with `IDEMPOTENCY_KEY_REUSED` | The same key was used for two different transactions. | Derive the key from your transaction ID, not from a counter that resets. |
 | Webhook signatures never match | The body was parsed and re-serialized before hashing, or the timestamp and the dot were left out. | Sign the timestamp, a dot and the raw bytes. |

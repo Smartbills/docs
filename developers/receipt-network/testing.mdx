@@ -11,12 +11,12 @@ Everything is tested in the sandbox, with its own credentials, keys and webhook 
 
 ## Sandbox for card partners
 
-You do not need a real POS to test. Create a lookup whose `transaction.merchant.network.descriptor` is one of the values below: it skips routing and ends as described, with the matching webhooks.
+You do not need a real POS to test. Send a transaction whose `transaction.merchant.network.descriptor` is one of the values below: it skips routing and ends as described, with the matching webhooks.
 
 <SandboxScenarios />
 
-```bash A FOUND lookup in the sandbox
-curl -X POST "$SMARTBILLS_BASE_URL/v1/lookups" \
+```bash A FOUND transaction in the sandbox
+curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions/enrich" \
   -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
   -H "Smartbills-Version: 2027-01-15" \
   -H "Idempotency-Key: test-found-0001" \
@@ -43,7 +43,7 @@ What to check:
 - [ ] `SBTEST *REVOKED` deletes your stored receipt.
 - [ ] `SBTEST *NOT READY` and `SBTEST *FOUND SLOW` stay `PENDING` in your system without errors or timeouts.
 - [ ] `SBTEST *HOTEL` and `SBTEST *RIDE` show their industry blocks correctly.
-- [ ] A lookup left unacknowledged ends with `receipt.expired` after 72 hours.
+- [ ] A receipt left unacknowledged ends with `receipt.expired` after 72 hours.
 
 ## Conformance scenarios for POS providers
 
@@ -148,9 +148,9 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Rate limit | POS | 20 requests a second, bursts of 40, on the Receipt Provider API |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |
 
-After 5 failed searches in a row, Smartbills pauses searches to that POS for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Lookups wait instead of failing. The health check is for monitoring only and never takes a source out of routing.
+After 5 failed searches in a row, Smartbills pauses searches to that POS for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. The health check is for monitoring only and never takes a source out of routing.
 
 ## Logs that help
 
 - POS providers read [List searches sent to you](/receipt-network/reference/list-searches): the last 30 days, with status, reason, match rule and confidence, routing tier, attempts, duration and HTTP status. `REJECTED` entries list why Smartbills refused your receipt. No transaction or card data is kept in this log.
-- Card partners read [List lookups](/receipt-network/reference/list-lookups), filtered by `status`, `receiptStatus` or `clientReference`, and [List webhook events](/receipt-network/reference/list-events) for each delivery, its attempts and the last status code your endpoint answered.
+- Card partners read [List transactions](/receipt-network/reference/list-transactions), filtered by `status`, `receiptStatus` or `clientReference`, and [List webhook events](/receipt-network/reference/list-events) for each delivery, its attempts and the last status code your endpoint answered.

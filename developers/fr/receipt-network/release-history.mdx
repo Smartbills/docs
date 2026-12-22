@@ -10,9 +10,9 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 
 **API d’enrichissement des transactions**
 
-- Demandes de reçus : en créer une ou jusqu’à 100, les obtenir, les lister, les annuler et en confirmer la réception.
+- Transactions : en enrichir une ou jusqu’à 100, les obtenir, les lister et les annuler; obtenir le reçu et en confirmer la réception.
 - Usages `EXPENSE`, `CARDHOLDER_VIEW` et `DISPUTE`.
-- Reçus livrés seulement par webhook signé : `receipt.lookup.completed`, `receipt.updated`, `receipt.revoked` et `receipt.expired`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
+- Reçus livrés seulement par webhook signé : `transaction.enriched`, `receipt.updated`, `receipt.revoked` et `receipt.expired`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
 - Journal de livraison des webhooks, gardé 13 mois, et renvoi d’un événement.
 - `match.confidence` sur chaque appariement : `CERTAIN`, `STRONG` ou `LIKELY`.
 - Reçus gardés 72 heures en attente de confirmation; mises à jour suivies 120 jours sur demande.

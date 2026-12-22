@@ -8,11 +8,11 @@ Most fields are optional, but each one you send makes a match more likely or a r
 
 ## For card partners: the transaction
 
-Only `type`, `amounts.total`, `transactedAt` and the `merchant` object are required. A POS can only match on what you send, and Smartbills can only route on what you send. A lookup with too little to apply any matching rule answers `422` with `INSUFFICIENT_TRANSACTION_DATA`.
+Only `type`, `amounts.total`, `transactedAt` and the `merchant` object are required. A POS can only match on what you send, and Smartbills can only route on what you send. A transaction with too little to apply any matching rule answers `422` with `INSUFFICIENT_TRANSACTION_DATA`.
 
 ### Send these to be routed
 
-Routing finds the POS that registered the merchant. The stronger the routing values, the fewer lookups end `NOT_ROUTABLE`.
+Routing finds the POS that registered the merchant. The stronger the routing values, the fewer transactions end `NOT_ROUTABLE`.
 
 | Field | Network source | Routing tier it unlocks |
 | --- | --- | --- |
@@ -58,11 +58,11 @@ Send identifiers exactly as you received them. A wrong identifier is worse than 
 
 For a `BANK` line from a statement, you usually have the amount, the posting date, the descriptor and sometimes the last four. `descriptor` is required for `BANK`. Matching uses `AMOUNT_DATE_LAST4`, a `LIKELY` match. Expect fewer matches than for card transactions.
 
-### Other lookup fields
+### Other request fields
 
 | Field | Recommendation |
 | --- | --- |
-| `clientReference` | Always set it to your own transaction ID. It is how you reconcile with [List lookups](/receipt-network/reference/list-lookups). |
+| `clientReference` | Always set it to your own transaction ID. It is how you reconcile with [List transactions](/receipt-network/reference/list-transactions). |
 | `purpose` | The real reason. It changes what a receipt may contain. |
 | `locale` | The cardholder's language, such as `fr-CA`. |
 | `followUpdates` | `true` for expense and dispute uses, where refunds and revocations matter. |

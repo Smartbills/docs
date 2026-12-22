@@ -8,11 +8,11 @@ La plupart des champs sont facultatifs, mais chacun rend un appariement plus pro
 
 ## Pour les partenaires de cartes : la transaction
 
-Seuls `type`, `amounts.total`, `transactedAt` et l’objet `merchant` sont obligatoires. Un PDV ne peut apparier qu’avec ce que vous envoyez, et Smartbills ne peut acheminer qu’avec ce que vous envoyez. Une demande trop pauvre pour qu’une règle d’appariement s’applique répond `422` avec `INSUFFICIENT_TRANSACTION_DATA`.
+Seuls `type`, `amounts.total`, `transactedAt` et l’objet `merchant` sont obligatoires. Un PDV ne peut apparier qu’avec ce que vous envoyez, et Smartbills ne peut acheminer qu’avec ce que vous envoyez. Une transaction trop pauvre pour qu’une règle d’appariement s’applique répond `422` avec `INSUFFICIENT_TRANSACTION_DATA`.
 
 ### Pour être acheminé
 
-Le routage trouve le PDV qui a inscrit le marchand. Plus les valeurs de routage sont fortes, moins de demandes finissent `NOT_ROUTABLE`.
+Le routage trouve le PDV qui a inscrit le marchand. Plus les valeurs de routage sont fortes, moins de transactions finissent `NOT_ROUTABLE`.
 
 | Champ | Source réseau | Niveau de routage obtenu |
 | --- | --- | --- |
@@ -58,11 +58,11 @@ Envoyez les identifiants exactement tels que reçus. Un identifiant erroné est 
 
 Pour une ligne `BANK` tirée d’un relevé, vous avez en général le montant, la date de comptabilisation, le libellé et parfois les quatre derniers chiffres. `descriptor` est obligatoire pour `BANK`. L’appariement utilise `AMOUNT_DATE_LAST4`, un appariement `LIKELY`. Attendez-vous à moins de résultats que pour les transactions par carte.
 
-### Autres champs de la demande
+### Autres champs de la requête
 
 | Champ | Recommandation |
 | --- | --- |
-| `clientReference` | Mettez toujours votre propre identifiant de transaction. C’est ce qui permet le rapprochement avec [Lister les demandes de reçus](/fr/receipt-network/reference/list-lookups). |
+| `clientReference` | Mettez toujours votre propre identifiant de transaction. C’est ce qui permet le rapprochement avec [Lister les transactions](/fr/receipt-network/reference/list-transactions). |
 | `purpose` | La vraie raison. Elle change ce qu’un reçu peut contenir. |
 | `locale` | La langue du titulaire, comme `fr-CA`. |
 | `followUpdates` | `true` pour les dépenses et les litiges, où remboursements et révocations comptent. |

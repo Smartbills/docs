@@ -135,14 +135,15 @@
                 "group": "Transaction Enrichment API",
                 "pages": [
                   {
-                    "group": "Lookups",
+                    "group": "Transactions",
                     "pages": [
-                      "receipt-network/reference/list-lookups",
-                      "receipt-network/reference/create-lookup",
-                      "receipt-network/reference/create-lookups-batch",
-                      "receipt-network/reference/get-lookup",
-                      "receipt-network/reference/cancel-lookup",
-                      "receipt-network/reference/acknowledge-lookup"
+                      "receipt-network/reference/enrich-transaction",
+                      "receipt-network/reference/enrich-transactions-batch",
+                      "receipt-network/reference/list-transactions",
+                      "receipt-network/reference/get-transaction",
+                      "receipt-network/reference/get-transaction-receipt",
+                      "receipt-network/reference/acknowledge-receipt",
+                      "receipt-network/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -214,7 +215,7 @@
               {
                 "group": "Webhook events",
                 "pages": [
-                  "receipt-network/reference/event-lookup-completed",
+                  "receipt-network/reference/event-transaction-enriched",
                   "receipt-network/reference/event-receipt-updated",
                   "receipt-network/reference/event-receipt-revoked",
                   "receipt-network/reference/event-receipt-expired"
@@ -321,14 +322,15 @@
                 "group": "API d’enrichissement des transactions",
                 "pages": [
                   {
-                    "group": "Demandes de reçus",
+                    "group": "Transactions",
                     "pages": [
-                      "fr/receipt-network/reference/list-lookups",
-                      "fr/receipt-network/reference/create-lookup",
-                      "fr/receipt-network/reference/create-lookups-batch",
-                      "fr/receipt-network/reference/get-lookup",
-                      "fr/receipt-network/reference/cancel-lookup",
-                      "fr/receipt-network/reference/acknowledge-lookup"
+                      "fr/receipt-network/reference/enrich-transaction",
+                      "fr/receipt-network/reference/enrich-transactions-batch",
+                      "fr/receipt-network/reference/list-transactions",
+                      "fr/receipt-network/reference/get-transaction",
+                      "fr/receipt-network/reference/get-transaction-receipt",
+                      "fr/receipt-network/reference/acknowledge-receipt",
+                      "fr/receipt-network/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -400,7 +402,7 @@
               {
                 "group": "Événements webhook",
                 "pages": [
-                  "fr/receipt-network/reference/event-lookup-completed",
+                  "fr/receipt-network/reference/event-transaction-enriched",
                   "fr/receipt-network/reference/event-receipt-updated",
                   "fr/receipt-network/reference/event-receipt-revoked",
                   "fr/receipt-network/reference/event-receipt-expired"
@@ -448,6 +450,62 @@
     {
       "source": "/fr",
       "destination": "/fr/receipt-network/introduction"
+    },
+    {
+      "source": "/receipt-network/reference/create-lookup",
+      "destination": "/receipt-network/reference/enrich-transaction"
+    },
+    {
+      "source": "/receipt-network/reference/create-lookups-batch",
+      "destination": "/receipt-network/reference/enrich-transactions-batch"
+    },
+    {
+      "source": "/receipt-network/reference/list-lookups",
+      "destination": "/receipt-network/reference/list-transactions"
+    },
+    {
+      "source": "/receipt-network/reference/get-lookup",
+      "destination": "/receipt-network/reference/get-transaction"
+    },
+    {
+      "source": "/receipt-network/reference/cancel-lookup",
+      "destination": "/receipt-network/reference/cancel-transaction"
+    },
+    {
+      "source": "/receipt-network/reference/acknowledge-lookup",
+      "destination": "/receipt-network/reference/acknowledge-receipt"
+    },
+    {
+      "source": "/receipt-network/reference/event-lookup-completed",
+      "destination": "/receipt-network/reference/event-transaction-enriched"
+    },
+    {
+      "source": "/fr/receipt-network/reference/create-lookup",
+      "destination": "/fr/receipt-network/reference/enrich-transaction"
+    },
+    {
+      "source": "/fr/receipt-network/reference/create-lookups-batch",
+      "destination": "/fr/receipt-network/reference/enrich-transactions-batch"
+    },
+    {
+      "source": "/fr/receipt-network/reference/list-lookups",
+      "destination": "/fr/receipt-network/reference/list-transactions"
+    },
+    {
+      "source": "/fr/receipt-network/reference/get-lookup",
+      "destination": "/fr/receipt-network/reference/get-transaction"
+    },
+    {
+      "source": "/fr/receipt-network/reference/cancel-lookup",
+      "destination": "/fr/receipt-network/reference/cancel-transaction"
+    },
+    {
+      "source": "/fr/receipt-network/reference/acknowledge-lookup",
+      "destination": "/fr/receipt-network/reference/acknowledge-receipt"
+    },
+    {
+      "source": "/fr/receipt-network/reference/event-lookup-completed",
+      "destination": "/fr/receipt-network/reference/event-transaction-enriched"
     }
   ],
   "contextual": {

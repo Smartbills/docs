@@ -5,4 +5,4 @@
 | `X-Smartbills-Timestamp` | Oui | Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes. |
 | `X-Smartbills-Signature-V2` | Oui | HMAC-SHA256 en base64 de`{timestamp}.{corps brut}`avec votre secret de signature. |
 | `X-Smartbills-Event-Id` | Oui | Dédoublonnez sur cette valeur; les livraisons arrivent au moins une fois. |
-| `X-Smartbills-Event-Type` | Oui | Le type d’événement, comme`receipt.lookup.completed`. |
+| `X-Smartbills-Event-Type` | Oui | Le type d’événement, comme`transaction.enriched`. |

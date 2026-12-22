@@ -7,8 +7,8 @@ noindex: true
 import HttpStatuses from '/snippets/receipt-network/fr/http-statuses.mdx';
 import ErrorCodes from '/snippets/receipt-network/fr/error-codes.mdx';
 import FieldErrorCodes from '/snippets/receipt-network/fr/field-error-codes.mdx';
-import LookupStatuses from '/snippets/receipt-network/fr/lookup-statuses.mdx';
-import LookupReasons from '/snippets/receipt-network/fr/lookup-reasons.mdx';
+import TransactionStatuses from '/snippets/receipt-network/fr/transaction-statuses.mdx';
+import TransactionReasons from '/snippets/receipt-network/fr/transaction-reasons.mdx';
 import SearchStatuses from '/snippets/receipt-network/fr/search-statuses.mdx';
 import SearchLogStatuses from '/snippets/receipt-network/fr/search-log-statuses.mdx';
 import ReceiptStatuses from '/snippets/receipt-network/fr/receipt-statuses.mdx';
@@ -34,17 +34,17 @@ Sur `VALIDATION_FAILED`, et dans les reçus refusés du journal des recherches, 
 
 <FieldErrorCodes />
 
-## Statuts des demandes
+## Statuts des transactions
 
-Une demande commence `PENDING` et se termine dans un statut final. Le webhook part à ce moment.
+Une transaction commence `PENDING` et se termine dans un statut final. Le webhook part à ce moment.
 
-<LookupStatuses />
+<TransactionStatuses />
 
-## Raisons des demandes
+## Raisons des transactions
 
-`reason` explique une demande en attente ou terminée sans reçu. C’est une énumération ouverte : rabattez-vous sur `status` pour une valeur inconnue.
+`reason` explique une transaction en attente ou terminée sans reçu. C’est une énumération ouverte : rabattez-vous sur `status` pour une valeur inconnue.
 
-<LookupReasons />
+<TransactionReasons />
 
 ## Statuts et raisons de recherche
 
@@ -68,7 +68,7 @@ Le statut de chaque entrée de [Lister les recherches qui vous ont été envoyé
 
 ## Toutes les énumérations
 
-Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, des noms à points comme `receipt.lookup.completed`. Dans une même version, Smartbills peut ajouter des valeurs; ignorez celles que vous ne connaissez pas.
+Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, des noms à points comme `transaction.enriched`. Dans une même version, Smartbills peut ajouter des valeurs; ignorez celles que vous ne connaissez pas.
 
 ### Énumérations nommées
 
@@ -85,7 +85,7 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 | Montants | Objet avec une chaîne décimale et un code ISO 4217 | `{ "amount": "27.61", "currency": "CAD" }` |
 | Horodatages, champs en `At` | RFC 3339 avec décalage | `2026-11-14T19:42:00-05:00` |
 | Dates, champs en `Date` | `YYYY-MM-DD` | `2026-11-16` |
-| Identifiants Smartbills | Préfixe et ULID | `lkp_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
+| Identifiants Smartbills | Préfixe et ULID | `txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
 | Pays | ISO 3166-1 alpha-2 | `CA` |
 | Langues | Langue, région facultative | `fr-CA` |
 | Taux de taxe | Pourcentage en chaîne décimale | `"9.975"` |
@@ -98,9 +98,9 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 
 | Symptôme | Cause probable | Correction |
 | --- | --- | --- |
-| Beaucoup de demandes finissent `NOT_FOUND` avec `NOT_ROUTABLE` | Le marchand n’est pas encore sur le réseau, ou vous envoyez trop peu de valeurs de routage. | Envoyez `acceptorId`, `terminalId`, `facilitator`, le libellé tel que compensé et l’emplacement. |
-| Beaucoup de demandes finissent `NO_MATCHING_SALE` | Aucun identifiant sur lequel le PDV peut apparier. | Envoyez chaque autorisation et chaque référence que vous avez. |
-| Beaucoup de demandes finissent `MULTIPLE_FOUND` | Un identifiant envoyé pointe vers la mauvaise vente, donc les identifiants divergent. | Envoyez les identifiants tels que reçus; omettez celui dont vous doutez. |
+| Beaucoup de transactions finissent `NOT_FOUND` avec `NOT_ROUTABLE` | Le marchand n’est pas encore sur le réseau, ou vous envoyez trop peu de valeurs de routage. | Envoyez `acceptorId`, `terminalId`, `facilitator`, le libellé tel que compensé et l’emplacement. |
+| Beaucoup de transactions finissent `NO_MATCHING_SALE` | Aucun identifiant sur lequel le PDV peut apparier. | Envoyez chaque autorisation et chaque référence que vous avez. |
+| Beaucoup de transactions finissent `MULTIPLE_FOUND` | Un identifiant envoyé pointe vers la mauvaise vente, donc les identifiants divergent. | Envoyez les identifiants tels que reçus; omettez celui dont vous doutez. |
 | `422` avec `INSUFFICIENT_TRANSACTION_DATA` | Aucune règle d’appariement ne peut s’appliquer. | Ajoutez un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres. |
 | `409` avec `IDEMPOTENCY_KEY_REUSED` | La même clé a servi pour deux transactions différentes. | Dérivez la clé de votre identifiant de transaction, pas d’un compteur qui se réinitialise. |
 | Les signatures de webhook ne correspondent jamais | Le corps a été décodé et resérialisé avant le hachage, ou l’horodatage et le point ont été omis. | Signez l’horodatage, un point et les octets bruts. |
