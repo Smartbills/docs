@@ -71,7 +71,6 @@
         "tabs": [
           {
             "tab": "Documentation",
-            "icon": "book-open",
             "groups": [
               {
                 "group": "Welcome",
@@ -125,7 +124,6 @@
           },
           {
             "tab": "API reference",
-            "icon": "code",
             "groups": [
               {
                 "group": "Overview",
@@ -232,7 +230,6 @@
           },
           {
             "tab": "SDKs",
-            "icon": "cubes",
             "groups": [
               {
                 "group": "Libraries and starters",
@@ -244,7 +241,6 @@
           },
           {
             "tab": "Changelog",
-            "icon": "clock-rotate-left",
             "groups": [
               {
                 "group": "Receipt network",
@@ -261,7 +257,6 @@
         "tabs": [
           {
             "tab": "Documentation",
-            "icon": "book-open",
             "groups": [
               {
                 "group": "Bienvenue",
@@ -315,7 +310,6 @@
           },
           {
             "tab": "Référence de l’API",
-            "icon": "code",
             "groups": [
               {
                 "group": "Vue d’ensemble",
@@ -422,7 +416,6 @@
           },
           {
             "tab": "SDK",
-            "icon": "cubes",
             "groups": [
               {
                 "group": "Bibliothèques et projets de départ",
@@ -434,7 +427,6 @@
           },
           {
             "tab": "Journal des modifications",
-            "icon": "clock-rotate-left",
             "groups": [
               {
                 "group": "Réseau de reçus",
