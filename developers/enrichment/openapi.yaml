@@ -77,6 +77,8 @@ servers:
 security:
   - oauth2: []
 tags:
+  - name: Authentication
+    description: Exchange a signed client assertion for an access token.
   - name: Transactions
     description: Card platforms send transactions and get their itemized receipts.
   - name: Endpoint
@@ -96,6 +98,8 @@ tags:
   - name: Events
     description: Webhooks Smartbills sends, their delivery log and redelivery.
 x-tagGroups:
+  - name: Authentication
+    tags: [Authentication]
   - name: Get receipts
     tags: [Transactions, Events]
   - name: Supply receipts
@@ -104,6 +108,59 @@ x-tagGroups:
     tags: [Endpoints you host]
 
 paths:
+  /connect/token:
+    post:
+      tags: [Authentication]
+      operationId: createAccessToken
+      summary: Get an access token
+      servers:
+        - url: https://api.smartbills.io/auth
+          description: The authorization server, for production and the sandbox
+      description: |
+        Exchanges a client assertion, a JWT you sign with your private key, for the access token every other call
+        needs. This is the OAuth 2.0 client credentials grant with `private_key_jwt` client authentication (RFC 7523).
+
+        The sandbox and production share this URL, each with its own client ID and key.
+
+        Send the token as `Authorization: Bearer` on every call, and reuse it until shortly before `expires_in` runs
+        out. There is no refresh token: sign a new assertion, with a new `jti`, and ask again.
+
+        This endpoint follows the OAuth standard, not the conventions of the rest of the API: the body is a form, not
+        JSON, errors are `{ "error": "..." }`, not RFC 9457 problems, and it takes neither `Idempotency-Key` nor
+        `Smartbills-Version`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/AccessTokenRequest' }
+      responses:
+        '200':
+          description: An access token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '400':
+          description: No token. `error` says why.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessTokenError' }
+              examples:
+                invalidClient:
+                  summary: The client assertion was refused
+                  value: { error: invalid_client }
+                invalidScope:
+                  summary: A scope your client does not hold
+                  value: { error: invalid_scope }
+        '429':
+          description: Too many token requests, over 60 a minute from one address. Retry after `Retry-After` seconds, and reuse tokens until they expire.
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessTokenError' }
+              example: { error: slow_down }
+
   /v1/transactions:
     post:
       tags: [Transactions]
@@ -2944,6 +3001,49 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    AccessTokenRequest:
+      type: object
+      required: [grant_type, client_id, client_assertion_type, client_assertion]
+      properties:
+        grant_type: { type: string, const: client_credentials, description: "Always `client_credentials`." }
+        client_id: { type: string, description: "Your client ID in this environment.", examples: [receipt-partner-acme] }
+        client_assertion_type:
+          type: string
+          const: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
+          description: "Always `urn:ietf:params:oauth:client-assertion-type:jwt-bearer`."
+        client_assertion:
+          type: string
+          description: |
+            The JWT you signed with your private key. Each one works once and lives at most 5 minutes. Its `aud` is
+            the issuer, `https://api.smartbills.io/auth`, not the URL of this endpoint.
+          examples: [eyJhbGciOiJFUzI1NiIsInR5cCI6ImNsaWVudC1hdXRoZW50aWNhdGlvbitqd3QiLCJraWQiOiJrZXktMSJ9...]
+        scope:
+          type: string
+          description: "The scopes you need, separated by spaces. When absent, the token carries every scope your client holds."
+          examples: ["receipts.transactions.write receipts.transactions.read"]
+    AccessToken:
+      type: object
+      required: [access_token, expires_in, token_type, scope]
+      properties:
+        access_token: { type: string, description: "Send it as `Authorization: Bearer`. Treat it as opaque.", examples: [eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCJ9...] }
+        expires_in: { type: integer, description: "Seconds until the token expires: 600, 10 minutes. Read it rather than hard-coding it.", examples: [600] }
+        token_type: { type: string, const: Bearer, description: "Always `Bearer`." }
+        scope: { type: string, description: "The scopes the token carries, separated by spaces, in any order.", examples: ["receipts.transactions.read receipts.transactions.write"] }
+    AccessTokenError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: |
+            - `invalid_client`: the client assertion was refused, or your client is disabled. The reason is never
+              given: check the assertion's `aud` and `typ` first, then its `jti`, `exp` and `kid`.
+            - `invalid_scope`: you asked for a scope your client does not hold. No token is issued, even when the
+              other scopes are fine.
+            - `invalid_request`: the request is malformed, for example a JSON body instead of a form.
+            - `unsupported_grant_type`: `grant_type` is missing or is not `client_credentials`.
+            - `slow_down`: too many token requests (`429`).
+          enum: [invalid_client, invalid_scope, invalid_request, unsupported_grant_type, slow_down]
     Money:
       type: object
       required: [amount, currency]

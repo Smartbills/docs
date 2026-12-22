@@ -148,7 +148,9 @@
               },
               {
                 "group": "Access tokens",
-                "pages": []
+                "pages": [
+                  "enrichment/reference/create-access-token"
+                ]
               },
               {
                 "group": "Receipt Enrichment API",
@@ -345,7 +347,9 @@
               },
               {
                 "group": "Jetons d’accès",
-                "pages": []
+                "pages": [
+                  "fr/enrichment/reference/create-access-token"
+                ]
               },
               {
                 "group": "API d’enrichissement de reçus",
