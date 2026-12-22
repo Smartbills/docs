@@ -32,7 +32,7 @@ Smartbills uses the OAuth 2.0 client credentials grant with `private_key_jwt` cl
     A JWT signed with your private key. The authorization server refuses it unless every line of the table below holds.
   </Step>
   <Step title="Ask for a token">
-    Post the assertion to the token URL with the scopes you need. Send the token as `Authorization: Bearer` followed by the token on every call, and reuse it until shortly before `expires_in` runs out.
+    Post the assertion to the token URL with the scopes you need: see [Get an access token](/enrichment/reference/create-access-token). Send the token as `Authorization: Bearer` followed by the token on every call, and reuse it until shortly before `expires_in` runs out. A token lasts 10 minutes, and there is no refresh token: sign a new assertion and ask again.
   </Step>
 </Steps>
 
@@ -46,7 +46,7 @@ Smartbills uses the OAuth 2.0 client credentials grant with `private_key_jwt` cl
 | `jti` | New for each assertion. A `jti` you already used is refused. |
 | `iat`, `exp` | `iat` now and `exp` at most 5 minutes later. The server allows 30 seconds of clock skew. |
 
-A refused assertion gets the OAuth error `invalid_client`, without the reason: check the `aud` and `typ` first.
+A refused assertion gets `400` with the OAuth error `invalid_client`, without the reason: check the `aud` and `typ` first. Errors from the token URL follow the OAuth format, `{ "error": "invalid_client" }`, not the RFC 9457 format of the rest of the API.
 
 <CodeGroup>
 ```bash Shell
@@ -68,10 +68,12 @@ const AUTH_ISSUER = process.env.SMARTBILLS_AUTH_ISSUER; // the assertion's aud, 
 const CLIENT_ID = process.env.SMARTBILLS_CLIENT_ID;
 const KEY = await importPKCS8(process.env.SMARTBILLS_PRIVATE_KEY, 'ES256');
 
-let cached = { token: null, until: 0 };
+const cache = new Map(); // one token per set of scopes
 
 export async function smartbillsToken(scopes) {
-  if (cached.token && Date.now() < cached.until) return cached.token;
+  const scope = [...scopes].sort().join(' ');
+  const cached = cache.get(scope);
+  if (cached && Date.now() < cached.until) return cached.token;
   const assertion = await new SignJWT({})
     .setProtectedHeader({ alg: 'ES256', typ: 'client-authentication+jwt', kid: process.env.SMARTBILLS_KEY_ID })
     .setIssuer(CLIENT_ID)
@@ -89,13 +91,13 @@ export async function smartbillsToken(scopes) {
       client_id: CLIENT_ID,
       client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
       client_assertion: assertion,
-      scope: scopes.join(' '),
+      scope,
     }),
   });
   if (!res.ok) throw new Error(`Token request failed: ${res.status}`);
   const body = await res.json();
-  cached = { token: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 };
-  return cached.token;
+  cache.set(scope, { token: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 });
+  return body.access_token;
 }
 ```
 </CodeGroup>
@@ -105,6 +107,17 @@ export async function smartbillsToken(scopes) {
 Ask only for the scopes you need. A call without the right scope answers `403` with `FORBIDDEN`.
 
 <Scopes />
+
+### Rotate your key
+
+Your client can hold up to five public keys at once, so you can change keys without interrupting your calls.
+
+1. Generate a new key pair, with a `kid` you have not used.
+2. Send Smartbills the new public key and wait until we confirm it is registered. The old key keeps working.
+3. Sign your assertions with the new key and its `kid`.
+4. Once nothing signs with the old key, ask Smartbills to remove it.
+
+If a private key leaks, tell Smartbills right away so we can remove its public key. No new token can then be obtained with it; tokens already issued expire within 10 minutes.
 
 ## Smartbills calling the source
 

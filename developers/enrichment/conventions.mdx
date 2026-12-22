@@ -25,7 +25,7 @@ Some enums are open: `TransactionReason` says so. Fall back on `status` for a va
 | `Authorization` | Request | `Bearer` and a token: an OAuth token to Smartbills, Smartbills' ES256 JWT to the source. |
 | `Smartbills-Version` | Both | The dated API version. Every response from Smartbills carries it. |
 | `Smartbills-Request-Id` | Response, and request to the source | On every response from Smartbills: quote it to support. On a search sent to the source: the `searchId` of the search. |
-| `Idempotency-Key` | Request | Required on every `POST` to Smartbills. 8 to 255 characters. |
+| `Idempotency-Key` | Request | Required on every `POST` to Smartbills, except to get an access token. 8 to 255 characters. |
 | `Idempotent-Replayed` | Response | `true` when the answer replays an earlier request with the same key. |
 | `ETag` | Response | On `GET` and `PUT` of `/v1/endpoint` and `/v1/merchants/{merchantId}`: the version you read. |
 | `If-Match` | Request | The `ETag` you read, on `PUT` and `DELETE` of those resources. A mismatch answers `412` with `PRECONDITION_FAILED`. |
@@ -61,7 +61,7 @@ Searches Smartbills sends to a source follow the `maxRequestsPerSecond` the sour
 
 ## Idempotency
 
-Every `POST` to Smartbills needs an `Idempotency-Key` header. Use one key per operation you mean to do once, such as one key per transaction you send.
+Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an access token](/enrichment/reference/create-access-token). Use one key per operation you mean to do once, such as one key per transaction you send.
 
 - Smartbills keeps each key for 24 hours.
 - A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice. For [Find the receipt of a transaction](/enrichment/reference/find-receipt), it returns the transaction as it is now: use it when the connection drops.
@@ -87,7 +87,7 @@ List endpoints return a page of results, newest first, and a cursor.
 
 ## Errors
 
-Errors follow RFC 9457 (`application/problem+json`) in both directions: from Smartbills to you, and from the source to Smartbills.
+Errors follow RFC 9457 (`application/problem+json`) in both directions: from Smartbills to you, and from the source to Smartbills. The one exception is [Get an access token](/enrichment/reference/create-access-token), which returns OAuth errors.
 
 ```json
 {
