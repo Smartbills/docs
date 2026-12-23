@@ -123,7 +123,7 @@ Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps 
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider';
+import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // votre propre code
 
 const app = express();

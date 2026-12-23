@@ -1,4 +1,4 @@
-import type { Receipt, MatchRule, Transaction } from '@smartbills/receipt-provider';
+import type { Receipt, MatchRule, Transaction } from '@smartbills/receipt-provider-sdk';
 
 interface Sale { id: string; paymentId: string; withdrawn: boolean }
 declare const pos: { findSales(query: { merchantId?: string; retrievalReferenceNumber: string }): Promise<Sale[]> };
@@ -18,7 +18,7 @@ async function findMatches(transaction: Transaction) {
 
 // [start hostedReceiptSearch]
 import express from 'express';
-import { SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem, type SearchRequest } from '@smartbills/receipt-provider';
+import { SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem, type SearchRequest } from '@smartbills/receipt-provider-sdk';
 
 const app = express();
 const verifier = new SmartbillsTokenVerifier({
@@ -43,7 +43,7 @@ app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
 // [end hostedReceiptSearch]
 
 // [start hostedGetReceipt]
-import { problem } from '@smartbills/receipt-provider';
+import { problem } from '@smartbills/receipt-provider-sdk';
 
 app.get('/receipts/:receiptId', async (req, res) => {
   const pathAndQuery = req.url;
@@ -59,7 +59,7 @@ app.get('/receipts/:receiptId', async (req, res) => {
 // [end hostedGetReceipt]
 
 // [start hostedHealth]
-import { health } from '@smartbills/receipt-provider';
+import { health } from '@smartbills/receipt-provider-sdk';
 
 app.get('/health', (_req, res) => {
   res.json(health('UP'));

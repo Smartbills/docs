@@ -123,7 +123,7 @@ When the search cannot run, answer an error with an RFC 9457 body:
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider';
+import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // your own code
 
 const app = express();
