@@ -71,10 +71,6 @@ Descriptors starting with `SBTEST *` that end a sandbox transaction as described
 
 A card or bank transaction you send to get its receipt. The answer is `200` with the result when it is ready in time, or `202` with the transaction `PENDING`, and the result then arrives by webhook. [More](/enrichment/reference/find-receipt)
 
-## Watch
-
-`watch.until` on a search: until that date, the provider reports the changes of the receipt it returned. [More](/enrichment/guides/receipt-updates)
-
 ## Webhook
 
 A signed event Smartbills sends to a card platform: `receipt.found`, `receipt.not_found`, `receipt.updated` or `receipt.revoked`. [More](/enrichment/guides/webhooks-and-events)

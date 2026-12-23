@@ -133,8 +133,8 @@ sequenceDiagram
 
 ## Opt-outs and sensitive categories
 
-- A merchant can opt out in your settings or on request. Apply it within 24 hours by setting `status` to `OPTED_OUT`. Do not delete the merchant: a deleted merchant comes back on your next sync.
-- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within 24 hours too: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which opts the merchant out of everything.
+- A merchant can opt out in your settings or on request. Always accept it, and set `status` to `OPTED_OUT` as soon as the merchant asks, within the time set in your agreement. Do not delete the merchant: a deleted merchant comes back on your next sync.
+- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within the same time: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which opts the merchant out of everything.
 - A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`; Smartbills marks the merchant opted out.
 - Sensitive categories are excluded by default unless the merchant opts in: medical and dental (MCC 8011 to 8099), pharmacies (5912), counselling and social services (8351, 8398), legal services (8111), dating (7273), gambling (7995) and adult content.
 - Card platforms never learn that a merchant opted out, of everything or of one use, or was excluded. They see `NOT_ROUTABLE`.

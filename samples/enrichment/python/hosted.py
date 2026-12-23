@@ -22,7 +22,7 @@ class Pos:
 pos = Pos()
 
 
-def save_watch(sale: Sale, until: str) -> None: ...
+def mark_shared(sale: Sale) -> None: ...
 def get_sale(merchant_id: str, receipt_id: str) -> Sale | None: ...
 def build_receipt(sale: Sale) -> Any: ...
 
@@ -67,7 +67,7 @@ async def search(request: Request) -> JSONResponse:
         return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))
 
     match = matches[0]
-    save_watch(match.sale, body["watch"]["until"])
+    mark_shared(match.sale)
     return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
 # [end hostedReceiptSearch]
 

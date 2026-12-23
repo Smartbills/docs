@@ -43,8 +43,8 @@ info:
     merchant's `/receipts`, where a batch counts each of its transactions; 20 a second with bursts of 40 on every other endpoint. The sandbox
     allows 10 a second with bursts of 20 on all of them. Over the limit: `429 RATE_LIMITED`; wait for the seconds
     in `Retry-After`. Need more? Smartbills raises the transaction limit for your application on request.
-    In the other direction, Smartbills sets how many searches a second it sends a receipt provider, 50 to start:
-    `maxRequestsPerSecond` of `GET /v1/endpoint`.
+    In the other direction, Smartbills sends a receipt provider at most 100 searches a second to start, and can change
+    that on request. A provider that gets too many answers `429` with `Retry-After`.
 
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a receipt provider answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
@@ -2247,8 +2247,8 @@ paths:
         After a refund, an exchange or a correction, send the whole receipt as it now stands. Every
         card platform that has it gets a `receipt.updated` webhook with it.
 
-        **Which receipts to send**: only those you returned as `FOUND` in a search, until the `watch.until` of that
-        search. Save `watch.until` on the sale when you answer; a sale without it never needs a call.
+        **Which receipts to send**: only those you returned as `FOUND` in a search. Mark the sale when you answer; a sale
+        without the mark never needs a call.
 
         The receipt is checked right away and errors come back as `422`. Otherwise the answer is `204`, whether or
         not a card platform has the receipt. A receipt nobody has isn't kept.
@@ -2319,7 +2319,7 @@ paths:
         never charged.
 
         Final: later updates of the receipt are ignored. Required of every provider, for the receipts it returned as
-        `FOUND`, until `watch.until`. Always `204`, whether or not a card platform has the receipt. In the sandbox,
+        `FOUND`. Always `204`, whether or not a card platform has the receipt. In the sandbox,
         one withdrawal passes the `RECEIPT_WITHDRAWN` scenario of your certification.
       security: [{ oauth2: [receipts.receipt_changes.write] }]
       parameters:
@@ -2419,7 +2419,7 @@ paths:
               if (matches.length > 1) return res.json(SearchAnswers.multipleFound(request, matches.length));
 
               const { sale, rule, paymentId } = matches[0];
-              await saveWatch(sale, request.watch.until);
+              await markShared(sale);
               return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
             });
         - lang: python
@@ -2453,7 +2453,7 @@ paths:
                     return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))
 
                 match = matches[0]
-                save_watch(match.sale, body["watch"]["until"])
+                mark_shared(match.sale)
                 return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
         - lang: csharp
           label: .NET
@@ -2485,7 +2485,7 @@ paths:
                 if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count));
 
                 var (sale, rule, paymentId) = matches[0];
-                if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until);
+                await MarkSharedAsync(sale);
                 return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
             });
         - lang: java
@@ -2513,7 +2513,7 @@ paths:
                 if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size()));
 
                 var match = matches.get(0);
-                saveWatch(match.sale(), request.watch().until());
+                markShared(match.sale());
                 return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
             }
         - lang: go
@@ -2553,7 +2553,7 @@ paths:
                     writeJSON(w, http.StatusOK, rp.AnswerNotFound(&request, rp.ReasonNoMatchingSale))
                 case 1:
                     m := matches[0]
-                    saveWatch(r.Context(), m.sale, request.Watch.Until)
+                    markShared(r.Context(), m.sale)
                     writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
                 default:
                     writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
@@ -2602,7 +2602,7 @@ paths:
             }
 
             ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
-            saveWatch($sale, $request['watch']['until']);
+            markShared($sale);
             respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
       summary: "POST {baseUrl}/receipts/search"
       servers:
@@ -2613,11 +2613,11 @@ paths:
         Smartbills sends one transaction, already routed to one of your merchants. Answer within 2.5 seconds
         with `200` and a `status`; a slower answer counts as a failure and is retried. Answers are at most 1 MB.
 
-        **Retries** reuse the same `searchId`, with a higher `attempt`. Return the same answer, except after
+        **Retries** reuse the same `searchId`. Return the same answer, except after
         `NOT_FOUND` with `NOT_READY`: Smartbills asks again because the sale may be final by now, so look it up again.
         When the card platform updates its transaction, you get a new search with a new `searchId`.
 
-        **After `FOUND`**: save `watch.until` on the sale. Until then, send Smartbills that receipt again
+        **After `FOUND`**: mark the sale as shared with Smartbills. From then on, send that receipt again
         each time it changes, with `PUT /v1/merchants/{merchantId}/receipts/{receiptId}`, or withdraw it with `DELETE`. Report
         no other sale.
 
@@ -2797,7 +2797,7 @@ paths:
           description: Your registered baseUrl
       security: [{ smartbillsToken: [] }]
       description: |
-        Smartbills can ask again for a receipt you returned. Rare, and only until the `watch.until` of the search. Return the current version. Answer `410` when
+        Smartbills can ask again for a receipt you returned. Rare. Return the current version. Answer `410` when
         the receipt was withdrawn: Smartbills then tells every card platform that has it. Same authentication as the
         search.
       parameters:
@@ -3598,7 +3598,6 @@ components:
         - $ref: '#/components/schemas/EndpointFields'
         - type: object
           properties:
-            maxRequestsPerSecond: { type: integer, readOnly: true, description: "The most searches Smartbills sends you in a second. Smartbills sets it; those over it wait their turn." }
             status: { type: string, enum: [ACTIVE, SUSPENDED] }
             health:
               title: EndpointHealth
@@ -3813,10 +3812,9 @@ components:
     SearchRequest:
       title: SearchRequest
       type: object
-      required: [searchId, attempt, purpose, requester, transaction, watch]
+      required: [searchId, purpose, requester, transaction]
       properties:
         searchId: { type: string, description: '`srch_` + ULID. The same on every retry of this search.' }
-        attempt: { type: integer, minimum: 1 }
         purpose: { $ref: '#/components/schemas/Purpose' }
         locale: { type: [string, 'null'] }
         requester:
@@ -3826,13 +3824,6 @@ components:
             id: { type: string, description: "Stable pseudonymous ID of the card platform." }
             type: { type: string, enum: [ISSUER, PROCESSOR, EXPENSE_PLATFORM] }
         transaction: { $ref: '#/components/schemas/Transaction' }
-        watch:
-          title: SearchWatch
-          type: object
-          required: [until]
-          description: If you answer `FOUND`, save it on the sale and report its changes, or its withdrawal, until then.
-          properties:
-            until: { type: string, format: date-time }
     SearchStatus:
       type: string
       enum: [FOUND, NOT_FOUND, MULTIPLE_FOUND]
@@ -4373,7 +4364,7 @@ components:
     TransactionBatch: { value: { transactions: [ { clientReference: "card-8f2a41c0", purpose: "EXPENSE", locale: "fr-CA", transaction: { type: "CARD", direction: "DEBIT", amounts: { total: { amount: "27.61", currency: "CAD" } }, transactedAt: "2026-11-14T19:42:00-05:00", settledDate: "2026-11-16", authorizations: [ { type: "INITIAL", code: "A1B2C3", amount: { amount: "23.00", currency: "CAD" }, authorizedAt: "2026-11-14T19:42:00-05:00" } ], merchant: { acceptor: { id: "000441234567", terminalId: "T0012", descriptor: "SQ *EXAMPLE BISTRO MTL", location: { city: "MONTREAL", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } }, card: { brand: "VISA", "first6": "424242", "last4": "4242", entryMode: "CONTACTLESS", wallet: null }, references: { retrievalReferenceNumber: "631812345678" } } } ] } }
     EventList: { value: { data: [ { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "DELIVERED", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", deliveredAt: "2026-11-16T09:00:03Z" } ], nextCursor: null } }
     EventRedelivered: { value: { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "PENDING", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", nextAttemptAt: "2026-11-16T10:00:00Z" } }
-    EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", maxRequestsPerSecond: 50, status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
+    EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
     EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15" } }
     TestSearch: { value: { scenario: "FOUND" } }
     TestSearchPassed: { value: { scenario: "FOUND", passed: true, durationMs: 412, httpStatus: 200, response: { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", status: "FOUND" }, errors: [] } }
@@ -4656,7 +4647,6 @@ components:
     SearchRequest:
       value:
         searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD
-        attempt: 1
         purpose: EXPENSE
         locale: fr-CA
         requester: { id: cpt_8f2a41c09b, type: EXPENSE_PLATFORM }
@@ -4679,7 +4669,6 @@ components:
               facilitator: null
           card: { brand: VISA, first6: "424242", last4: "4242", entryMode: CONTACTLESS, wallet: { type: APPLE_PAY, last4: "8871" } }
           references: { retrievalReferenceNumber: "631812345678", networkTransactionId: null, acquirerReferenceNumber: null, merchantReference: null }
-        watch: { until: "2027-05-15T08:12:45Z" }
     SearchFound:
       value:
         searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD

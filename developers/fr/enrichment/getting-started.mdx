@@ -56,15 +56,15 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
   </Tab>
   <Tab title="Fournisseur de reçus">
     - [ ] Hébergez `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` et `GET {baseUrl}/receipts/{receiptId}`. Voir le [point de terminaison de recherche](/fr/enrichment/guides/search-endpoint).
-    - [ ] Quand vous répondez `FOUND`, enregistrez `watch.until` sur la vente. Il marque les quelques reçus dont vous signalez les changements.
+    - [ ] Quand vous répondez `FOUND`, marquez la vente comme partagée. Vous ne signalez les changements que de ces ventes.
     - [ ] Vérifiez le jeton ES256 de Smartbills à chaque appel à votre point de terminaison : recherche, récupération de reçu et vérification de santé. Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
     - [ ] Appliquez les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) au seul marchand acheminé.
     - [ ] Renvoyez le reçu complet dans le format Smartbills, chaque taxe détaillée, sans donnée interdite. Voir le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields).
     - [ ] Obtenez un jeton d’accès avec les portées `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` et `receipts.receipt_changes.write`.
     - [ ] [Inscrivez votre point de terminaison](/fr/enrichment/reference/put-endpoint). Smartbills le vérifie avant de l’accepter.
-    - [ ] Inscrivez vos marchands avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant), le [lot](/fr/enrichment/reference/batch-merchants) ou une [importation](/fr/enrichment/reference/create-merchant-import). Appliquez les retraits dans les 24 heures.
+    - [ ] Inscrivez vos marchands avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant), le [lot](/fr/enrichment/reference/batch-merchants) ou une [importation](/fr/enrichment/reference/create-merchant-import). Appliquez un retrait dès que le marchand le demande, dans le délai prévu par votre entente.
     - [ ] Décidez comment répondre pour les ventes hors ligne, les retours sans reçu, les cartes-cadeaux et les annulations. Voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
-    - [ ] Quand une vente suivie change, [mettez son reçu à jour](/fr/enrichment/reference/update-receipt); quand ce reçu est erroné, [retirez-le](/fr/enrichment/reference/withdraw-receipt). Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+    - [ ] Quand une vente partagée change, [mettez son reçu à jour](/fr/enrichment/reference/update-receipt); quand ce reçu est erroné, [retirez-le](/fr/enrichment/reference/withdraw-receipt). Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
     - [ ] Restez sous les limites de débit : 100 mises à jour de reçus par seconde, pointes de 200, et 20 requêtes par seconde, pointes de 40, sur les autres points de terminaison.
   </Tab>
 </Tabs>

@@ -74,13 +74,13 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     Yes. The authorization code, the last four digits, the date and the amount are enough for a `STRONG` match, and the first six and last four digits with the date and total for a `LIKELY` one. References make matches `CERTAIN`, so ask your processor for them. To see what you can match today, [search for real test sales](/enrichment/testing#search-for-one-of-your-own-sales) in the sandbox.
   </Accordion>
   <Accordion title="What if Smartbills asks for a receipt we no longer have?">
-    Answer `404`. Answer `410` only if you withdrew it, because that withdraws it for everyone who has it. Smartbills never asks after the receipt's `watch.until`, or for a merchant that opted out.
+    Answer `404`. Answer `410` only if you withdrew it, because that withdraws it for everyone who has it. Smartbills never asks again for the receipt of a merchant that opted out.
   </Accordion>
   <Accordion title="How do we get certified?">
     Pass the nine conformance scenarios: run the eight test searches with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt in the sandbox with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified provider.
   </Accordion>
   <Accordion title="Do we have to send every refund we process?">
-    No. Only the sales whose receipt you returned, until the `watch.until` of the search. Save that date on the sale when you answer `FOUND`, and send nothing for the others. See [receipt updates](/enrichment/guides/receipt-updates).
+    No. Only the sales whose receipt you returned. Mark the sale as shared when you answer `FOUND`, and send nothing for the others. See [receipt updates](/enrichment/guides/receipt-updates).
   </Accordion>
   <Accordion title="How long can we keep what Smartbills sends?">
     The transaction data in a search: no longer than 30 days, for logging and troubleshooting only, and never for anything else.

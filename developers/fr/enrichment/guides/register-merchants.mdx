@@ -133,8 +133,8 @@ sequenceDiagram
 
 ## Retraits et catégories sensibles
 
-- Un marchand peut se retirer dans vos paramètres ou sur demande. Appliquez-le dans les 24 heures en mettant `status` à `OPTED_OUT`. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
-- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans les 24 heures aussi : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui retire le marchand de tous les usages.
+- Un marchand peut se retirer dans vos paramètres ou sur demande. Acceptez toujours sa demande, et mettez `status` à `OPTED_OUT` dès qu’il la fait, dans le délai prévu par votre entente. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
+- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans le même délai : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui retire le marchand de tous les usages.
 - Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`; Smartbills marque le marchand comme retiré.
 - Les catégories sensibles sont exclues par défaut, sauf si le marchand y consent : soins médicaux et dentaires (MCC 8011 à 8099), pharmacies (5912), services de counselling et services sociaux (8351, 8398), services juridiques (8111), rencontres (7273), jeux de hasard (7995) et contenu pour adultes.
 - Les plateformes de cartes ne savent jamais qu’un marchand s’est retiré, de tout ou d’un usage, ou a été exclu. Elles voient `NOT_ROUTABLE`.

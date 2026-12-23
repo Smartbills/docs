@@ -156,7 +156,7 @@ function addTitles() {
     'TransactionResult.match': 'TransactionMatch', 'Endpoint.health': 'EndpointHealth', 'Certification.scenarios.[]': 'CertificationScenario',
     'Acceptor.contact': 'AcceptorContact', 'Acceptor.routing': 'AcceptorRouting', 'MerchantBatchResult.results.[]': 'MerchantBatchItem',
     'MerchantImport.upload': 'ImportUpload', 'MerchantImport.upload.headers': null, 'MerchantImport.errors.[]': 'ImportLineError',
-    'SearchRequest.requester': 'Requester', 'SearchRequest.watch': 'SearchWatch', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
+    'SearchRequest.requester': 'Requester', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
     'Receipt.merchant': 'ReceiptMerchant', 'Receipt.merchant.support': 'MerchantSupport', 'Receipt.merchant.policies': 'MerchantPolicies', 'Receipt.location': 'ReceiptLocation',
     'Receipt.taxes.[]': 'Tax', 'Receipt.fees.[]': 'Fee', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
     'Receipt.payments.[].card': 'PaymentCard', 'Receipt.payments.[].card.paymentMethod': 'PaymentMethod', 'Receipt.payments.[].card.emv': 'Emv',

@@ -39,7 +39,7 @@ func findMatches(ctx context.Context, transaction rp.Transaction) []match {
 
 // [end guideFindSale]
 
-func saveWatch(ctx context.Context, s *sale, until string) {}
+func markShared(ctx context.Context, s *sale) {}
 
 func getSale(ctx context.Context, merchantID, receiptID string) *sale { return nil }
 
@@ -80,7 +80,7 @@ func search(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, rp.AnswerNotFound(&request, rp.ReasonNoMatchingSale))
 	case 1:
 		m := matches[0]
-		saveWatch(r.Context(), m.sale, request.Watch.Until)
+		markShared(r.Context(), m.sale)
 		writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
 	default:
 		writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))

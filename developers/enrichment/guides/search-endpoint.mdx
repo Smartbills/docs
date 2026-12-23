@@ -24,7 +24,6 @@ Smartbills sends one transaction per search, already routed to one merchant, so 
 ```json A search request
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
-  "attempt": 1,
   "purpose": "EXPENSE",
   "locale": "fr-CA",
   "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
@@ -43,19 +42,18 @@ Smartbills sends one transaction per search, already routed to one merchant, so 
     },
     "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
     "references": { "retrievalReferenceNumber": "631812345678" }
-  },
-  "watch": { "until": "2027-05-15T08:12:45Z" }
+  }
 }
 ```
 
 - `transaction.merchant.id` is your own merchant ID, always present.
 - `requester` gives the card platform's type and a stable pseudonymous ID, never its name unless the card platform allows it.
-- `watch.until` tells you how long the receipt is watched. If you answer `FOUND`, save it on the sale: it marks the receipts whose changes you [report](/enrichment/guides/receipt-updates).
-- Any field except `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` and `transaction.merchant.id` may be `null` or absent.
+- When you answer `FOUND`, mark the sale as shared: you then [report](/enrichment/guides/receipt-updates) its changes.
+- Any field except `searchId`, `purpose`, `requester`, `transaction.type`, `transaction.amounts.total` and `transaction.merchant.id` may be `null` or absent.
 
 ## Make retries safe
 
-A retry carries the same `searchId` and a higher `attempt`. Return the same answer: store your answer by `searchId` until the transaction's deadline (72 hours by default, at most 7 days) and replay it.
+A retry carries the same `searchId`. Return the same answer: store your answer by `searchId` until the transaction's deadline (72 hours by default, at most 7 days) and replay it.
 
 `NOT_READY` is the exception. Do not store it: Smartbills asks again because the sale may be final by now, so look it up again each time.
 
@@ -149,7 +147,7 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   if (sale.state === 'OPEN') return res.json(SearchAnswers.notReady(request, 900)); // the tip may still come: never saved
   if (sale.state === 'VOIDED') return res.json(await answers.save(SearchAnswers.notFound(request, 'VOIDED')));
 
-  await sales.watch(sale, request.watch.until); // report this sale's changes until then
+  await sales.markShared(sale); // report this sale's changes from now on
   return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
 });
 

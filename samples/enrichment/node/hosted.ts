@@ -2,7 +2,7 @@ import type { Receipt, MatchRule, Transaction } from '@smartbills/receipt-provid
 
 interface Sale { id: string; paymentId: string; withdrawn: boolean }
 declare const pos: { findSales(query: { merchantId?: string; retrievalReferenceNumber: string }): Promise<Sale[]> };
-declare function saveWatch(sale: Sale, until: string): Promise<void>;
+declare function markShared(sale: Sale): Promise<void>;
 declare function getSale(merchantId: string, receiptId: string): Promise<Sale | null>;
 declare function buildReceipt(sale: Sale): Receipt;
 
@@ -37,7 +37,7 @@ app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
   if (matches.length > 1) return res.json(SearchAnswers.multipleFound(request, matches.length));
 
   const { sale, rule, paymentId } = matches[0];
-  await saveWatch(sale, request.watch.until);
+  await markShared(sale);
   return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
 });
 // [end hostedReceiptSearch]

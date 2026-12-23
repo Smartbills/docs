@@ -14,9 +14,9 @@ sequenceDiagram
     participant CP as Plateforme de cartes
     participant SB as Smartbills
     participant RS as Fournisseur de reçus
-    SB->>RS: POST /receipts/search, avec watch.until
+    SB->>RS: POST /receipts/search
     RS-->>SB: FOUND, le reçu
-    Note over RS: Enregistre watch.until sur la vente
+    Note over RS: Marque la vente comme partagée
     SB->>CP: Le reçu
     Note over RS: Le magasin rembourse un article
     RS->>SB: PUT du reçu, avec le remboursement
@@ -28,19 +28,19 @@ sequenceDiagram
 
 ### Savoir quels reçus signaler
 
-Vous ne signalez que les reçus que vous avez renvoyés, pas tous vos remboursements. Chaque recherche porte `watch.until`, une date. Quand vous répondez `FOUND`, enregistrez-la sur la vente :
+Vous ne signalez que les reçus que vous avez renvoyés, pas tous vos remboursements. Quand vous répondez `FOUND`, marquez la vente comme partagée :
 
 ```js Node.js
 if (result.kind === 'one') {
-  await db.sales.update(result.sale.id, { watchedUntil: search.watch.until });
+  await db.sales.update(result.sale.id, { shared: true });
 }
 ```
 
-Si la même vente est recherchée de nouveau, gardez la date la plus tardive. Quand une vente change, regardez d’abord cette date :
+Quand une vente change, regardez d’abord cette marque :
 
 ```js Node.js
 export async function onSaleChanged(sale) {
-  if (!sale.watchedUntil || new Date(sale.watchedUntil) < new Date()) return; // personne n’a ce reçu
+  if (!sale.shared) return; // personne n’a ce reçu
   await sendReceipt(sale);
 }
 ```
