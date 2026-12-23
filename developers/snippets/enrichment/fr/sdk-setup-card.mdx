@@ -3,9 +3,9 @@
 <CodeGroup>
 ```typescript Node.js
 import { readFileSync } from 'node:fs';
-import { TransactionEnrichmentClient } from '@smartbills/transaction-enrichment';
+import { ReceiptEnrichmentClient } from '@smartbills/receipt-enrichment';
 
-const smartbills = new TransactionEnrichmentClient({
+const smartbills = new ReceiptEnrichmentClient({
   environment: 'sandbox',
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
@@ -17,9 +17,9 @@ const smartbills = new TransactionEnrichmentClient({
 
 ```python Python
 import os
-from smartbills_transaction_enrichment import TransactionEnrichmentClient
+from smartbills_receipt_enrichment import ReceiptEnrichmentClient
 
-smartbills = TransactionEnrichmentClient(
+smartbills = ReceiptEnrichmentClient(
     client_id=os.environ["SMARTBILLS_CLIENT_ID"],
     key_id=os.environ["SMARTBILLS_KEY_ID"],
     private_key=open("keys/smartbills-private-key.pem", "rb").read(),
@@ -28,9 +28,9 @@ smartbills = TransactionEnrichmentClient(
 ```
 
 ```csharp .NET
-using Smartbills.TransactionEnrichment;
+using Smartbills.ReceiptEnrichment;
 
-var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClientOptions
+var smartbills = new ReceiptEnrichmentClient(new ReceiptEnrichmentClientOptions
 {
     Environment = SmartbillsEnvironment.Sandbox,
     Credentials = new ClientCredentialsOptions
@@ -43,7 +43,7 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 ```
 
 ```java Java
-var smartbills = TransactionEnrichmentClient.builder()
+var smartbills = ReceiptEnrichmentClient.builder()
         .environment(SmartbillsEnvironment.SANDBOX)
         .clientId(System.getenv("SMARTBILLS_CLIENT_ID"))
         .keyId(System.getenv("SMARTBILLS_KEY_ID"))
@@ -56,13 +56,13 @@ pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
 if err != nil {
     return nil, err
 }
-key, err := te.LoadPrivateKey(pemBytes)
+key, err := re.LoadPrivateKey(pemBytes)
 if err != nil {
     return nil, err
 }
-smartbills := te.NewClient(te.ClientOptions{
-    Environment: te.Sandbox,
-    Credentials: te.Credentials{
+smartbills := re.NewClient(re.ClientOptions{
+    Environment: re.Sandbox,
+    Credentials: re.Credentials{
         ClientID:   os.Getenv("SMARTBILLS_CLIENT_ID"),
         KeyID:      os.Getenv("SMARTBILLS_KEY_ID"),
         PrivateKey: key,
@@ -71,10 +71,10 @@ smartbills := te.NewClient(te.ClientOptions{
 ```
 
 ```php PHP
-use Smartbills\TransactionEnrichment\Environment;
-use Smartbills\TransactionEnrichment\TransactionEnrichmentClient;
+use Smartbills\ReceiptEnrichment\Environment;
+use Smartbills\ReceiptEnrichment\ReceiptEnrichmentClient;
 
-$smartbills = new TransactionEnrichmentClient(
+$smartbills = new ReceiptEnrichmentClient(
     getenv('SMARTBILLS_CLIENT_ID'),
     getenv('SMARTBILLS_KEY_ID'),
     file_get_contents('keys/smartbills-private-key.pem'),

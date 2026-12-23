@@ -56,13 +56,13 @@ System.out.println(transaction.status());
 ```
 
 ```go Go
-transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", re.Transaction{
     Type:         "CARD",
-    Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+    Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
     TransactedAt: "2026-11-14T19:42:00-05:00",
     SettledDate:  "2026-11-16",
-    Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-    Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+    Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+    Card:         &re.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
 }, "")
 if err != nil {
     return err

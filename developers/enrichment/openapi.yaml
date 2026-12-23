@@ -269,17 +269,17 @@ paths:
         - lang: go
           label: Go
           source: |
-            transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+            transaction, err := smartbills.Transactions.FindReceipt(ctx, re.TransactionRequest{
                 ClientReference: "card-8f2a41c0",
-                Purpose:         te.PurposeExpense,
-                Transaction: te.Transaction{
+                Purpose:         re.PurposeExpense,
+                Transaction: re.Transaction{
                     Type:         "CARD",
-                    Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                    Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
                     TransactedAt: "2026-11-14T19:42:00-05:00",
-                    Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-                    Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+                    Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                    Card:         &re.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
                 },
-            }, &te.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
+            }, &re.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
             if err != nil {
                 return err
             }
@@ -392,7 +392,7 @@ paths:
         - lang: go
           label: Go
           source: |
-            page, err := smartbills.Transactions.List(ctx, te.TransactionQuery{Status: "FOUND", Limit: 50})
+            page, err := smartbills.Transactions.List(ctx, re.TransactionQuery{Status: "FOUND", Limit: 50})
             if err != nil {
                 return err
             }
@@ -513,16 +513,16 @@ paths:
         - lang: go
           label: Go
           source: |
-            batch, err := smartbills.Transactions.FindReceipts(ctx, []te.TransactionRequest{
+            batch, err := smartbills.Transactions.FindReceipts(ctx, []re.TransactionRequest{
                 {
                     ClientReference: "card-8f2a41c0",
-                    Purpose:         te.PurposeExpense,
-                    Transaction: te.Transaction{
+                    Purpose:         re.PurposeExpense,
+                    Transaction: re.Transaction{
                         Type:         "CARD",
-                        Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                        Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
                         TransactedAt: "2026-11-14T19:42:00-05:00",
-                        Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-                        Card:         &te.TransactionCard{Brand: "VISA", Last4: "4242"},
+                        Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                        Card:         &re.TransactionCard{Brand: "VISA", Last4: "4242"},
                     },
                 },
             }, nil)
@@ -729,13 +729,13 @@ paths:
         - lang: go
           label: Go
           source: |
-            transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+            transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", re.Transaction{
                 Type:         "CARD",
-                Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+                Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
                 TransactedAt: "2026-11-14T19:42:00-05:00",
                 SettledDate:  "2026-11-16",
-                Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-                Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+                Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+                Card:         &re.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
             }, "")
             if err != nil {
                 return err
@@ -965,7 +965,7 @@ paths:
         - lang: go
           label: Go
           source: |
-            page, err := smartbills.Events.List(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+            page, err := smartbills.Events.List(ctx, re.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
             if err != nil {
                 return err
             }

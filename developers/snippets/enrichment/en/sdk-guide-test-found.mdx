@@ -60,15 +60,15 @@ System.out.println(transaction.status());
 ```
 
 ```go Go
-transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+transaction, err := smartbills.Transactions.FindReceipt(ctx, re.TransactionRequest{
     ClientReference: "test-found-0001",
-    Purpose:         te.PurposeExpense,
-    Transaction: te.Transaction{
+    Purpose:         re.PurposeExpense,
+    Transaction: re.Transaction{
         Type:         "CARD",
-        Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+        Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
         TransactedAt: "2026-11-14T19:42:00-05:00",
-        Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
-        Card:         &te.TransactionCard{Last4: "4242"},
+        Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
+        Card:         &re.TransactionCard{Last4: "4242"},
     },
 }, nil)
 if err != nil {

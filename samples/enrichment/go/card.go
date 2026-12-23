@@ -5,22 +5,22 @@ import (
 	"fmt"
 	"os"
 
-	te "github.com/Smartbills/transaction-enrichment-sdk-go"
+	re "github.com/Smartbills/receipt-enrichment-sdk-go"
 )
 
-func newClient() (*te.Client, error) {
+func newClient() (*re.Client, error) {
 	// [start setup]
 	pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
 	if err != nil {
 		return nil, err
 	}
-	key, err := te.LoadPrivateKey(pemBytes)
+	key, err := re.LoadPrivateKey(pemBytes)
 	if err != nil {
 		return nil, err
 	}
-	smartbills := te.NewClient(te.ClientOptions{
-		Environment: te.Sandbox,
-		Credentials: te.Credentials{
+	smartbills := re.NewClient(re.ClientOptions{
+		Environment: re.Sandbox,
+		Credentials: re.Credentials{
 			ClientID:   os.Getenv("SMARTBILLS_CLIENT_ID"),
 			KeyID:      os.Getenv("SMARTBILLS_KEY_ID"),
 			PrivateKey: key,
@@ -30,7 +30,7 @@ func newClient() (*te.Client, error) {
 	return smartbills, nil
 }
 
-func createAccessToken(ctx context.Context, smartbills *te.Client) error {
+func createAccessToken(ctx context.Context, smartbills *re.Client) error {
 	// [start createAccessToken]
 	token, err := smartbills.OAuth.GetToken(ctx)
 	if err != nil {
@@ -41,19 +41,19 @@ func createAccessToken(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func findReceipt(ctx context.Context, smartbills *te.Client) error {
+func findReceipt(ctx context.Context, smartbills *re.Client) error {
 	// [start findReceipt]
-	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+	transaction, err := smartbills.Transactions.FindReceipt(ctx, re.TransactionRequest{
 		ClientReference: "card-8f2a41c0",
-		Purpose:         te.PurposeExpense,
-		Transaction: te.Transaction{
+		Purpose:         re.PurposeExpense,
+		Transaction: re.Transaction{
 			Type:         "CARD",
-			Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+			Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
 			TransactedAt: "2026-11-14T19:42:00-05:00",
-			Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-			Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+			Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+			Card:         &re.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
 		},
-	}, &te.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
+	}, &re.RequestOptions{IdempotencyKey: "card-8f2a41c0"})
 	if err != nil {
 		return err
 	}
@@ -65,17 +65,17 @@ func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func guideTestFound(ctx context.Context, smartbills *te.Client) error {
+func guideTestFound(ctx context.Context, smartbills *re.Client) error {
 	// [start guideTestFound]
-	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+	transaction, err := smartbills.Transactions.FindReceipt(ctx, re.TransactionRequest{
 		ClientReference: "test-found-0001",
-		Purpose:         te.PurposeExpense,
-		Transaction: te.Transaction{
+		Purpose:         re.PurposeExpense,
+		Transaction: re.Transaction{
 			Type:         "CARD",
-			Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+			Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
 			TransactedAt: "2026-11-14T19:42:00-05:00",
-			Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
-			Card:         &te.TransactionCard{Last4: "4242"},
+			Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
+			Card:         &re.TransactionCard{Last4: "4242"},
 		},
 	}, nil)
 	if err != nil {
@@ -86,18 +86,18 @@ func guideTestFound(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func findReceipts(ctx context.Context, smartbills *te.Client) error {
+func findReceipts(ctx context.Context, smartbills *re.Client) error {
 	// [start findReceipts]
-	batch, err := smartbills.Transactions.FindReceipts(ctx, []te.TransactionRequest{
+	batch, err := smartbills.Transactions.FindReceipts(ctx, []re.TransactionRequest{
 		{
 			ClientReference: "card-8f2a41c0",
-			Purpose:         te.PurposeExpense,
-			Transaction: te.Transaction{
+			Purpose:         re.PurposeExpense,
+			Transaction: re.Transaction{
 				Type:         "CARD",
-				Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+				Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
 				TransactedAt: "2026-11-14T19:42:00-05:00",
-				Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-				Card:         &te.TransactionCard{Brand: "VISA", Last4: "4242"},
+				Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+				Card:         &re.TransactionCard{Brand: "VISA", Last4: "4242"},
 			},
 		},
 	}, nil)
@@ -109,9 +109,9 @@ func findReceipts(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func listTransactions(ctx context.Context, smartbills *te.Client) error {
+func listTransactions(ctx context.Context, smartbills *re.Client) error {
 	// [start listTransactions]
-	page, err := smartbills.Transactions.List(ctx, te.TransactionQuery{Status: "FOUND", Limit: 50})
+	page, err := smartbills.Transactions.List(ctx, re.TransactionQuery{Status: "FOUND", Limit: 50})
 	if err != nil {
 		return err
 	}
@@ -122,7 +122,7 @@ func listTransactions(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func getTransaction(ctx context.Context, smartbills *te.Client) error {
+func getTransaction(ctx context.Context, smartbills *re.Client) error {
 	// [start getTransaction]
 	transaction, err := smartbills.Transactions.GetByID(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 	if err != nil {
@@ -133,15 +133,15 @@ func getTransaction(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func updateTransaction(ctx context.Context, smartbills *te.Client) error {
+func updateTransaction(ctx context.Context, smartbills *re.Client) error {
 	// [start updateTransaction]
-	transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
+	transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", re.Transaction{
 		Type:         "CARD",
-		Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+		Amounts:      re.TransactionAmounts{Total: re.Money{Amount: "27.61", Currency: "CAD"}},
 		TransactedAt: "2026-11-14T19:42:00-05:00",
 		SettledDate:  "2026-11-16",
-		Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
-		Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
+		Merchant:     re.TransactionMerchant{Acceptor: &re.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
+		Card:         &re.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
 	}, "")
 	if err != nil {
 		return err
@@ -151,7 +151,7 @@ func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func getReceipt(ctx context.Context, smartbills *te.Client) error {
+func getReceipt(ctx context.Context, smartbills *re.Client) error {
 	// [start getReceipt]
 	receipt, err := smartbills.Transactions.GetReceipt(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 	if err != nil {
@@ -162,7 +162,7 @@ func getReceipt(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func cancelTransaction(ctx context.Context, smartbills *te.Client) error {
+func cancelTransaction(ctx context.Context, smartbills *re.Client) error {
 	// [start cancelTransaction]
 	_, err := smartbills.Transactions.Cancel(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", nil)
 	if err != nil {
@@ -172,9 +172,9 @@ func cancelTransaction(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func listEvents(ctx context.Context, smartbills *te.Client) error {
+func listEvents(ctx context.Context, smartbills *re.Client) error {
 	// [start listEvents]
-	page, err := smartbills.Events.List(ctx, te.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
+	page, err := smartbills.Events.List(ctx, re.EventQuery{DeliveryStatus: "FAILED", Limit: 50})
 	if err != nil {
 		return err
 	}
@@ -185,7 +185,7 @@ func listEvents(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func redeliverEvent(ctx context.Context, smartbills *te.Client) error {
+func redeliverEvent(ctx context.Context, smartbills *re.Client) error {
 	// [start redeliverEvent]
 	_, err := smartbills.Events.Redeliver(ctx, "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", nil)
 	if err != nil {
@@ -195,6 +195,6 @@ func redeliverEvent(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
-func store(transactionID string, receipt *te.Receipt) {}
+func store(transactionID string, receipt *re.Receipt) {}
 
 func main() {}
