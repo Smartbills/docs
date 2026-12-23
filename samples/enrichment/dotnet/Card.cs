@@ -1,7 +1,7 @@
 // [start setup]
-using Smartbills.TransactionEnrichment;
+using Smartbills.ReceiptEnrichment;
 
-var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClientOptions
+var smartbills = new ReceiptEnrichmentClient(new ReceiptEnrichmentClientOptions
 {
     Environment = SmartbillsEnvironment.Sandbox,
     Credentials = new ClientCredentialsOptions

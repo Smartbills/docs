@@ -1,13 +1,13 @@
-import io.smartbills.transactionenrichment.*;
+import io.smartbills.receiptenrichment.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 class Card {
-    static TransactionEnrichmentClient client() throws Exception {
+    static ReceiptEnrichmentClient client() throws Exception {
         // [start setup]
-        var smartbills = TransactionEnrichmentClient.builder()
+        var smartbills = ReceiptEnrichmentClient.builder()
                 .environment(SmartbillsEnvironment.SANDBOX)
                 .clientId(System.getenv("SMARTBILLS_CLIENT_ID"))
                 .keyId(System.getenv("SMARTBILLS_KEY_ID"))
@@ -17,13 +17,13 @@ class Card {
         return smartbills;
     }
 
-    static void createAccessToken(TransactionEnrichmentClient smartbills) {
+    static void createAccessToken(ReceiptEnrichmentClient smartbills) {
         // [start createAccessToken]
         String token = smartbills.oauth().getToken();
         // [end createAccessToken]
     }
 
-    static void findReceipt(TransactionEnrichmentClient smartbills) throws Exception {
+    static void findReceipt(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start findReceipt]
         var card = new Transaction("CARD", null,
                 new TransactionAmounts(new Money("27.61", "CAD"), null, null),
@@ -39,7 +39,7 @@ class Card {
         // [end findReceipt]
     }
 
-    static void guideTestFound(TransactionEnrichmentClient smartbills) throws Exception {
+    static void guideTestFound(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start guideTestFound]
         var card = new Transaction("CARD", null,
                 new TransactionAmounts(new Money("27.61", "CAD"), null, null),
@@ -52,7 +52,7 @@ class Card {
         // [end guideTestFound]
     }
 
-    static void findReceipts(TransactionEnrichmentClient smartbills) throws Exception {
+    static void findReceipts(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start findReceipts]
         var card = new Transaction("CARD", null,
                 new TransactionAmounts(new Money("27.61", "CAD"), null, null),
@@ -67,21 +67,21 @@ class Card {
         // [end findReceipts]
     }
 
-    static void listTransactions(TransactionEnrichmentClient smartbills) throws Exception {
+    static void listTransactions(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start listTransactions]
         var page = smartbills.transactions().list(Map.of("status", "FOUND", "limit", "50"));
         for (var transaction : page.data()) System.out.println(transaction.id() + " " + transaction.clientReference());
         // [end listTransactions]
     }
 
-    static void getTransaction(TransactionEnrichmentClient smartbills) throws Exception {
+    static void getTransaction(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start getTransaction]
         var transaction = smartbills.transactions().getById("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
         System.out.println(transaction.status() + " " + transaction.cost() + " " + transaction.receipt());
         // [end getTransaction]
     }
 
-    static void updateTransaction(TransactionEnrichmentClient smartbills) throws Exception {
+    static void updateTransaction(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start updateTransaction]
         var card = new Transaction("CARD", null,
                 new TransactionAmounts(new Money("27.61", "CAD"), null, null),
@@ -94,27 +94,27 @@ class Card {
         // [end updateTransaction]
     }
 
-    static void getReceipt(TransactionEnrichmentClient smartbills) throws Exception {
+    static void getReceipt(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start getReceipt]
         var receipt = smartbills.transactions().getReceipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
         System.out.println(receipt.lineItems() + " " + receipt.attachment());
         // [end getReceipt]
     }
 
-    static void cancelTransaction(TransactionEnrichmentClient smartbills) throws Exception {
+    static void cancelTransaction(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start cancelTransaction]
         smartbills.transactions().cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", null);
         // [end cancelTransaction]
     }
 
-    static void listEvents(TransactionEnrichmentClient smartbills) throws Exception {
+    static void listEvents(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start listEvents]
         var page = smartbills.events().list(Map.of("deliveryStatus", "FAILED", "limit", "50"));
         for (var event : page.data()) System.out.println(event.id() + " " + event.type());
         // [end listEvents]
     }
 
-    static void redeliverEvent(TransactionEnrichmentClient smartbills) throws Exception {
+    static void redeliverEvent(ReceiptEnrichmentClient smartbills) throws Exception {
         // [start redeliverEvent]
         smartbills.events().redeliver("evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", null);
         // [end redeliverEvent]

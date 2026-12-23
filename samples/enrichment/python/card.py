@@ -7,9 +7,9 @@ def store(transaction_id: str, receipt: Any) -> None: ...
 
 # [start setup]
 import os
-from smartbills_transaction_enrichment import TransactionEnrichmentClient
+from smartbills_receipt_enrichment import ReceiptEnrichmentClient
 
-smartbills = TransactionEnrichmentClient(
+smartbills = ReceiptEnrichmentClient(
     client_id=os.environ["SMARTBILLS_CLIENT_ID"],
     key_id=os.environ["SMARTBILLS_KEY_ID"],
     private_key=open("keys/smartbills-private-key.pem", "rb").read(),
