@@ -68,7 +68,7 @@ When two receipt providers match at the same tier (a merchant on two systems, or
 | --- | --- | --- |
 | [Create or replace a merchant](/enrichment/reference/put-merchant) | One merchant at a time, from your onboarding flow. | One merchant. |
 | [Upsert or delete up to 1,000 merchants](/enrichment/reference/batch-merchants) | Day-to-day changes. Synchronous, answered per merchant. | 1,000 operations and 5 MB per call. |
-| [Merchant import](/enrichment/reference/create-merchant-import) | A first load, or a nightly full sync. Needed past roughly 10,000 merchants. | 2 GB and 5,000,000 lines per file. |
+| [Merchant import](/enrichment/reference/create-merchant-import) | A first load, or a large update. Needed past roughly 10,000 merchants. | 2 GB and 5,000,000 lines per file. |
 
 ### The batch
 
@@ -102,28 +102,22 @@ sequenceDiagram
     autonumber
     participant RS as Receipt provider
     participant SB as Smartbills
-    RS->>SB: POST /v1/merchant-imports, mode REPLACE
+    RS->>SB: POST /v1/merchant-imports
     SB-->>RS: 201, AWAITING_UPLOAD with upload.url
     RS->>SB: PUT upload.url, the file
     SB-->>RS: 202, PROCESSING
-    Note over SB: Would remove over 5% of merchants
     RS->>SB: GET /v1/merchant-imports/importId
-    SB-->>RS: AWAITING_CONFIRMATION, pendingDeletions 1240
-    RS->>SB: POST /v1/merchant-imports/importId/confirm, 1240
-    SB-->>RS: 202, PROCESSING, then COMPLETED
+    SB-->>RS: COMPLETED, counts
 ```
 
 <Steps>
   <Step title="Start the import">
-    [Start a merchant import](/enrichment/reference/create-merchant-import) with `mode` `UPSERT` (add and update only) or `REPLACE` (the file is the full list), and `compression` `NONE` or `GZIP`.
+    [Start a merchant import](/enrichment/reference/create-merchant-import) with `compression` `NONE` or `GZIP`.
   </Step>
   <Step title="Upload the file">
-    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one merchant operation per line.
+    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one operation per line: `UPSERT` adds or updates a merchant, `DELETE` removes it. A merchant the file does not mention stays as it is, so an incomplete file never removes anyone.
 
     Processing starts by itself once the file is received. The import moves from `AWAITING_UPLOAD` to `PROCESSING`, then `COMPLETED`. It can also end `FAILED` (nothing was applied; `failure` says why), `CANCELLED` or `EXPIRED`.
-  </Step>
-  <Step title="Confirm a large deletion">
-    In `REPLACE` mode, merchants missing from the file are removed. If that would remove more than 5% of your merchants (and at least 100), the import waits in `AWAITING_CONFIRMATION`. [Confirm](/enrichment/reference/confirm-merchant-import) with the exact `pendingDeletions`, or [cancel](/enrichment/reference/cancel-merchant-import).
   </Step>
   <Step title="Read the result">
     [Get the import](/enrichment/reference/get-merchant-import) for `counts`, and `errors` for the first 100 failed lines with their line numbers in your file. There is no error file: fix those lines and import again.
@@ -151,8 +145,9 @@ sequenceDiagram
 
 ## Keeping in sync
 
-- Send changes as they happen with the batch, and run a `REPLACE` import nightly or weekly as a safety net.
-- Read [List your merchants](/enrichment/reference/list-merchants) with `updatedSince` to compare, and `routingStatus` to find acceptors that never get searches.
+- Send changes as they happen with the batch.
+- Once a day or a week, read [List your merchants](/enrichment/reference/list-merchants) and compare it with your own list. Send an `UPSERT` for each merchant that is missing or different, and a `DELETE` for each one you no longer serve. Nothing is removed unless you name it.
+- Read the list with `routingStatus` to find acceptors that never get searches.
 - Use `If-Match` with the `ETag` from [Get a merchant](/enrichment/reference/get-merchant) when two systems may write the same merchant.
 
 Acceptor IDs and descriptors still identify merchants, so Smartbills stores them encrypted, uses them only to route searches, never builds merchant lists or benchmarks from them or resells them, and deletes them when you remove a merchant.

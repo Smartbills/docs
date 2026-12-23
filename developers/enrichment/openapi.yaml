@@ -1819,22 +1819,22 @@ paths:
         - lang: typescript
           label: Node.js
           source: |
-            const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
+            const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'));
             console.log(merchantImport.status);
         - lang: python
           label: Python
           source: |
-            merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read(), "UPSERT")
+            merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read())
             print(merchant_import["status"])
         - lang: csharp
           label: .NET
           source: |
-            var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
+            var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"));
             Console.WriteLine(merchantImport.Status);
         - lang: java
           label: Java
           source: |
-            var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
+            var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), null, null);
             System.out.println(merchantImport.status());
         - lang: go
           label: Go
@@ -1844,7 +1844,7 @@ paths:
                 return err
             }
 
-            merchantImport, err := smartbills.MerchantImports.Run(ctx, file, "UPSERT", 0)
+            merchantImport, err := smartbills.MerchantImports.Run(ctx, file, 0)
             if err != nil {
                 return err
             }
@@ -1852,13 +1852,15 @@ paths:
         - lang: php
           label: PHP
           source: |
-            $import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'), 'UPSERT');
+            $import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'));
             echo $import['status'], PHP_EOL;
       summary: Start a merchant import
       description: |
         Returns an upload target. Upload one merchant operation per line (NDJSON, optionally gzip): processing
-        starts by itself when the upload finishes. In `REPLACE` mode, merchants missing from the file are removed; if that would remove
-        more than 5% of your merchants (and at least 100), the import waits in `AWAITING_CONFIRMATION`.
+        starts by itself when the upload finishes.
+
+        Each line is an `UPSERT` or a `DELETE`. A merchant the file leaves out is not touched, so a file cut short by a
+        bug removes nobody.
       security: [{ oauth2: [receipts.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -1871,9 +1873,7 @@ paths:
             schema:
               title: MerchantImportRequest
               type: object
-              required: [mode]
               properties:
-                mode: { $ref: '#/components/schemas/ImportMode' }
                 compression: { type: string, enum: [NONE, GZIP], default: NONE }
       responses:
         '201':
@@ -2003,7 +2003,7 @@ paths:
           description: The import.
           content:
             application/json:
-              examples: { example: { $ref: '#/components/examples/MerchantImportWaiting' } }
+              examples: { example: { $ref: '#/components/examples/MerchantImportDone' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2019,22 +2019,22 @@ paths:
         - lang: typescript
           label: Node.js
           source: |
-            const created = await smartbills.merchantImports.create('UPSERT');
+            const created = await smartbills.merchantImports.create();
             await smartbills.merchantImports.uploadFile(created, readFileSync('merchants.ndjson'));
         - lang: python
           label: Python
           source: |
-            created = smartbills.merchant_imports.create("UPSERT")
+            created = smartbills.merchant_imports.create()
             smartbills.merchant_imports.upload_file(created, open("merchants.ndjson", "rb").read())
         - lang: csharp
           label: .NET
           source: |
-            var created = await smartbills.MerchantImports.CreateAsync("UPSERT");
+            var created = await smartbills.MerchantImports.CreateAsync();
             await smartbills.MerchantImports.UploadFileAsync(created, await File.ReadAllBytesAsync("merchants.ndjson"));
         - lang: java
           label: Java
           source: |
-            var created = smartbills.merchantImports().create("UPSERT", "NONE");
+            var created = smartbills.merchantImports().create("NONE");
             smartbills.merchantImports().uploadFile(created, Files.readAllBytes(Path.of("merchants.ndjson")), "NONE");
         - lang: go
           label: Go
@@ -2043,7 +2043,7 @@ paths:
             if err != nil {
                 return err
             }
-            created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
+            created, err := smartbills.MerchantImports.Create(ctx, "NONE", nil)
             if err != nil {
                 return err
             }
@@ -2054,7 +2054,7 @@ paths:
         - lang: php
           label: PHP
           source: |
-            $created = $smartbills->merchantImports->create('UPSERT');
+            $created = $smartbills->merchantImports->create();
             $smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.ndjson'));
       summary: Upload the import file
       description: The `upload.url` of an import points here. Up to 2 GB and 5,000,000 lines.
@@ -2080,70 +2080,6 @@ paths:
         '409': { $ref: '#/components/responses/StateConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '500': { $ref: '#/components/responses/InternalError' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/merchant-imports/{importId}/confirm:
-    post:
-      tags: [Merchant imports]
-      operationId: confirmMerchantImport
-      x-codeSamples:
-        - lang: typescript
-          label: Node.js
-          source: |
-            await smartbills.merchantImports.confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
-        - lang: python
-          label: Python
-          source: |
-            smartbills.merchant_imports.confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
-        - lang: csharp
-          label: .NET
-          source: |
-            await smartbills.MerchantImports.ConfirmAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
-        - lang: java
-          label: Java
-          source: |
-            smartbills.merchantImports().confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
-        - lang: go
-          label: Go
-          source: |
-            _, err := smartbills.MerchantImports.Confirm(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
-            if err != nil {
-                return err
-            }
-        - lang: php
-          label: PHP
-          source: |
-            $smartbills->merchantImports->confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
-      summary: Confirm a large deletion
-      security: [{ oauth2: [receipts.merchants.write] }]
-      parameters:
-        - $ref: '#/components/parameters/SmartbillsVersion'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/ImportId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            examples: { example: { $ref: '#/components/examples/MerchantImportConfirm' } }
-            schema:
-              title: MerchantImportConfirmation
-              type: object
-              required: [pendingDeletions]
-              properties:
-                pendingDeletions: { type: integer, minimum: 0, description: "Must equal the import's `pendingDeletions`." }
-      responses:
-        '202':
-          description: Processing resumes.
-          content:
-            application/json:
-              examples: { example: { $ref: '#/components/examples/MerchantImportProcessing' } }
-              schema: { $ref: '#/components/schemas/MerchantImport' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/ImportNotFound' }
-        '409': { $ref: '#/components/responses/StateConflict' }
-        '422': { $ref: '#/components/responses/DeletionCountMismatch' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -3377,13 +3313,6 @@ components:
                   - { field: /transaction/amounts/total/currency, code: REQUIRED_FIELD, message: currency is required. }
                   - { field: /transaction/card/last4, code: INVALID_FORMAT, message: Must be 4 digits. }
             cannotMatch: { summary: "Not enough to match on", value: { type: 'https://api.smartbills.io/problems/insufficient-transaction-data', title: Unprocessable, status: 422, code: INSUFFICIENT_TRANSACTION_DATA, detail: "No matching rule can be evaluated: send an ARN, network transaction ID, merchant reference, RRN, an authorization code with the card's last four, or first six and last four.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
-    DeletionCountMismatch:
-      description: "The count confirmed is not the number of merchants the import would remove."
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
-          examples:
-            count: { summary: "Another count", value: { type: 'https://api.smartbills.io/problems/deletion-count-mismatch', title: Unprocessable, status: 422, code: DELETION_COUNT_MISMATCH, detail: "Confirm with pendingDeletions 1240, the number this import would remove.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
 
   schemas:
     AuthorizationServerMetadata:
@@ -3848,17 +3777,13 @@ components:
         unchanged: { type: integer }
         deleted: { type: integer }
         failed: { type: integer }
-    ImportMode:
-      type: string
-      enum: [UPSERT, REPLACE]
     MerchantImport:
       title: MerchantImport
       type: object
-      required: [id, mode, status, createdAt]
+      required: [id, status, createdAt]
       properties:
         id: { type: string, examples: [imp_01JF40A2B3C4D5E6F7G8H9J0K1] }
-        mode: { $ref: '#/components/schemas/ImportMode' }
-        status: { type: string, enum: [AWAITING_UPLOAD, PROCESSING, AWAITING_CONFIRMATION, COMPLETED, FAILED, CANCELLED, EXPIRED] }
+        status: { type: string, enum: [AWAITING_UPLOAD, PROCESSING, COMPLETED, FAILED, CANCELLED, EXPIRED] }
         upload:
           title: ImportUpload
           type: [object, 'null']
@@ -3871,7 +3796,6 @@ components:
               description: Send these as they are. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`.
             expiresAt: { type: string, format: date-time }
         counts: { anyOf: [ { $ref: '#/components/schemas/MerchantCounts' }, { type: 'null' } ] }
-        pendingDeletions: { type: [integer, 'null'] }
         errors:
           type: array
           description: The first 100 failed lines, with their line number in your file. There is no error file; fix those lines and import again.
@@ -4439,7 +4363,7 @@ components:
               detail: { type: string }
     ErrorCode:
       type: string
-      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, TRANSACTION_ENDED, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
+      enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, TRANSACTION_ENDED, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
     AuthorizationServerMetadata: { value: { issuer: "https://api.smartbills.io/auth", token_endpoint: "https://api.smartbills.io/auth/connect/token", jwks_uri: "https://api.smartbills.io/auth/.well-known/openid-configuration/jwks", token_endpoint_auth_signing_alg_values_supported: [ES256, PS256] } }
@@ -4459,13 +4383,12 @@ components:
     MerchantCreated: { value: { id: "MLX0Z8K4QH", createdAt: "2026-12-17T14:00:00Z", updatedAt: "2026-12-17T14:00:00Z", status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812", routing: { status: "PENDING" } } ] } }
     MerchantBatch: { value: { operations: [ { operation: "UPSERT", id: "MLX0Z8K4QH", merchant: { status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } ] } }, { operation: "DELETE", id: "MLX0OLD1" } ] } }
     MerchantBatchDone: { value: { results: [ { index: 0, id: "MLX0Z8K4QH", result: "UPDATED" }, { index: 1, id: "MLX0OLD1", result: "FAILED", error: { type: "https://api.smartbills.io/problems/merchant-not-found", title: "Not found", status: 404, code: "MERCHANT_NOT_FOUND", detail: "You have no merchant with this ID." } } ], counts: { total: 2, created: 0, updated: 1, unchanged: 0, deleted: 0, failed: 1 } } }
-    MerchantImportCreate: { value: { mode: "REPLACE", compression: "NONE" } }
-    MerchantImportCreated: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "AWAITING_UPLOAD", createdAt: "2026-12-17T02:00:00Z", upload: { method: "PUT", url: "https://sandbox-api.smartbills.io/enrichment/v1/merchant-imports/imp_01JF40A2B3C4D5E6F7G8H9J0K1/file", headers: { "Content-Type": "application/x-ndjson" }, expiresAt: "2026-12-17T03:00:00Z" } } }
-    MerchantImportList: { value: { data: [ { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "COMPLETED", createdAt: "2026-12-17T02:00:00Z", counts: { total: 12000, created: 40, updated: 310, unchanged: 11640, deleted: 10, failed: 0 } } ], nextCursor: null } }
-    MerchantImportWaiting: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "AWAITING_CONFIRMATION", createdAt: "2026-12-17T02:00:00Z", counts: { total: 10760, created: 0, updated: 0, unchanged: 10760, deleted: 0, failed: 0 }, pendingDeletions: 1240 } }
-    MerchantImportProcessing: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "PROCESSING", createdAt: "2026-12-17T02:00:00Z" } }
-    MerchantImportConfirm: { value: { pendingDeletions: 1240 } }
-    MerchantImportCancelled: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "CANCELLED", createdAt: "2026-12-17T02:00:00Z" } }
+    MerchantImportCreate: { value: { compression: "NONE" } }
+    MerchantImportCreated: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", status: "AWAITING_UPLOAD", createdAt: "2026-12-17T02:00:00Z", upload: { method: "PUT", url: "https://sandbox-api.smartbills.io/enrichment/v1/merchant-imports/imp_01JF40A2B3C4D5E6F7G8H9J0K1/file", headers: { "Content-Type": "application/x-ndjson" }, expiresAt: "2026-12-17T03:00:00Z" } } }
+    MerchantImportList: { value: { data: [ { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", status: "COMPLETED", createdAt: "2026-12-17T02:00:00Z", counts: { total: 12000, created: 40, updated: 310, unchanged: 11640, deleted: 10, failed: 0 } } ], nextCursor: null } }
+    MerchantImportDone: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", status: "COMPLETED", createdAt: "2026-12-17T02:00:00Z", completedAt: "2026-12-17T02:04:10Z", counts: { total: 12000, created: 40, updated: 310, unchanged: 11640, deleted: 9, failed: 1 }, errors: [ { line: 5120, id: "MLX0BAD1", error: { type: "https://api.smartbills.io/problems/validation-failed", title: "Validation failed", status: 422, code: "VALIDATION_FAILED", detail: "The merchant has no acceptor." } } ] } }
+    MerchantImportProcessing: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", status: "PROCESSING", createdAt: "2026-12-17T02:00:00Z" } }
+    MerchantImportCancelled: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", status: "CANCELLED", createdAt: "2026-12-17T02:00:00Z" } }
     SearchList: { value: { data: [ { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", merchantId: "MLX0Z8K4QH", purpose: "EXPENSE", requester: { id: "cpt_8f2a41c09b", type: "EXPENSE_PLATFORM" }, status: "FOUND", reason: null, match: { rule: "RETRIEVAL_REFERENCE_NUMBER", confidence: "CERTAIN", routingTier: "TERMINAL" }, attempts: 1, durationMs: 212, httpStatus: 200, errors: [], createdAt: "2026-11-16T09:00:01Z" } ], nextCursor: null } }
     Jwks: { value: { keys: [ { kty: "EC", crv: "P-256", use: "sig", alg: "ES256", kid: "2026-12", x: "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU", y: "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0" } ] } }
     ReceiptCurrent: { value: { receipt: { id: "rcpt_8f41c2", orderNumber: "1042", date: "2026-11-14T19:41:37-05:00", merchant: { name: "Example Bistro", logo: "https://cdn.examplepos.com/m/MLX0Z8K4QH/logo.png", website: "https://examplebistro.ca", phoneNumber: "+15145550142", support: { phoneNumber: "+15145550142", website: "https://examplebistro.ca/contact" }, policies: { returns: { summary: "Food and drink can't be returned." } } }, location: { name: "Example Bistro Plateau", address: { "line1": "1200 Rue Example", "line2": null, city: "Montréal", state: "QC", postalCode: "H2X 1Y4", countryCode: "CA" }, phoneNumber: "+15145550142", businessCategoryCode: "5812", timezone: "America/Toronto" }, lineItems: [ { id: "li_1", name: "Margherita pizza", type: "PRODUCT", product: { id: "menu-118", sku: "PIZZA-MARG" }, quantity: "1", price: { amount: "16.00", currency: "CAD" }, subTotal: { amount: "16.00", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.80", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "1.60", currency: "CAD" } } ], totalTaxes: { amount: "2.40", currency: "CAD" }, total: { amount: "18.40", currency: "CAD" } }, { id: "li_2", name: "Espresso", type: "PRODUCT", product: { id: "menu-204" }, quantity: "2", price: { amount: "2.25", currency: "CAD" }, subTotal: { amount: "4.50", currency: "CAD" }, discounts: [ { name: "Happy hour", total: { amount: "0.50", currency: "CAD" } } ], totalDiscounts: { amount: "0.50", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.20", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "0.40", currency: "CAD" } } ], totalTaxes: { amount: "0.60", currency: "CAD" }, total: { amount: "4.60", currency: "CAD" } } ], taxes: [ { name: "GST", rate: "5", total: { amount: "1.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "123456789 RT0001" }, { name: "QST", rate: "9.975", total: { amount: "2.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "1234567890 TQ0001" } ], payments: [ { id: "pay_1", type: "CARD", amount: { amount: "23.00", currency: "CAD" }, tip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, authorized: { amount: "23.00", currency: "CAD" }, statementDescriptor: "SQ *EXAMPLE BISTRO MTL", card: { authorizationCode: "A1B2C3", method: "CONTACTLESS", paymentMethod: { brand: "VISA", "last4": "4242" }, emv: { applicationId: "A0000000031010", applicationName: "VISA CREDIT" } } } ], subTotal: { amount: "20.50", currency: "CAD" }, totalDiscounts: { amount: "0.50", currency: "CAD" }, totalTaxes: { amount: "3.00", currency: "CAD" }, totalTip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, taxesIncluded: false, returns: { type: "FINAL_SALE" }, attachment: { fileName: "receipt-1042.pdf", contentType: "application/pdf", url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" } } } }
@@ -4955,7 +4878,6 @@ x-smartbills-error-codes:
   - { code: UNSUPPORTED_MEDIA_TYPE, status: 415, when: "Wrong Content-Type for the endpoint." }
   - { code: VALIDATION_FAILED, status: 422, when: "One or more fields are invalid; see errors." }
   - { code: INSUFFICIENT_TRANSACTION_DATA, status: 422, when: "No matching rule can be evaluated with the fields sent." }
-  - { code: DELETION_COUNT_MISMATCH, status: 422, when: "The confirmed pendingDeletions doesn't match the import's." }
   - { code: ENDPOINT_VERIFICATION_FAILED, status: 422, when: "A verification check of the endpoint failed; see checks." }
   - { code: RATE_LIMITED, status: 429, when: "Too many requests; retry after Retry-After." }
   - { code: INTERNAL_SERVER_ERROR, status: 500, when: "An unexpected error; safe to retry with the same idempotency key." }

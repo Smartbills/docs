@@ -21,7 +21,7 @@ Commencez ici pour fournir vos reçus. Vous suivez une vente, un souper de 27,61
 | [2. Chercher une vente](#2-chercher-une-vente) | Les ventes que votre point de vente a déjà |
 | [3. Répondre aux recherches](#3-répondre-aux-recherches) | Une adresse HTTPS publique |
 | [4. Inscrire votre point de terminaison et un marchand](#4-inscrire-votre-point-de-terminaison-et-un-marchand) | Les détails de carte d’un marchand |
-| [5. Réussir la certification et passer en production](#5-réussir-la-certification-et-passer-en-production) | Les neuf scénarios réussis |
+| [5. Réussir la certification et passer en production](#5-réussir-la-certification-et-passer-en-production) | Les neuf scénarios de conformité réussis |
 
 Pour partir d’un code qui fonctionne, clonez un [projet de départ](/fr/enrichment/sdks#projets-de-départ-pour-les-fournisseurs-de-reçus) : il fait les étapes 2 à 4 avec des ventes d’exemple.
 
@@ -294,7 +294,7 @@ Chargez les [ventes de conformité](/fr/enrichment/testing#ventes-de-conformité
 }
 ```
 
-Vous êtes certifié quand les huit recherches de test et un retrait ont réussi en moins de 30 jours. Ensuite :
+Vous êtes certifié quand les neuf scénarios, huit recherches de test et un retrait, ont réussi en moins de 30 jours. Ensuite :
 
 1. Demandez l’accès à la production à Smartbills. Tant qu’il n’est pas approuvé, la production répond `403` avec `ACCESS_NOT_APPROVED`.
 2. Refaites l’étape 4 avec vos identifiants de production, à l’[adresse](/fr/enrichment/api-overview#url-de-base) de production.

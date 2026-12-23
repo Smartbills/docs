@@ -3,7 +3,7 @@ title: 'Historique des versions'
 description: 'Chaque version de l’API d’enrichissement et ce qu’elle contient.'
 ---
 
-Chaque version de l’API est une date. Dans une même version, Smartbills n’ajoute que des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
+Chaque version de l’API est nommée par une date. Cette date désigne le contrat : envoyez-la telle quelle, peu importe la date du jour. Dans une même version, Smartbills n’ajoute que des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
 
 <Update label="2027-01-15" description="Première version">
 
@@ -20,8 +20,8 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 
 **Fournir vos reçus**
 
-- Inscription du point de terminaison avec vérification, les huit recherches de conformité en bac à sable, et état de la certification.
-- Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON en mode `UPSERT` ou `REPLACE` avec confirmation des suppressions importantes. Un marchand peut refuser certains usages avec `optedOutPurposes`.
+- Inscription du point de terminaison avec vérification, les neuf scénarios de conformité en bac à sable (huit recherches de test et un retrait), et état de la certification.
+- Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON, où seule une ligne `DELETE` retire un marchand. Un marchand peut refuser certains usages avec `optedOutPurposes`.
 - Journal des recherches des 30 derniers jours.
 - Mises à jour et retraits de reçus, pour les reçus qu’une recherche vous a demandé de suivre.
 - Clés publiques de signature de Smartbills.

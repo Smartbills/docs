@@ -137,7 +137,7 @@ If a private key leaks, tell Smartbills right away so we can remove its public k
 
 ## Smartbills calling the provider
 
-Every search and receipt fetch Smartbills sends the provider carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
+Every call Smartbills makes to the provider (search, receipt fetch and health check) carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
 
 | Claim | Check |
 | --- | --- |
@@ -152,7 +152,7 @@ Every search and receipt fetch Smartbills sends the provider carries a bearer JW
 | `htu` | The full URL called: your registered `baseUrl` without a trailing slash, followed by the path and query string, such as `{baseUrl}/receipts/search`. |
 | `body_sha256` | Base64url, without padding, of the SHA-256 of the exact body bytes received. Present only when the call has a body, so never on `GET`. |
 
-Smartbills sends the same token on `GET /health`, with `htu` ending in `/health` and no `body_sha256`, so one check can guard all three routes.
+On `GET /health` the token has an `htu` ending in `/health` and no `body_sha256`: one check guards all three routes.
 
 If any check fails, answer `401` with an RFC 9457 body and run nothing. Smartbills tests this when you register your endpoint and in the conformance scenario `INVALID_TOKEN`. The walkthrough, with code, is in [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
 

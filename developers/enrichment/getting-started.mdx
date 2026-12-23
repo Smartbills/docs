@@ -57,7 +57,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
   <Tab title="Receipt provider">
     - [ ] Host `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` and `GET {baseUrl}/receipts/{receiptId}`. See [build the search endpoint](/enrichment/guides/search-endpoint).
     - [ ] When you answer `FOUND`, save `watch.until` on the sale. It marks the few receipts whose changes you report.
-    - [ ] Verify Smartbills' ES256 token on every search and receipt fetch. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
+    - [ ] Verify Smartbills' ES256 token on every call to your endpoint: search, receipt fetch and health check. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
     - [ ] Apply [Smartbills' matching rules](/enrichment/guides/matching-rules) within the routed merchant only.
     - [ ] Return the full receipt in the Smartbills shape, every tax listed, with no forbidden data. See the [receipt fields guide](/enrichment/guides/receipt-fields).
     - [ ] Get an access token with the scopes `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` and `receipts.receipt_changes.write`.
@@ -81,7 +81,7 @@ See [testing and certification](/enrichment/testing) for every scenario and targ
     - [ ] Check that `receipt.updated` replaces your stored receipt and `receipt.revoked` deletes it.
   </Tab>
   <Tab title="Receipt provider">
-    - [ ] Pass the eight scenarios of [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. That certifies you.
+    - [ ] Pass the nine conformance scenarios: run the eight test searches with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. That certifies you.
     - [ ] Check [your certification status](/enrichment/reference/get-certification): `certified` is `true`.
     - [ ] Check that every receipt you return passes validation: shape, totals, no forbidden data.
     - [ ] Load-test at your agreed capacity: p95 under 1 second, with Smartbills' 2.5 second timeout.

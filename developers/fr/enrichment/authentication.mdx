@@ -137,7 +137,7 @@ Si une clé privée est compromise, avisez Smartbills immédiatement pour que no
 
 ## Smartbills appelle le fournisseur
 
-Chaque recherche et chaque récupération de reçu que Smartbills envoie au fournisseur porte un JWT signé par Smartbills en ES256. Chaque environnement a son propre émetteur et ses propres clés de signature, listés dans le tableau ci-dessus et publiés par [les clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks). Gardez les clés en cache jusqu’à 24 heures et récupérez-les de nouveau quand vous voyez un `kid` inconnu.
+Chaque appel de Smartbills au fournisseur (recherche, récupération de reçu et vérification de santé) porte un JWT signé par Smartbills en ES256. Chaque environnement a son propre émetteur et ses propres clés de signature, listés dans le tableau ci-dessus et publiés par [les clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks). Gardez les clés en cache jusqu’à 24 heures et récupérez-les de nouveau quand vous voyez un `kid` inconnu.
 
 | Revendication | Vérification |
 | --- | --- |
@@ -152,7 +152,7 @@ Chaque recherche et chaque récupération de reçu que Smartbills envoie au four
 | `htu` | L’URL complète appelée : votre `baseUrl` inscrite sans barre oblique finale, suivie du chemin et de la chaîne de requête, comme `{baseUrl}/receipts/search`. |
 | `body_sha256` | Le SHA-256 des octets exacts du corps reçu, en base64url sans remplissage. Présent seulement quand l’appel a un corps, donc jamais sur un `GET`. |
 
-Smartbills envoie le même jeton sur `GET /health`, avec un `htu` qui se termine par `/health` et sans `body_sha256` : une seule vérification protège les trois routes.
+Sur `GET /health`, le jeton a un `htu` qui se termine par `/health` et pas de `body_sha256` : une seule vérification protège les trois routes.
 
 Si une vérification échoue, répondez `401` avec un corps RFC 9457 et ne faites rien. Smartbills le vérifie à l’inscription de votre point de terminaison et dans le scénario de conformité `INVALID_TOKEN`. Le pas-à-pas, avec du code, est dans [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
 

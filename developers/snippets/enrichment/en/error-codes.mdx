@@ -29,7 +29,6 @@
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Wrong Content-Type for the endpoint. | Send application/json, or the Content-Type in upload.headers for an import file. |
 | `VALIDATION_FAILED` | 422 | One or more fields are invalid; see errors. | Fix each entry of errors: field is a JSON Pointer and code a field error code. |
 | `INSUFFICIENT_TRANSACTION_DATA` | 422 | No matching rule can be evaluated with the fields sent. | Send more of the transaction: an identifier, an authorization code with the last four, or the first six and last four. |
-| `DELETION_COUNT_MISMATCH` | 422 | The confirmed pendingDeletions doesn't match the import's. | Read the import and confirm with its exact pendingDeletions. |
 | `ENDPOINT_VERIFICATION_FAILED` | 422 | A verification check of the endpoint failed; see checks. | Read checks, fix the failing check and register again. Your previous endpoint stays live meanwhile. |
 | `RATE_LIMITED` | 429 | Too many requests; retry after Retry-After. | Wait Retry-After seconds, then retry with the same idempotency key. |
 | `INTERNAL_SERVER_ERROR` | 500 | An unexpected error; safe to retry with the same idempotency key. | Retry with backoff and the same idempotency key. Quote the request ID to support if it repeats. |

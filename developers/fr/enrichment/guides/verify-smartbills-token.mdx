@@ -1,11 +1,11 @@
 ---
 title: 'Vérifier le jeton de Smartbills'
-description: 'Vérifiez le jeton porteur ES256 de chaque recherche et de chaque récupération de reçu que Smartbills envoie.'
+description: 'Vérifiez le jeton porteur ES256 de chaque appel de Smartbills à votre point de terminaison.'
 ---
 
 import Environments from '/snippets/enrichment/fr/environments.mdx';
 
-Pour les fournisseurs de reçus. Chaque recherche et chaque récupération de reçu que Smartbills envoie à votre point de terminaison porte un jeton porteur ES256. Vérifiez-le à chaque appel, avant toute recherche. Si une vérification échoue, répondez `401` avec un corps RFC 9457, ne faites rien et journalisez la raison.
+Pour les fournisseurs de reçus. Chaque appel de Smartbills à votre point de terminaison, pour une recherche, un reçu ou une vérification de santé, porte un jeton porteur ES256. Vérifiez-le à chaque appel, avant toute recherche. Si une vérification échoue, répondez `401` avec un corps RFC 9457, ne faites rien et journalisez la raison.
 
 <Environments />
 

@@ -13,11 +13,18 @@ For card platforms and receipt providers. How each call is signed and checked is
 | Is it the same in the sandbox and in production? | No. Each has its own client ID and its own keys. |
 | Can it be limited to some merchants? | No. It covers every merchant you registered, and only yours: no client can read another's. |
 | Can it be limited to some operations? | Yes. Each access token carries only the [scopes](/enrichment/authentication#scopes) you ask for. |
+| What could someone do with a stolen provider key? | Change your endpoint, and so receive Smartbills' searches, change your merchants, and update or withdraw receipts you returned. They could not read a receipt: Smartbills never gives receipts back to a provider. |
 | Does Smartbills know the private key? | No. You keep it, and send only the public one. There is no shared password. |
 | How many keys can be active? | Five for each client. |
 | How long does an access token last? | 10 minutes. |
 
-Give each data centre or service its own key. If one leaks, you remove that key and the others keep working.
+Give each data centre or service its own key. If one leaks, you remove that key and the others keep working. Ask each token only for the scopes that job needs: a service that syncs merchants needs `receipts.merchants.write`, never `receipts.endpoint.write`.
+
+## Your merchants
+
+Your client acts for all your merchants, so your own system decides which user may act for which merchant. Check it before each call, and record the user and the merchant ID in your logs.
+
+To stop one merchant without touching the others, set its `status` to `OPTED_OUT` with [Create or replace a merchant](/enrichment/reference/put-merchant). Smartbills then sends you no search for it. Set it back to `ACTIVE` to start again.
 
 ## Change a key without downtime
 

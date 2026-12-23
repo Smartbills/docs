@@ -167,7 +167,7 @@ function addTitles() {
     'listTransactions.200': 'TransactionPage', 'findReceipts.200': 'TransactionBatchResult', 'findReceipts.200.results.[]': 'TransactionBatchItem', 'findReceipts.200.counts': 'TransactionBatchCounts',
     'findReceipts.request': 'TransactionBatchRequest', 'listEvents.200': 'EventPage', 'runTestSearch.request': 'TestSearchRequest', 'listMerchants.200': 'MerchantPage',
     'batchMerchants.request': 'MerchantBatchRequest', 'createMerchantImport.request': 'MerchantImportRequest', 'listMerchantImports.200': 'MerchantImportPage',
-    'confirmMerchantImport.request': 'MerchantImportConfirmation', 'listSearches.200': 'SearchLogPage', 'getJwks.200': 'JsonWebKeySet', 'getJwks.200.keys.[]': 'JsonWebKey',
+    'listSearches.200': 'SearchLogPage', 'getJwks.200': 'JsonWebKeySet', 'getJwks.200.keys.[]': 'JsonWebKey',
   };
   const raw = fs.readFileSync(SPEC_COPY, 'utf8');
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
@@ -277,7 +277,6 @@ const FR_TITLES = {
   listMerchantImports: 'Lister les importations de marchands',
   getMerchantImport: 'Obtenir une importation de marchands',
   uploadMerchantImportFile: 'Téléverser le fichier d’importation',
-  confirmMerchantImport: 'Confirmer une suppression importante',
   cancelMerchantImport: 'Annuler une importation en cours',
   listSearches: 'Lister les recherches qui vous ont été envoyées',
   updateReceipt: 'Mettre un reçu à jour',
@@ -497,7 +496,6 @@ const ERRORS_FR_WHEN = {
   UNSUPPORTED_MEDIA_TYPE: 'Mauvais Content-Type pour ce point de terminaison.',
   VALIDATION_FAILED: 'Un ou plusieurs champs sont invalides; voir errors.',
   INSUFFICIENT_TRANSACTION_DATA: 'Aucune règle d’appariement ne peut s’appliquer avec les champs envoyés.',
-  DELETION_COUNT_MISMATCH: 'Le pendingDeletions confirmé ne correspond pas à celui de l’importation.',
   ENDPOINT_VERIFICATION_FAILED: 'Une vérification du point de terminaison du fournisseur a échoué; voir checks.',
   RATE_LIMITED: 'Trop de requêtes; réessayez après Retry-After.',
   INTERNAL_SERVER_ERROR: 'Une erreur inattendue; on peut réessayer avec la même clé d’idempotence.',
@@ -531,7 +529,6 @@ const ERROR_ADVICE = {
   UNSUPPORTED_MEDIA_TYPE: { en: 'Send application/json, or the Content-Type in upload.headers for an import file.', fr: 'Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation.' },
   VALIDATION_FAILED: { en: 'Fix each entry of errors: field is a JSON Pointer and code a field error code.', fr: 'Corrigez chaque entrée de errors : field est un pointeur JSON et code, un code d’erreur de champ.' },
   INSUFFICIENT_TRANSACTION_DATA: { en: 'Send more of the transaction: an identifier, an authorization code with the last four, or the first six and last four.', fr: 'Envoyez plus de données : un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres.' },
-  DELETION_COUNT_MISMATCH: { en: 'Read the import and confirm with its exact pendingDeletions.', fr: 'Relisez l’importation et confirmez avec son pendingDeletions exact.' },
   ENDPOINT_VERIFICATION_FAILED: { en: 'Read checks, fix the failing check and register again. Your previous endpoint stays live meanwhile.', fr: 'Lisez checks, corrigez la vérification en échec et réinscrivez-vous. Votre point de terminaison précédent reste actif entre-temps.' },
   RATE_LIMITED: { en: 'Wait Retry-After seconds, then retry with the same idempotency key.', fr: 'Attendez le nombre de secondes de Retry-After, puis réessayez avec la même clé d’idempotence.' },
   INTERNAL_SERVER_ERROR: { en: 'Retry with backoff and the same idempotency key. Quote the request ID to support if it repeats.', fr: 'Réessayez avec un délai croissant et la même clé d’idempotence. Donnez l’identifiant de requête au soutien si l’erreur se répète.' },

@@ -212,7 +212,6 @@
                       "enrichment/reference/create-merchant-import",
                       "enrichment/reference/get-merchant-import",
                       "enrichment/reference/upload-merchant-import-file",
-                      "enrichment/reference/confirm-merchant-import",
                       "enrichment/reference/cancel-merchant-import"
                     ]
                   },
@@ -417,7 +416,6 @@
                       "fr/enrichment/reference/create-merchant-import",
                       "fr/enrichment/reference/get-merchant-import",
                       "fr/enrichment/reference/upload-merchant-import-file",
-                      "fr/enrichment/reference/confirm-merchant-import",
                       "fr/enrichment/reference/cancel-merchant-import"
                     ]
                   },
@@ -494,6 +492,14 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/enrichment/reference/confirm-merchant-import",
+      "destination": "/enrichment/reference/get-merchant-import"
+    },
+    {
+      "source": "/fr/enrichment/reference/confirm-merchant-import",
+      "destination": "/fr/enrichment/reference/get-merchant-import"
+    },
     {
       "source": "/enrichment/guides/supply-step-by-step",
       "destination": "/enrichment/guides/connect-your-pos"

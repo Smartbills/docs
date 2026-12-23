@@ -32,7 +32,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
     Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
   </Step>
   <Step title="Dédoublonner">
-    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois, et un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant. Les événements peuvent arriver dans le désordre : gardez la transaction dont `data.updatedAt` est le plus récent.
+    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois, et un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant. Les événements peuvent arriver dans le désordre : ignorez celui dont `data.updatedAt` est plus ancien que ce que vous avez enregistré. Une livraison tardive ne ramène ainsi jamais un ancien reçu.
   </Step>
   <Step title="Répondre vite">
     Conservez l’événement et répondez `2XX`. Faites le travail lent après la réponse.
@@ -132,7 +132,7 @@ Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous
 
 Les webhooks peuvent être retardés ou, après l’échec de toutes les tentatives, marqués `FAILED`. Une fois par jour :
 
-- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement. Le journal de livraison garde les métadonnées 30 jours, jamais les corps.
+- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement. Le journal de livraison garde les métadonnées 30 jours, jamais les corps : gardez votre propre copie des événements si vous avez besoin de leur historique.
 - [Listez les transactions](/fr/enrichment/reference/list-transactions) avec `status` `FOUND` pour trouver les reçus que vous n’avez pas conservés. La liste ne montre jamais ce qui a été acheté : pour cela, [obtenez le reçu](/fr/enrichment/reference/get-receipt).
 - Listez les transactions avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
 - [Obtenez une transaction](/fr/enrichment/reference/get-transaction) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.

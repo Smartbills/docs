@@ -21,7 +21,7 @@ Start here to provide your receipts. You follow one sale, a 27.61 dinner at Exam
 | [2. Look up a sale](#2-look-up-a-sale) | The sales your POS already has |
 | [3. Answer searches](#3-answer-searches) | A public HTTPS address |
 | [4. Register your endpoint and a merchant](#4-register-your-endpoint-and-a-merchant) | A merchant's card details |
-| [5. Certify and go live](#5-certify-and-go-live) | The nine scenarios passing |
+| [5. Certify and go live](#5-certify-and-go-live) | The nine conformance scenarios passed |
 
 To start from working code instead, clone a [starter](/enrichment/sdks#receipt-provider-starters): it does steps 2 to 4 with sample sales.
 
@@ -294,7 +294,7 @@ Load the [conformance sales](/enrichment/testing#conformance-sales), then run ea
 }
 ```
 
-You are certified once the eight test searches and one withdrawal have passed within 30 days. Then:
+You are certified once the nine scenarios, eight test searches and one withdrawal, have passed within 30 days. Then:
 
 1. Ask Smartbills for production access. Until it is approved, production answers `403` with `ACCESS_NOT_APPROVED`.
 2. Repeat step 4 with your production credentials, on the production [address](/enrichment/api-overview#base-urls).

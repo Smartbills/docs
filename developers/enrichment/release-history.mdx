@@ -3,7 +3,7 @@ title: 'Release history'
 description: 'Every version of the Enrichment API and what it contains.'
 ---
 
-Each API version is a date. Within a version, Smartbills only adds optional fields, values and endpoints. A breaking change ships as a new version, and a deprecated version keeps working for 6 months after the notice.
+Each API version is named by a date. The date identifies the contract: send it exactly as written, whatever today's date is. Within a version, Smartbills only adds optional fields, values and endpoints. A breaking change ships as a new version, and a deprecated version keeps working for 6 months after the notice.
 
 <Update label="2027-01-15" description="Initial version">
 
@@ -20,8 +20,8 @@ Each API version is a date. Within a version, Smartbills only adds optional fiel
 
 **Provide your receipts**
 
-- Endpoint registration with verification, the eight conformance test searches in the sandbox, and certification status.
-- Merchants: create, replace, remove, list, batch of up to 1,000, and NDJSON imports in `UPSERT` or `REPLACE` mode with confirmation of large deletions. A merchant can refuse some purposes with `optedOutPurposes`.
+- Endpoint registration with verification, the nine conformance scenarios in the sandbox (eight test searches and one withdrawal), and certification status.
+- Merchants: create, replace, remove, list, batch of up to 1,000, and NDJSON imports, where only a `DELETE` line removes a merchant. A merchant can refuse some purposes with `optedOutPurposes`.
 - Searches log for the last 30 days.
 - Receipt updates and withdrawals, for the receipts a search asked you to watch.
 - Smartbills' public signing keys.

@@ -91,7 +91,7 @@ foreach ($page['data'] as $import) {
 // [end listMerchantImports]
 
 // [start createMerchantImport]
-$import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'), 'UPSERT');
+$import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'));
 echo $import['status'], PHP_EOL;
 // [end createMerchantImport]
 
@@ -101,13 +101,9 @@ echo $import['status'], PHP_EOL;
 // [end getMerchantImport]
 
 // [start uploadMerchantImportFile]
-$created = $smartbills->merchantImports->create('UPSERT');
+$created = $smartbills->merchantImports->create();
 $smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.ndjson'));
 // [end uploadMerchantImportFile]
-
-// [start confirmMerchantImport]
-$smartbills->merchantImports->confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
-// [end confirmMerchantImport]
 
 // [start cancelMerchantImport]
 $smartbills->merchantImports->cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');

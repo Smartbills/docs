@@ -13,11 +13,18 @@ Pour les plateformes de cartes et les fournisseurs de reçus. La signature et la
 | Est-ce le même dans le bac à sable et en production? | Non. Chacun a son identifiant client et ses clés. |
 | Peut-on le limiter à certains marchands? | Non. Il couvre tous les marchands que vous avez inscrits, et seulement les vôtres : aucun client ne peut lire ceux d’un autre. |
 | Peut-on le limiter à certaines opérations? | Oui. Chaque jeton d’accès ne porte que les [portées](/fr/enrichment/authentication#portées) demandées. |
+| Que permettrait une clé de fournisseur volée? | De changer votre point de terminaison, donc de recevoir les recherches de Smartbills, de changer vos marchands, et de mettre à jour ou de retirer des reçus que vous avez renvoyés. Elle ne permettrait pas de lire un reçu : Smartbills ne redonne jamais de reçus à un fournisseur. |
 | Smartbills connaît-il la clé privée? | Non. Vous la gardez et n’envoyez que la clé publique. Il n’y a pas de mot de passe partagé. |
 | Combien de clés peuvent être actives? | Cinq par client. |
 | Combien de temps dure un jeton d’accès? | 10 minutes. |
 
-Donnez sa propre clé à chaque centre de données ou service. Si une clé fuit, vous la retirez et les autres continuent de fonctionner.
+Donnez sa propre clé à chaque centre de données ou service. Si une clé fuit, vous la retirez et les autres continuent de fonctionner. Ne demandez pour chaque jeton que les portées nécessaires : un service qui synchronise les marchands a besoin de `receipts.merchants.write`, jamais de `receipts.endpoint.write`.
+
+## Vos marchands
+
+Votre client agit pour tous vos marchands : c’est donc votre propre système qui décide quel utilisateur peut agir pour quel marchand. Vérifiez-le avant chaque appel, et notez l’utilisateur et l’identifiant du marchand dans vos journaux.
+
+Pour arrêter un seul marchand sans toucher aux autres, mettez son `status` à `OPTED_OUT` avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant). Smartbills ne vous envoie alors plus de recherche pour lui. Remettez-le à `ACTIVE` pour reprendre.
 
 ## Changer une clé sans interruption
 

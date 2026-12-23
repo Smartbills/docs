@@ -32,7 +32,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
   </Step>
   <Step title="Deduplicate">
-    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once, and a [redelivered](/enrichment/reference/redeliver-event) event keeps its ID. Events can arrive out of order: keep the transaction with the latest `data.updatedAt`.
+    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once, and a [redelivered](/enrichment/reference/redeliver-event) event keeps its ID. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
   </Step>
   <Step title="Answer quickly">
     Store the event and answer `2XX`. Do the slow work after you answer.
@@ -132,7 +132,7 @@ Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you alrea
 
 Webhooks can be delayed or, after every retry failed, marked `FAILED`. Once a day:
 
-- [List webhook events](/enrichment/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/enrichment/reference/redeliver-event). A redelivery carries the transaction as it is now, under the same event ID. The delivery log keeps metadata for 30 days, never the bodies.
+- [List webhook events](/enrichment/reference/list-events) with `deliveryStatus` `FAILED`, fix what went wrong, then [send each one again](/enrichment/reference/redeliver-event). A redelivery carries the transaction as it is now, under the same event ID. The delivery log keeps metadata for 30 days, never the bodies: keep your own copy of the events if you need their history.
 - [List transactions](/enrichment/reference/list-transactions) with `status` `FOUND` to find receipts you did not store. The list never shows what was bought: [get the receipt](/enrichment/reference/get-receipt) for that.
 - List transactions with `status` `PENDING` and `createdBefore` a few days ago to spot stuck ones.
 - [Get a transaction](/enrichment/reference/get-transaction) by ID, or filter by `clientReference`, to settle one transaction.

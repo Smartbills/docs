@@ -32,7 +32,7 @@ Chaque corps d’erreur porte un de ces codes dans `code`. Fiez-vous à `code`, 
 | --- | --- |
 | **Renvoyer la même requête**, avec la même clé d’idempotence, après `Retry-After` ou avec un délai croissant | `RATE_LIMITED`, `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`, et toute connexion coupée |
 | **La renvoyer une fois**, avec un nouveau jeton | `UNAUTHORIZED` |
-| **Lire d’abord la ressource**, puis décider | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `DELETION_COUNT_MISMATCH`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
+| **Lire d’abord la ressource**, puis décider | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
 | **Corriger la configuration**, puis la renvoyer | `BILLING_SUSPENDED`, `FORBIDDEN`, `ACCESS_NOT_APPROVED`, `WEBHOOK_NOT_REGISTERED`, `ENDPOINT_NOT_REGISTERED`, `ENDPOINT_VERIFICATION_FAILED` |
 | **Corriger la requête.** La même échouera toujours | Tous les autres codes |
 
@@ -119,4 +119,3 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 | Le journal des recherches montre `REJECTED` avec `PAYMENT_MISMATCH` | `match.paymentId` nomme le mauvais paiement d’une vente fractionnée. | Donnez l’`id` du paiement apparié. |
 | Le journal des recherches montre `ERROR` | Délais de plus de 2,5 secondes, ou `5xx`. | Servez Smartbills avec une capacité distincte et répondez `429` avec `Retry-After` en cas de surcharge. |
 | Un marchand retiré revient | Il a été supprimé, puis rajouté par la synchronisation suivante. | Mettez `status` à `OPTED_OUT` plutôt que de le supprimer. |
-| Une importation `REPLACE` attend en `AWAITING_CONFIRMATION` | Elle retirerait plus de 5 % de vos marchands. | Vérifiez que le fichier est complet, puis confirmez avec le `pendingDeletions` exact. |

@@ -1,11 +1,11 @@
 ---
 title: "Verify Smartbills' token"
-description: 'Check the ES256 bearer token on every search and receipt fetch Smartbills sends your endpoint.'
+description: 'Check the ES256 bearer token on every call Smartbills makes to your endpoint.'
 ---
 
 import Environments from '/snippets/enrichment/en/environments.mdx';
 
-For receipt providers. Every search and receipt fetch Smartbills sends to your endpoint carries an ES256 bearer token. Verify it on every call, before you search anything. If any check fails, answer `401` with an RFC 9457 body, run nothing and log the reason.
+For receipt providers. Every call Smartbills makes to your endpoint, for a search, a receipt or a health check, carries an ES256 bearer token. Verify it on every call, before you search anything. If any check fails, answer `401` with an RFC 9457 body, run nothing and log the reason.
 
 <Environments />
 

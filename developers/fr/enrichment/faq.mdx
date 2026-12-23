@@ -30,7 +30,7 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
     Dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de chaque intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL, et vous pouvez le renouveler au même endroit.
   </Accordion>
   <Accordion title="Peut-on obtenir le reçu d’origine, comme le PDF?">
-    Oui, quand son fournisseur l’a : `receipt.attachment` contient un lien vers le PDF ou l’image que le client a reçu. Le lien fonctionne sans jeton pendant 1 heure. [Obtenez le reçu de nouveau](/fr/enrichment/reference/get-receipt) pour en avoir un autre.
+    Oui, quand son fournisseur l’a : `receipt.attachment` contient un lien vers le PDF ou l’image que le client a reçu. Le lien fonctionne sans jeton pendant 1 heure : toute personne qui l’a peut ouvrir le fichier. Enregistrez le fichier, et ne conservez ni ne partagez jamais le lien. [Obtenez le reçu de nouveau](/fr/enrichment/reference/get-receipt) pour en avoir un autre.
   </Accordion>
   <Accordion title="Combien nous coûte un reçu?">
     `cost`, sur la transaction, est ce que Smartbills vous facture pour son reçu, avant taxes. Il est fixé quand le reçu est trouvé et ne change plus ensuite : il correspond donc toujours à votre facture. Une recherche qui ne trouve rien ne coûte rien, et le bac à sable non plus.
@@ -77,7 +77,7 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
     Répondez `404`. Répondez `410` seulement si vous l’avez retiré, car cela le retire pour tous ceux qui l’ont. Smartbills ne demande jamais un reçu après son `watch.until`, ni celui d’un marchand qui s’est retiré.
   </Accordion>
   <Accordion title="Comment obtenir la certification?">
-    Réussissez les huit scénarios de conformité avec [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu dans le bac à sable avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. [L’état de votre certification](/fr/enrichment/reference/get-certification) montre le dernier passage de chacun et `certifiedUntil`. L’accès en production n’est approuvé que pour un fournisseur certifié.
+    Réussissez les neuf scénarios de conformité : lancez les huit recherches de test avec [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu dans le bac à sable avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. [L’état de votre certification](/fr/enrichment/reference/get-certification) montre le dernier passage de chacun et `certifiedUntil`. L’accès en production n’est approuvé que pour un fournisseur certifié.
   </Accordion>
   <Accordion title="Faut-il envoyer tous nos remboursements?">
     Non. Seulement ceux des ventes dont vous avez renvoyé le reçu, jusqu’au `watch.until` de la recherche. Enregistrez cette date sur la vente quand vous répondez `FOUND`, et n’envoyez rien pour les autres. Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
@@ -97,7 +97,7 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
 
 <AccordionGroup>
   <Accordion title="Avec quelle version développer?">
-    `2027-01-15`, la première version. Envoyez-la dans `Smartbills-Version`. Voir l’[historique des versions](/fr/enrichment/release-history).
+    `2027-01-15`, la première version. Cette date désigne le contrat : envoyez-la telle quelle, même avant ce jour, dans `Smartbills-Version`. Voir l’[historique des versions](/fr/enrichment/release-history).
   </Accordion>
   <Accordion title="Le bac à sable et la production sont-ils reliés?">
     Non. Ils ont des identifiants, des clés, des secrets de webhook et des données distincts.

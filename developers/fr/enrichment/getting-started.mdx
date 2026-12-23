@@ -57,7 +57,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
   <Tab title="Fournisseur de reçus">
     - [ ] Hébergez `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` et `GET {baseUrl}/receipts/{receiptId}`. Voir le [point de terminaison de recherche](/fr/enrichment/guides/search-endpoint).
     - [ ] Quand vous répondez `FOUND`, enregistrez `watch.until` sur la vente. Il marque les quelques reçus dont vous signalez les changements.
-    - [ ] Vérifiez le jeton ES256 de Smartbills à chaque recherche et à chaque récupération de reçu. Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
+    - [ ] Vérifiez le jeton ES256 de Smartbills à chaque appel à votre point de terminaison : recherche, récupération de reçu et vérification de santé. Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
     - [ ] Appliquez les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) au seul marchand acheminé.
     - [ ] Renvoyez le reçu complet dans le format Smartbills, chaque taxe détaillée, sans donnée interdite. Voir le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields).
     - [ ] Obtenez un jeton d’accès avec les portées `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` et `receipts.receipt_changes.write`.
@@ -81,7 +81,7 @@ Voir [tests et certification](/fr/enrichment/testing) pour chaque scénario et c
     - [ ] Vérifiez que `receipt.updated` remplace votre reçu conservé et que `receipt.revoked` le supprime.
   </Tab>
   <Tab title="Fournisseur de reçus">
-    - [ ] Réussissez les huit scénarios de [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. Cela vous certifie.
+    - [ ] Réussissez les neuf scénarios de conformité : lancez les huit recherches de test avec [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. Cela vous certifie.
     - [ ] Vérifiez [l’état de votre certification](/fr/enrichment/reference/get-certification) : `certified` vaut `true`.
     - [ ] Vérifiez que chaque reçu renvoyé passe la validation : structure, totaux, aucune donnée interdite.
     - [ ] Faites un test de charge à la capacité convenue : p95 sous 1 seconde, avec le délai de 2,5 secondes de Smartbills.

@@ -88,7 +88,7 @@ for merchant_import in page["data"]:
 # [end listMerchantImports]
 
 # [start createMerchantImport]
-merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read(), "UPSERT")
+merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read())
 print(merchant_import["status"])
 # [end createMerchantImport]
 
@@ -98,13 +98,9 @@ print(merchant_import["status"])
 # [end getMerchantImport]
 
 # [start uploadMerchantImportFile]
-created = smartbills.merchant_imports.create("UPSERT")
+created = smartbills.merchant_imports.create()
 smartbills.merchant_imports.upload_file(created, open("merchants.ndjson", "rb").read())
 # [end uploadMerchantImportFile]
-
-# [start confirmMerchantImport]
-smartbills.merchant_imports.confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
-# [end confirmMerchantImport]
 
 # [start cancelMerchantImport]
 smartbills.merchant_imports.cancel("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
