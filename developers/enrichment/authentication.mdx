@@ -157,7 +157,7 @@ On `GET /health` the token has an `htu` ending in `/health` and no `body_sha256`
 If any check fails, answer `401` with an RFC 9457 body and run nothing. Smartbills tests this when you register your endpoint and in the conformance scenario `INVALID_TOKEN`. The walkthrough, with code, is in [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
 
 <Tip>
-You can also allow only the address Smartbills calls from: `52.60.149.40`, in the sandbox and in production. Webhooks come from it too. The token or the signature stays the proof; the allowlist is a second layer. A new address is announced in the [release history](/enrichment/release-history) before it is used.
+You can also allow only the address Smartbills calls from: `52.60.149.40`, in the sandbox and in production. Webhooks come from it too. The token or the signature stays the proof; the allowlist is a second layer. A new address is announced in the [changelog](/enrichment/release-history) before it is used.
 </Tip>
 
 ## Smartbills calling the card platform
