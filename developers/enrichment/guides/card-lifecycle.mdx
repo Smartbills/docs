@@ -3,6 +3,8 @@ title: 'Card transaction lifecycle'
 description: 'What to send when a card transaction is authorized, cleared, tipped, captured in parts, reversed or refunded.'
 ---
 
+import SdkUpdateTransaction from '/snippets/enrichment/en/sdk-update-transaction.mdx';
+
 For card platforms. A card transaction changes between the tap and the statement. This page says what to send at each step, and what comes back.
 
 ## When to send
@@ -25,24 +27,7 @@ If you want the receipt sooner, send it when it is authorized, then [update it](
 
 Send the whole transaction as you know it now. Smartbills erases what you sent as soon as a search ends, so there is nothing to merge a part into.
 
-```bash
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "settledDate": "2026-11-16",
-      "authorizations": [ { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
-      "merchant": { "acceptor": { "id": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL" } },
-      "card": { "brand": "VISA", "first6": "424242", "last4": "4242" },
-      "references": { "acquirerReferenceNumber": "74537606319123456789012" }
-    }
-  }'
-```
+<SdkUpdateTransaction />
 
 | Status before | What the update does |
 | --- | --- |

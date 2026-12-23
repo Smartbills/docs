@@ -15,8 +15,6 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 
 {
     // [start createAccessToken]
-    // The SDK gets tokens for you and reuses them.
-    // To get one yourself:
     var token = await smartbills.OAuth.GetTokenAsync();
     // [end createAccessToken]
     Console.WriteLine(token.Length);
@@ -38,8 +36,25 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
     }, new RequestOptions { IdempotencyKey = "card-8f2a41c0" });
 
     if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt);
-    // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
     // [end findReceipt]
+}
+{
+    // [start guideTestFound]
+    var transaction = await smartbills.Transactions.FindReceiptAsync(new TransactionRequest
+    {
+        ClientReference = "test-found-0001",
+        Purpose = Purposes.Expense,
+        Transaction = new Transaction
+        {
+            Type = "CARD",
+            Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+            TransactedAt = "2026-11-14T19:42:00-05:00",
+            Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SBTEST *FOUND" } },
+            Card = new TransactionCard { Last4 = "4242" },
+        },
+    });
+    Console.WriteLine(transaction.Status);
+    // [end guideTestFound]
 }
 {
     // [start findReceipts]
@@ -58,7 +73,6 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
                 Card = new TransactionCard { Brand = "VISA", Last4 = "4242" },
             },
         },
-        // up to 100 transactions
     ]);
     Console.WriteLine(batch);
     // [end findReceipts]
@@ -67,7 +81,6 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
     // [start listTransactions]
     var page = await smartbills.Transactions.ListAsync(new TransactionQuery { Status = "FOUND" }, limit: 50);
     foreach (var transaction in page.Data) Console.WriteLine($"{transaction.Id} {transaction.ClientReference}");
-    // Next page: pass cursor: page.NextCursor. For every page, use Transactions.IterateAsync.
     // [end listTransactions]
 }
 {
@@ -78,7 +91,6 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 }
 {
     // [start updateTransaction]
-    // The transaction settled, tip included: send it whole, as you know it now.
     var transaction = await smartbills.Transactions.UpdateAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
     {
         Type = "CARD",
@@ -89,7 +101,7 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
         Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
         References = new TransactionReferences { AcquirerReferenceNumber = "74537606319123456789012" },
     });
-    Console.WriteLine(transaction.Status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+    Console.WriteLine(transaction.Status);
     // [end updateTransaction]
 }
 {
@@ -100,7 +112,6 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 }
 {
     // [start cancelTransaction]
-    // Stops the search, for example when the authorization was reversed.
     await smartbills.Transactions.CancelAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
     // [end cancelTransaction]
 }

@@ -1,9 +1,9 @@
 ---
 title: 'SDKs and starters'
-description: 'SDKs to get receipts and to supply them, in six languages, and a starter receipt source in each.'
+description: 'SDKs to get receipts and to supply them, in six languages, and a starter receipt provider in each.'
 ---
 
-Smartbills maintains an SDK for each side of the Enrichment API, and a starter project for receipt sources. Each comes in Node.js, .NET, Python, Go, Java and PHP, and follows the API contract, version `2027-01-15`: nested objects, money as decimal strings and every enum.
+Smartbills maintains an SDK for each side of the Enrichment API, and a starter project for receipt providers. Each comes in Node.js, .NET, Python, Go, Java and PHP, and follows the API contract, version `2027-01-15`: nested objects, money as decimal strings and every enum.
 
 <Note>
 The SDKs and starters are private GitHub repositories for now, and are not on package registries yet. Ask your Smartbills contact for access, then install from the repository at a release tag. Each README has the install command for its language.
@@ -39,31 +39,31 @@ For card platforms: issuers, processors and expense platforms. Send transactions
 | Java | `Smartbills/transaction-enrichment-sdk-java` |
 | PHP | `Smartbills/transaction-enrichment-sdk-php` |
 
-## Receipt source SDK
+## Receipt provider SDK
 
-For receipt sources: point-of-sale, hotel, rental, ride and e-commerce systems. It covers both directions:
+For receipt providers: point-of-sale, hotel, rental, ride and e-commerce systems. It covers both directions:
 
 - **Smartbills calling you.** Check Smartbills' token on every search and receipt fetch, and build answers that follow the contract.
 - **You calling Smartbills.** Your endpoint, conformance test searches, merchants, merchant imports, the searches log, receipt updates and withdrawals, with `private_key_jwt` authentication.
 
 | Language | Repository |
 | --- | --- |
-| Node.js (TypeScript) | `Smartbills/receipt-source-sdk-node` |
-| .NET | `Smartbills/receipt-source-sdk-dotnet` |
-| Python | `Smartbills/receipt-source-sdk-python` |
-| Go | `Smartbills/receipt-source-sdk-go` |
-| Java | `Smartbills/receipt-source-sdk-java` |
-| PHP | `Smartbills/receipt-source-sdk-php` |
+| Node.js (TypeScript) | `Smartbills/receipt-provider-sdk-node` |
+| .NET | `Smartbills/receipt-provider-sdk-dotnet` |
+| Python | `Smartbills/receipt-provider-sdk-python` |
+| Go | `Smartbills/receipt-provider-sdk-go` |
+| Java | `Smartbills/receipt-provider-sdk-java` |
+| PHP | `Smartbills/receipt-provider-sdk-php` |
 
-## Receipt source starters
+## Receipt provider starters
 
-A working receipt source to clone and run, built on the receipt source SDK. It serves the three endpoints Smartbills calls, checks Smartbills' token on every call, answers from sample sales and passes every conformance scenario. Replace the sample sales with your own, then [register your endpoint](/enrichment/guides/search-endpoint).
+A working receipt provider to clone and run, built on the receipt provider SDK. It serves the three endpoints Smartbills calls, checks Smartbills' token on every call, answers from sample sales and passes every conformance scenario. Replace the sample sales with your own, then [register your endpoint](/enrichment/guides/search-endpoint).
 
 | Language | Template repository |
 | --- | --- |
-| Node.js (TypeScript) | `Smartbills/receipt-source-starter-node` |
-| .NET | `Smartbills/receipt-source-starter-dotnet` |
-| Python | `Smartbills/receipt-source-starter-python` |
-| Go | `Smartbills/receipt-source-starter-go` |
-| Java | `Smartbills/receipt-source-starter-java` |
-| PHP | `Smartbills/receipt-source-starter-php` |
+| Node.js (TypeScript) | `Smartbills/receipt-provider-starter-node` |
+| .NET | `Smartbills/receipt-provider-starter-dotnet` |
+| Python | `Smartbills/receipt-provider-starter-python` |
+| Go | `Smartbills/receipt-provider-starter-go` |
+| Java | `Smartbills/receipt-provider-starter-java` |
+| PHP | `Smartbills/receipt-provider-starter-php` |

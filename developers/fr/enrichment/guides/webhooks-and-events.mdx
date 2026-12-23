@@ -9,7 +9,7 @@ Pour les plateformes de cartes. [Trouver le reçu d’une transaction](/fr/enric
 
 - le résultat d’une transaction dont la réponse était `202`, `PENDING`;
 - le résultat de chaque transaction d’un lot, et des transactions `CARDHOLDER_VIEW` et `DISPUTE`, sauf si Smartbills a activé le temps réel pour vous;
-- les nouvelles versions d’un reçu après un remboursement, un échange ou une correction, et son retrait.
+- un reçu qui a changé après un remboursement, un échange ou une correction, ou son retrait.
 
 Un résultat arrive une seule fois : dans la réponse ou par webhook. Il vous faut un webhook avant tout envoi : sans webhook, la réponse est `409` avec `WEBHOOK_NOT_REGISTERED`.
 
@@ -105,7 +105,7 @@ La réponse et chaque événement portent la même transaction : la réponse est
 | `MULTIPLE_FOUND` | Aucun reçu. Plusieurs ventes correspondent et personne n’a deviné. |
 | `FAILED` | Aucun reçu. `PROVIDER_UNAVAILABLE` ou `INTERNAL_ERROR` peuvent réussir plus tard : [mettez la transaction à jour](/fr/enrichment/reference/update-transaction), même avec les mêmes détails, pour chercher de nouveau. `SPEND_LIMIT_REACHED` réussit une fois votre plafond augmenté. `RECEIPT_INVALID`, non. |
 | `CANCELLED` | Vous avez arrêté la recherche. |
-| `REVOKED` | La source a retiré le reçu. N’utilisez plus le vôtre. |
+| `REVOKED` | Le fournisseur a retiré le reçu. N’utilisez plus le vôtre. |
 
 Chaque raison est expliquée dans [codes et formats](/fr/enrichment/codes-and-formats#raisons-des-transactions).
 
@@ -126,7 +126,7 @@ Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous
 | Événement | Que faire |
 | --- | --- |
 | `receipt.updated` | Remplacez le reçu conservé par `data.receipt`. C’est le reçu complet, jamais une liste de changements, remboursement ou échange compris. |
-| `receipt.revoked` | Supprimez le reçu conservé et ne le montrez plus. La source l’a retiré, par exemple parce qu’il est allé à la mauvaise transaction. |
+| `receipt.revoked` | Supprimez le reçu conservé et ne le montrez plus. Le fournisseur l’a retiré, par exemple parce qu’il est allé à la mauvaise transaction. |
 
 ## Faire le rapprochement
 

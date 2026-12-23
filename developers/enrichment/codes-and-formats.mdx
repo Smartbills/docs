@@ -58,7 +58,7 @@ A transaction starts `PENDING` and ends in one final status. The webhook fires w
 
 ## Search statuses and reasons
 
-What the source answers to a search, what Smartbills does with it, and what the card platform sees.
+What the provider answers to a search, what Smartbills does with it, and what the card platform sees.
 
 <SearchStatuses />
 
@@ -105,15 +105,15 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Many transactions end `NOT_FOUND` with `NOT_ROUTABLE` | The merchant is not registered yet, or you send too few routing values. | Send `acceptor.id`, `terminalId`, `facilitator`, the descriptor as cleared and the location. |
-| Many transactions end `NO_MATCHING_SALE` | No identifier the source can match on. | Send every authorization and every reference you hold. |
+| Many transactions end `NO_MATCHING_SALE` | No identifier the provider can match on. | Send every authorization and every reference you hold. |
 | Many transactions end `MULTIPLE_FOUND` | An identifier you send points to the wrong sale, so the identifiers disagree. | Send identifiers exactly as received; leave out one you are not sure of. |
 | `422` with `INSUFFICIENT_TRANSACTION_DATA` | No matching rule can be applied. | Add an identifier, an authorization code with the last four, or the first six and last four. |
 | `409` with `IDEMPOTENCY_KEY_REUSED` | The same key was used for two different transactions. | Derive the key from your transaction ID, not from a counter that resets. |
 | Webhook signatures never match | The body was parsed and re-serialized before hashing, or the timestamp and the dot were left out. | Sign the timestamp, a dot and the raw bytes. |
 | Events show `FAILED` in the delivery log | Your webhook endpoint did not answer `2XX` through all 8 retries. | Fix the endpoint, then [send each event again](/enrichment/reference/redeliver-event). |
 | `429` with `RATE_LIMITED` from Smartbills | Over the [rate limits](/enrichment/conventions#rate-limits). | Wait `Retry-After`. Use the batch endpoints for bulk work. |
-| The source answers `401` to every search | `aud` compared with the host instead of the full `baseUrl`, the body hash taken after parsing, or hex instead of base64url. | See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token). |
-| The source answers `401` to every receipt fetch | `htu` compared without the query string, or a `body_sha256` required on a `GET`. | Compare `htu` with the full URL, query included. A `GET` carries no `body_sha256`. |
+| The provider answers `401` to every search | `aud` compared with the host instead of the full `baseUrl`, the body hash taken after parsing, or hex instead of base64url. | See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token). |
+| The provider answers `401` to every receipt fetch | `htu` compared without the query string, or a `body_sha256` required on a `GET`. | Compare `htu` with the full URL, query included. A `GET` carries no `body_sha256`. |
 | Endpoint registration fails on `PROBE_SEARCH` | The endpoint answers `FOUND` or an error for an unknown merchant. | Answer `200` with `NOT_FOUND` and `MERCHANT_UNKNOWN` for merchants you do not serve. |
 | Searches log shows `REJECTED` with `TOTALS_MISMATCH` | Tip or discounts left out of the totals, or rounding per line differs from the total. | Make line items, discounts, taxes, fees and tip add up exactly. |
 | Searches log shows `REJECTED` with `PAYMENT_MISMATCH` | `match.paymentId` names the wrong payment of a split sale. | Give the `id` of the payment that matched. |

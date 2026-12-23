@@ -10,7 +10,7 @@ import Operations from '/snippets/enrichment/fr/operations.mdx';
 L’API d’enrichissement a deux côtés, avec la même URL de base et la même authentification :
 
 - **API d’enrichissement de reçus**, pour les plateformes de cartes. Envoyez des transactions et recevez leurs reçus, dans la réponse ou par webhook.
-- **API pour fournisseurs de reçus**, pour les sources de reçus. Inscrivez votre point de terminaison et vos marchands, puis répondez aux recherches que Smartbills envoie aux points de terminaison que vous hébergez.
+- **API pour fournisseurs de reçus**, pour les systèmes de vente. Inscrivez votre point de terminaison et vos marchands, puis répondez aux recherches que Smartbills envoie aux points de terminaison que vous hébergez.
 
 ## URL de base
 
@@ -40,11 +40,11 @@ Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code
 | Versions | Seulement des ajouts dans une même version. 6 mois pour changer quand une version est dépréciée. | [Versions](/fr/enrichment/conventions#versions) |
 | Erreurs | Un `code` stable pour chaque cause, et quoi faire. | [Réessayer, corriger ou arrêter](/fr/enrichment/codes-and-formats#réessayer-corriger-ou-arrêter) |
 | Suivi | Chaque réponse porte un `Smartbills-Request-Id`, et chaque recherche un `searchId`. | [En-têtes](/fr/enrichment/conventions#en-têtes) |
-| Tests | Un résultat fixe pour chaque descripteur de test, et neuf scénarios de conformité pour les sources. | [Tests](/fr/enrichment/testing) |
+| Tests | Un résultat fixe pour chaque descripteur de test, et neuf scénarios de conformité pour les fournisseurs. | [Tests](/fr/enrichment/testing) |
 
 ## Définition OpenAPI
 
-Tout le contrat tient dans un seul fichier OpenAPI 3.1, pour les deux côtés, y compris les webhooks et les points de terminaison qu’une source de reçus héberge. Cette référence est générée à partir de lui.
+Tout le contrat tient dans un seul fichier OpenAPI 3.1, pour les deux côtés, y compris les webhooks et les points de terminaison qu’un fournisseur de reçus héberge. Cette référence est générée à partir de lui.
 
 ```bash Le télécharger
 curl -O https://developers.smartbills.io/docs/enrichment/openapi.yaml
@@ -58,6 +58,20 @@ npx openapi-typescript https://developers.smartbills.io/docs/enrichment/openapi.
 
 - `info.version` est la version de l’API, `2027-01-15`. Dans une même version, le fichier ne gagne que des champs facultatifs, des valeurs et des points de terminaison : acceptez les champs inconnus.
 - Les points de terminaison que vous hébergez sont `/receipts/search`, `/receipts/{receiptId}` et `/health`, sur votre propre URL de base.
+
+## Essayer un appel depuis le navigateur
+
+Chaque page de référence a un bouton **Try it** (essayer). Il remplit un exemple, envoie l’appel et montre la réponse, erreurs comprises.
+
+1. Obtenez un [jeton d’accès](/fr/enrichment/authentication#avec-un-sdk) du bac à sable avec votre propre client. Il dure 10 minutes.
+2. Ouvrez une page, cliquez sur **Try it** et collez le jeton après `Bearer`.
+3. Laissez le serveur `sandbox-api.smartbills.io` et cliquez sur **Send** (envoyer).
+
+<Warning>
+N’utilisez qu’un jeton du bac à sable, jamais un jeton de production. Ces appels passent par le service qui héberge cette documentation.
+</Warning>
+
+Les points de terminaison que vous hébergez et les webhooks ne peuvent pas être appelés d’ici : c’est Smartbills qui les appelle. Pour essayer les vôtres, [lancez un scénario de conformité](/fr/enrichment/reference/run-test-search).
 
 ## Exemples de code
 

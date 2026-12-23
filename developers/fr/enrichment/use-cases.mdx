@@ -24,7 +24,7 @@ sequenceDiagram
     autonumber
     participant EP as Plateforme de dépenses
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     Note over EP: La transaction par carte est comptabilisée
     EP->>SB: POST /v1/transactions, purpose EXPENSE
     SB->>RS: POST /receipts/search
@@ -32,7 +32,7 @@ sequenceDiagram
     SB-->>EP: 202, PENDING
     Note over SB: Attend retryAfterSeconds, pourboire en attente
     SB->>RS: POST /receipts/search, tentative 2
-    RS-->>SB: FOUND, version 1 du reçu
+    RS-->>SB: FOUND, le reçu
     SB->>EP: receipt.found
     Note over EP: Conserve le reçu
 ```
@@ -57,7 +57,7 @@ sequenceDiagram
     autonumber
     participant IS as Émetteur
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     Note over IS: La transaction est comptabilisée
     IS->>SB: POST /v1/transactions, purpose CARDHOLDER_VIEW
     SB-->>IS: 202, PENDING
@@ -92,7 +92,7 @@ sequenceDiagram
     autonumber
     participant IS as Émetteur
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     Note over IS: La transaction est comptabilisée
     IS->>SB: POST /v1/transactions, purpose DISPUTE
     SB-->>IS: 202, PENDING

@@ -13,7 +13,7 @@ A card issuer, processor or expense platform that sends transactions to get thei
 
 ## Certification
 
-A receipt source is certified when it passed the eight test searches and withdrew one receipt within the last 30 days. Production access needs it. [More](/enrichment/testing)
+A receipt provider is certified when it passed the eight test searches and withdrew one receipt within the last 30 days. Production access needs it. [More](/enrichment/testing)
 
 ## Client assertion
 
@@ -21,15 +21,15 @@ A JWT you sign with your private key to get an access token (`private_key_jwt`).
 
 ## Conformance scenarios
 
-The eight test searches Smartbills sends to a receipt source's sandbox endpoint to check its answers. [More](/enrichment/testing)
+The eight test searches Smartbills sends to a receipt provider's sandbox endpoint to check its answers. [More](/enrichment/testing)
 
 ## Descriptor
 
-The merchant name on the card statement. Receipt sources register their merchants' descriptors; card platforms send the one on the transaction. [More](/enrichment/guides/register-merchants)
+The merchant name on the card statement. Receipt providers register their merchants' descriptors; card platforms send the one on the transaction. [More](/enrichment/guides/register-merchants)
 
 ## Endpoints you host
 
-The receipt search, the receipt fetch and the health check that a receipt source hosts and Smartbills calls. [More](/enrichment/guides/search-endpoint)
+The receipt search, the receipt fetch and the health check that a receipt provider hosts and Smartbills calls. [More](/enrichment/guides/search-endpoint)
 
 ## Industry block
 
@@ -41,15 +41,15 @@ How sure a match is: `CERTAIN`, `STRONG` or `LIKELY`. Smartbills sets it from th
 
 ## Matching rules
 
-The rules a receipt source applies, most certain first, to find the sale a transaction belongs to. [More](/enrichment/guides/matching-rules)
+The rules a receipt provider applies, most certain first, to find the sale a transaction belongs to. [More](/enrichment/guides/matching-rules)
 
-## Receipt source
+## Receipt provider
 
-A point-of-sale, hotel, rental, ride, airline or e-commerce system that supplies the receipts of its merchants. These docs also say source, for short.
+A point-of-sale, hotel, rental, ride, airline or e-commerce system that supplies the receipts of its merchants. These docs also say provider, for short.
 
 ## Receipt update
 
-A new version of a receipt that its source sends after a refund, an exchange or a correction. The card platform gets it in `receipt.updated`. [More](/enrichment/guides/receipt-updates)
+A receipt its provider sends again after a refund, an exchange or a correction. The card platform gets it in `receipt.updated`. [More](/enrichment/guides/receipt-updates)
 
 ## Routing values
 
@@ -61,11 +61,11 @@ The test environment, with its own credentials, keys and webhook secrets. Nothin
 
 ## Smartbills token
 
-The ES256 bearer token Smartbills sends on every search and receipt fetch. Receipt sources verify it. [More](/enrichment/guides/verify-smartbills-token)
+The ES256 bearer token Smartbills sends on every search and receipt fetch. Receipt providers verify it. [More](/enrichment/guides/verify-smartbills-token)
 
 ## Test descriptors
 
-Descriptors starting with `SBTEST *` that end a sandbox transaction as described, without a receipt source. [More](/enrichment/testing)
+Descriptors starting with `SBTEST *` that end a sandbox transaction as described, without a receipt provider. [More](/enrichment/testing)
 
 ## Transaction
 
@@ -73,7 +73,7 @@ A card or bank transaction you send to get its receipt. The answer is `200` with
 
 ## Watch
 
-`watch.until` on a search: until that date, the source reports the changes of the receipt it returned. [More](/enrichment/guides/receipt-updates)
+`watch.until` on a search: until that date, the provider reports the changes of the receipt it returned. [More](/enrichment/guides/receipt-updates)
 
 ## Webhook
 
@@ -81,4 +81,4 @@ A signed event Smartbills sends to a card platform: `receipt.found`, `receipt.no
 
 ## Withdrawal
 
-A source takes a receipt back, for example because it went to the wrong transaction. Card platforms get `receipt.revoked` and stop using it. [More](/enrichment/guides/receipt-updates)
+A provider takes a receipt back, for example because it went to the wrong transaction. Card platforms get `receipt.revoked` and stop using it. [More](/enrichment/guides/receipt-updates)

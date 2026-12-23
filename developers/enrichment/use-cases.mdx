@@ -24,7 +24,7 @@ sequenceDiagram
     autonumber
     participant EP as Expense platform
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     Note over EP: Card transaction posts
     EP->>SB: POST /v1/transactions, purpose EXPENSE
     SB->>RS: POST /receipts/search
@@ -32,7 +32,7 @@ sequenceDiagram
     SB-->>EP: 202, PENDING
     Note over SB: Waits retryAfterSeconds, tip still open
     SB->>RS: POST /receipts/search, attempt 2
-    RS-->>SB: FOUND, receipt version 1
+    RS-->>SB: FOUND, the receipt
     SB->>EP: receipt.found
     Note over EP: Store the receipt
 ```
@@ -57,7 +57,7 @@ sequenceDiagram
     autonumber
     participant IS as Issuer
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     Note over IS: Transaction posts
     IS->>SB: POST /v1/transactions, purpose CARDHOLDER_VIEW
     SB-->>IS: 202, PENDING
@@ -92,7 +92,7 @@ sequenceDiagram
     autonumber
     participant IS as Issuer
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     Note over IS: Transaction posts
     IS->>SB: POST /v1/transactions, purpose DISPUTE
     SB-->>IS: 202, PENDING

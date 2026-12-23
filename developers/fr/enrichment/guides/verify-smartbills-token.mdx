@@ -5,7 +5,7 @@ description: 'Vérifiez le jeton porteur ES256 de chaque recherche et de chaque 
 
 import Environments from '/snippets/enrichment/fr/environments.mdx';
 
-Pour les sources de reçus. Chaque recherche et chaque récupération de reçu que Smartbills envoie à votre point de terminaison porte un jeton porteur ES256. Vérifiez-le à chaque appel, avant toute recherche. Si une vérification échoue, répondez `401` avec un corps RFC 9457, ne faites rien et journalisez la raison.
+Pour les fournisseurs de reçus. Chaque recherche et chaque récupération de reçu que Smartbills envoie à votre point de terminaison porte un jeton porteur ES256. Vérifiez-le à chaque appel, avant toute recherche. Si une vérification échoue, répondez `401` avec un corps RFC 9457, ne faites rien et journalisez la raison.
 
 <Environments />
 
@@ -13,7 +13,7 @@ Pour les sources de reçus. Chaque recherche et chaque récupération de reçu q
 sequenceDiagram
     autonumber
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     participant K as JWKS de Smartbills
     SB->>RS: POST /receipts/search, JWT porteur
     Note over RS: Lit le kid dans l’en-tête du jeton

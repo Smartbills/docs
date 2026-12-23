@@ -1,9 +1,94 @@
 ---
 title: "Smartbills' matching rules"
-description: 'How a source decides which sale a transaction belongs to, and how sure the match is.'
+description: 'How a provider decides which sale a transaction belongs to, and how sure the match is.'
 ---
 
-For receipt sources. Matching decides which sale a transaction belongs to. It runs inside the one merchant Smartbills routed the search to, with the same rules for every source, so card platforms get the same answer wherever the cardholder paid.
+For receipt providers. Matching decides which sale a transaction belongs to. It runs inside the one merchant Smartbills routed the search to, with the same rules for every provider, so card platforms get the same answer wherever the cardholder paid.
+
+<Warning>
+When two sales fit, answer `MULTIPLE_FOUND`. Never return the most recent one, the first one or the closest one: it would send a stranger's purchase to someone's bank.
+</Warning>
+
+## Which number is which
+
+A card payment leaves many numbers. Some find the sale, some only confirm it, and some must not be used at all.
+
+| Number | In the search | Finds the sale? |
+| --- | --- | --- |
+| Your sale or receipt ID | Not there: Smartbills does not know it | No. You return it as the receipt's `id`. |
+| Your payment ID, or your payment provider's | Not there | No. You return it as `payments[].id`. |
+| Network transaction ID | `references.networkTransactionId` | **Yes**, first |
+| Acquirer's reference (ARN) | `references.acquirerReferenceNumber` | **Yes**, second. It exists only once the payment clears. |
+| Terminal's transaction reference (RRN) | `references.retrievalReferenceNumber` | **Yes**. Most systems have this one. |
+| Folio, rental agreement or invoice number | `references.merchantReference` | **Yes**, when the terminal sent it |
+| Authorization code | `authorizations[].code` | Only with the last four digits, the date and the amount |
+| Masked card number | `card.first6`, `card.last4`, `card.wallet.last4` | Only with the date and the total |
+| Card token | Never sent | No. Each company has its own. |
+| Merchant and terminal IDs | `merchant.id`, `merchant.acceptor` | No. They say where to look, not which sale. |
+
+[What each one looks like](#what-each-identifier-looks-like) helps you find them in your processor's reports.
+
+## The decision, step by step
+
+```mermaid
+flowchart TD
+    A["Sales of this merchant only"] --> B("Does a reference find a sale?")
+    B -- "One sale, all agree" --> F("Is the sale final?")
+    B -- "Several, or they disagree" --> M["MULTIPLE_FOUND"]
+    B -- "None" --> C("Code, last four, date and amount?")
+    C -- "One sale" --> F
+    C -- "None or several" --> D("First six, last four, date and total?")
+    D -- "One sale" --> F
+    D -- "Several" --> M
+    D -- "None" --> N["NOT_FOUND"]
+    F -- "Yes" --> G["FOUND"]
+    F -- "Still open" --> R["NOT_READY"]
+    F -- "Voided" --> V["VOIDED"]
+```
+
+A bank transaction has no card details: compare the date, the total and, when it is given, the last four.
+
+### One payment, from start to finish
+
+A customer pays 45.00 EUR by card. The terminal returns the authorization code `K4T9Z1`, and you save sale `SALE-1001`. The customer then adds a 3.00 tip, so the card is charged 48.00. Store all of it on the sale:
+
+```json What you keep, cut short
+{
+  "id": "SALE-1001",
+  "payments": [
+    {
+      "id": "pay_7731",
+      "type": "CARD",
+      "amount": { "amount": "45.00", "currency": "EUR" },
+      "tip": { "amount": "3.00", "currency": "EUR" },
+      "total": { "amount": "48.00", "currency": "EUR" },
+      "authorized": { "amount": "45.00", "currency": "EUR" },
+      "card": { "authorizationCode": "K4T9Z1", "paymentMethod": { "brand": "MASTERCARD", "last4": "5454" } }
+    }
+  ],
+  "total": { "amount": "48.00", "currency": "EUR" }
+}
+```
+
+The search can come before or after the payment settles. Both find the same sale:
+
+| When it comes | The search has | Why it fits |
+| --- | --- | --- |
+| Before it settles | `amounts.total` 45.00, `authorizations[0]` 45.00 with `K4T9Z1` | 45.00 is `authorized`, and `amount` before the tip |
+| After it settles | `amounts.total` 48.00, `authorizations[0]` 45.00 with `K4T9Z1` | 48.00 is `total` |
+| Before the tip is entered | The same as before it settles | The sale is not final: answer `NOT_READY` |
+
+If the terminal also gave you an RRN and the search has it, use that. It finds the sale on its own, tip or no tip.
+
+### The four outcomes
+
+| Outcome | Example | Answer |
+| --- | --- | --- |
+| Exact | The RRN is on one sale | `FOUND`, `RETRIEVAL_REFERENCE_NUMBER`. Confidence `CERTAIN` |
+| Probable | No reference. One sale has code `K4T9Z1`, card 5454, that day, for 48.00 | `FOUND`, `AUTHORIZATION_CODE`. Confidence `STRONG` |
+| Probable, weaker | No code either. One sale with first six, card 5454, that day, for 48.00 | `FOUND`, `CARD_FIRST6_LAST4`. Confidence `LIKELY` |
+| Ambiguous | Two sales with card 5454, that day, for 48.00 | `MULTIPLE_FOUND`, `candidateCount` 2 |
+| Rejected | Code `K4T9Z1` is there, but the card ends in 1111 | `NOT_FOUND`, `NO_MATCHING_SALE` |
 
 ## The rules
 
@@ -87,7 +172,7 @@ export async function findSales(merchantId, tx) {
 function found(rule, sale, tx) {
   if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
   if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
-  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx), version: sale.receiptVersion };
+  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx) };
 }
 ```
 
@@ -112,9 +197,9 @@ The helpers stand for your own code. A later evidence rule that finds none of th
 | Topic | Rule |
 | --- | --- |
 | Dates | Compare the sale's time with `transaction.transactedAt`, which carries its offset. |
-| Amount fits | An amount fits when it equals the sale's total, the sale's total before tip, or one of `authorizations[].amount`. |
+| Amount fits | An amount fits when the transaction's total, or one of its `authorizations[].amount`, equals what the payment charged, its amount before tip, or what was `authorized` for it. |
 | Total equal | For `CARD_FIRST6_LAST4` and `AMOUNT_DATE_LAST4`, the sale's total equals `amounts.total`. Cash back is already in `amounts.total`. |
-| Last four | The card's last four match `card.last4` or `card.wallet.last4`. Wallet payments show the token's digits to the source and the card's digits to the issuer. |
+| Last four | The card's last four match `card.last4` or `card.wallet.last4`. Wallet payments show the token's digits to the provider and the card's digits to the issuer. |
 | Choosing the store | Use `merchant.acceptor.terminalId`, `acceptor.id` or `location` to pick the store when the merchant has several. |
 
 ## Special cases
@@ -136,7 +221,7 @@ The helpers stand for your own code. A later evidence rule that finds none of th
 
 ## Never guess
 
-A wrong receipt sent to someone else's issuer is the one failure with no remedy. Smartbills suspends a source that returns a wrong or forbidden receipt until the cause is fixed.
+A wrong receipt sent to someone else's issuer is the one failure with no remedy. Smartbills suspends a provider that returns a wrong or forbidden receipt until the cause is fixed.
 
 - When in doubt, answer `MULTIPLE_FOUND` or `NOT_FOUND`.
 - Do not stop at the first identifier: check them all, and answer `MULTIPLE_FOUND` when they disagree.

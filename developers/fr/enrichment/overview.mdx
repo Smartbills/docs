@@ -13,7 +13,7 @@ sequenceDiagram
     autonumber
     participant CP as Plateforme de cartes
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     CP->>SB: POST /v1/transactions
     Note over SB: Trouve le marchand dans la table de routage
     SB->>RS: POST /receipts/search
@@ -22,7 +22,7 @@ sequenceDiagram
     Note over SB: Valide le reçu
     alt Prêt en environ 4 secondes
         SB-->>CP: 200, FOUND avec le reçu
-    else Vente pas encore finale, ou source lente
+    else Vente pas encore finale, ou fournisseur lent
         SB-->>CP: 202, PENDING
         SB->>CP: Webhook receipt.found, plus tard
     end
@@ -34,8 +34,8 @@ sequenceDiagram
 | Rôle | Qui | Ce qu’il construit |
 | --- | --- | --- |
 | Plateforme de cartes | Émetteurs de cartes, processeurs et plateformes de gestion des dépenses. | Envoie ses propres transactions, reçoit le reçu dans la réponse ou par webhook, et le conserve. |
-| Smartbills | Le service entre les deux. | Achemine chaque transaction vers la source de reçus qui a inscrit le marchand, vérifie le reçu et le livre. |
-| Source de reçus | Les systèmes de point de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. | Héberge un point de terminaison de recherche, inscrit les valeurs de routage de ses marchands et envoie les nouvelles versions des reçus qu’elle a renvoyés. |
+| Smartbills | Le service entre les deux. | Achemine chaque transaction vers le fournisseur de reçus qui a inscrit le marchand, vérifie le reçu et le livre. |
+| Fournisseur de reçus | Les systèmes de point de vente et tous les autres systèmes qui émettent des reçus : systèmes hôteliers, systèmes de location de voitures, applications de transport, compagnies aériennes et plateformes de réservation, boutiques en ligne. | Héberge un point de terminaison de recherche, inscrit les valeurs de routage de ses marchands et envoie les nouvelles versions des reçus qu’il a renvoyés. |
 
 ## Le déroulement d’une recherche
 
@@ -44,10 +44,10 @@ sequenceDiagram
     Elle envoie une transaction à [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt).
   </Step>
   <Step title="Smartbills l’achemine">
-    Smartbills trouve le marchand dans la table de routage inscrite par la source et appelle le [point de terminaison de recherche](/fr/enrichment/reference/hosted-receipt-search) de cette source.
+    Smartbills trouve le marchand dans la table de routage inscrite par le fournisseur et appelle le [point de terminaison de recherche](/fr/enrichment/reference/hosted-receipt-search) de ce fournisseur.
   </Step>
-  <Step title="La source apparie la vente">
-    La source applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) et répond avec le reçu détaillé complet, ou indique pourquoi elle ne peut pas.
+  <Step title="Le fournisseur apparie la vente">
+    Le fournisseur applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) et répond avec le reçu détaillé complet, ou indique pourquoi elle ne peut pas.
   </Step>
   <Step title="Smartbills livre le reçu">
     Smartbills valide le reçu et le renvoie dans la réponse, `200`, quand cela prend environ 4 secondes ou moins. Sinon, il répond `202` avec la transaction `PENDING`, et envoie le résultat dans un webhook signé, [`receipt.found`](/fr/enrichment/reference/event-receipt-found) ou [`receipt.not_found`](/fr/enrichment/reference/event-receipt-not-found). [Obtenir une transaction](/fr/enrichment/reference/get-transaction) renvoie la même transaction pour le rapprochement.
@@ -59,12 +59,12 @@ sequenceDiagram
 
 ## Principes
 
-- **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que sa source est lente, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
+- **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que son fournisseur est lent, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
 - **L’envoi des transactions est automatique.** Les plateformes de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
-- **Smartbills conserve le moins possible.** Toutes les données de vente restent dans la source. Smartbills détient les valeurs de routage inscrites par chaque source et les identifiants des produits qu’elle vend, jamais qui les a achetés.
-- **Les sources ne signalent que l’utile.** Une source envoie les mises à jour des reçus qu’elle a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
+- **Smartbills conserve le moins possible.** Toutes les données de vente restent chez le fournisseur. Smartbills détient les valeurs de routage inscrites par chaque fournisseur et les identifiants des produits qu’il vend, jamais qui les a achetés.
+- **Les fournisseurs ne signalent que l’utile.** Un fournisseur envoie les mises à jour des reçus qu’il a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
 - **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
-- **Les plateformes de cartes ne savent jamais quelle source sert un marchand**, ni l’identifiant de marchand de la source, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.
+- **Les plateformes de cartes ne savent jamais quel fournisseur sert un marchand**, ni l’identifiant de marchand du fournisseur, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.
 
 ## Par où commencer
 
@@ -72,7 +72,7 @@ sequenceDiagram
   <Card title="Plateformes de cartes" icon="credit-card" href="/fr/enrichment/getting-started">
     Lisez ensuite l’authentification, les recommandations de champs et les webhooks. Testez avec les descripteurs du bac à sable.
   </Card>
-  <Card title="Sources de reçus" icon="store" href="/fr/enrichment/getting-started">
+  <Card title="Fournisseurs de reçus" icon="store" href="/fr/enrichment/getting-started">
     Lisez ensuite la vérification du jeton de Smartbills, le point de terminaison de recherche, les règles d’appariement et l’inscription des marchands.
   </Card>
 </CardGroup>

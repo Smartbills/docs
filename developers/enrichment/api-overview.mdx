@@ -10,7 +10,7 @@ import Operations from '/snippets/enrichment/en/operations.mdx';
 The Enrichment API has two sides, with the same base URL and authentication:
 
 - **Receipt Enrichment API**, for card platforms. Send transactions and receive their receipts, in the answer or by webhook.
-- **Receipt Supplier API**, for receipt sources. Register your endpoint and your merchants, then answer the searches Smartbills sends to the endpoints you host.
+- **Receipt Provider API**, for receipt providers. Register your endpoint and your merchants, then answer the searches Smartbills sends to the endpoints you host.
 
 ## Base URLs
 
@@ -40,11 +40,11 @@ Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every val
 | Versions | Only additions within a version. 6 months to move when one is deprecated. | [Versioning](/enrichment/conventions#versioning) |
 | Errors | One stable `code` for each cause, and what to do about it. | [Retry, fix or stop](/enrichment/codes-and-formats#retry-fix-or-stop) |
 | Tracing | Every response has a `Smartbills-Request-Id`, and every search a `searchId`. | [Headers](/enrichment/conventions#headers) |
-| Testing | A fixed outcome for each test descriptor, and nine conformance scenarios for sources. | [Testing](/enrichment/testing) |
+| Testing | A fixed outcome for each test descriptor, and nine conformance scenarios for providers. | [Testing](/enrichment/testing) |
 
 ## OpenAPI definition
 
-The whole contract is one OpenAPI 3.1 file, for both sides, webhooks and the endpoints a receipt source hosts included. This reference is built from it.
+The whole contract is one OpenAPI 3.1 file, for both sides, webhooks and the endpoints a receipt provider hosts included. This reference is built from it.
 
 ```bash Download it
 curl -O https://developers.smartbills.io/docs/enrichment/openapi.yaml
@@ -58,6 +58,20 @@ npx openapi-typescript https://developers.smartbills.io/docs/enrichment/openapi.
 
 - `info.version` is the API version, `2027-01-15`. Within a version the file only gains optional fields, values and endpoints, so accept fields you do not know.
 - The endpoints you host are `/receipts/search`, `/receipts/{receiptId}` and `/health`, on your own base URL.
+
+## Try a call from the browser
+
+Every reference page has a **Try it** button. It fills in an example, sends the call and shows the answer, errors included.
+
+1. Get a sandbox [access token](/enrichment/authentication#with-an-sdk) with your own client. It lasts 10 minutes.
+2. Open a page, press **Try it** and paste the token after `Bearer`.
+3. Leave the server on `sandbox-api.smartbills.io` and press **Send**.
+
+<Warning>
+Use a sandbox token only, never a production one. These calls go through the service that hosts this documentation.
+</Warning>
+
+The endpoints you host and the webhooks cannot be called from here: Smartbills calls those. To test yours, [run a conformance scenario](/enrichment/reference/run-test-search).
 
 ## Code samples
 

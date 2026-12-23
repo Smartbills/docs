@@ -1,20 +1,20 @@
 ---
 title: 'Authentication'
-description: 'OAuth with private_key_jwt to call Smartbills, Smartbills tokens to the source, and signed webhooks to the card platform.'
+description: 'OAuth with private_key_jwt to call Smartbills, Smartbills tokens to the provider, and signed webhooks to the card platform.'
 ---
 
 import Environments from '/snippets/enrichment/en/environments.mdx';
 import Scopes from '/snippets/enrichment/en/scopes.mdx';
 import WebhookHeaders from '/snippets/enrichment/en/webhook-headers.mdx';
 import SdkSetupCard from '/snippets/enrichment/en/sdk-setup-card.mdx';
-import SdkSetupSource from '/snippets/enrichment/en/sdk-setup-source.mdx';
+import SdkSetupProvider from '/snippets/enrichment/en/sdk-setup-provider.mdx';
 
 Calls go three ways, and each way has its own proof of who is calling.
 
 | Direction | Who calls | Proof | Who checks it |
 | --- | --- | --- | --- |
-| To Smartbills | Card platforms and receipt sources | OAuth 2.0 access token, obtained with `private_key_jwt` | Smartbills |
-| To the source | Smartbills, for searches and receipt fetches | ES256 bearer JWT signed by Smartbills | The source |
+| To Smartbills | Card platforms and receipt providers | OAuth 2.0 access token, obtained with `private_key_jwt` | Smartbills |
+| To the provider | Smartbills, for searches and receipt fetches | ES256 bearer JWT signed by Smartbills | The provider |
 | To the card platform | Smartbills, for webhooks | `X-Smartbills-Signature-V2`, an HMAC-SHA256 signature | The card platform |
 
 No shared secret travels in a request. Sandbox and production use separate credentials, keys and secrets.
@@ -45,8 +45,8 @@ The [SDKs](/enrichment/sdks) do steps 2 and 3 for you: give them your client ID,
   <Tab title="Card platform">
     <SdkSetupCard />
   </Tab>
-  <Tab title="Receipt source">
-    <SdkSetupSource />
+  <Tab title="Receipt provider">
+    <SdkSetupProvider />
   </Tab>
 </Tabs>
 
@@ -57,6 +57,8 @@ The SDKs are private for now. Ask your Smartbills contact for access.
 </Note>
 
 ### Without an SDK
+
+Only if no SDK fits your language. You then sign the assertion yourself:
 
 | Part | Value |
 | --- | --- |
@@ -71,17 +73,6 @@ The SDKs are private for now. Ask your Smartbills contact for access.
 A refused assertion gets `400` with the OAuth error `invalid_client`, without the reason: check the `aud` and `typ` first. Errors from the token URL follow the OAuth format, `{ "error": "invalid_client" }`, not the RFC 9457 format of the rest of the API.
 
 An OAuth client library can read the token URL, the issuer and the signing algorithms from the authorization server's metadata (RFC 8414), at `$SMARTBILLS_AUTH_ISSUER/.well-known/oauth-authorization-server`.
-
-<CodeGroup>
-```bash Shell
-curl -X POST "$SMARTBILLS_TOKEN_URL" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "grant_type=client_credentials" \
-  --data-urlencode "client_id=$SMARTBILLS_CLIENT_ID" \
-  --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
-  --data-urlencode "client_assertion=$CLIENT_ASSERTION" \
-  --data-urlencode "scope=receipts.transactions.write receipts.transactions.read"
-```
 
 ```js Node.js
 import { SignJWT, importPKCS8 } from 'jose';
@@ -124,7 +115,6 @@ export async function smartbillsToken(scopes) {
   return body.access_token;
 }
 ```
-</CodeGroup>
 
 ### Scopes
 
@@ -141,11 +131,13 @@ Your client can hold up to five public keys at once, so you can change keys with
 3. Sign your assertions with the new key and its `kid`.
 4. Once nothing signs with the old key, ask Smartbills to remove it.
 
+More in [credentials and security](/enrichment/guides/security).
+
 If a private key leaks, tell Smartbills right away so we can remove its public key. No new token can then be obtained with it; tokens already issued expire within 10 minutes.
 
-## Smartbills calling the source
+## Smartbills calling the provider
 
-Every search and receipt fetch Smartbills sends the source carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
+Every search and receipt fetch Smartbills sends the provider carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
 
 | Claim | Check |
 | --- | --- |

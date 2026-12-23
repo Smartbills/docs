@@ -3,18 +3,18 @@
 | Code | HTTP | Quand | Que faire |
 | --- | --- | --- | --- |
 | `BAD_REQUEST` | 400 | Le corps n’est pas du JSON valide, ou un en-tête est mal formé. | Vérifiez que le corps est du JSON valide et que les en-têtes sont bien formés. Ne renvoyez pas la même requête. |
-| `UNSUPPORTED_VERSION` | 400 | Le Smartbills-Version est inconnu, ou la source ne le sert pas. | Envoyez une version de l’historique des versions, ou omettez l’en-tête pour utiliser votre version fixée. |
+| `UNSUPPORTED_VERSION` | 400 | Le Smartbills-Version est inconnu, ou le fournisseur ne le sert pas. | Envoyez une version de l’historique des versions, ou omettez l’en-tête pour utiliser votre version fixée. |
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | Un POST sans Idempotency-Key. | Ajoutez un en-tête Idempotency-Key, de 8 à 255 caractères et unique par opération, à chaque POST. |
-| `UNAUTHORIZED` | 401 | Le jeton est absent, expiré ou invalide; ou la source a refusé le jeton de Smartbills. | Obtenez un nouveau jeton d’accès et réessayez une fois. Si l’erreur persiste, vérifiez l’identifiant client, la clé de signature et l’URL du jeton. |
+| `UNAUTHORIZED` | 401 | Le jeton est absent, expiré ou invalide; ou le fournisseur a refusé le jeton de Smartbills. | Obtenez un nouveau jeton d’accès et réessayez une fois. Si l’erreur persiste, vérifiez l’identifiant client, la clé de signature et l’URL du jeton. |
 | `BILLING_SUSPENDED` | 402 | L’équipe de développement de la plateforme de cartes est suspendue : solde impayé, aucun mode de paiement ou suspension par Smartbills. | Ouvrez Facturation dans la console développeur et réglez ce qui y est indiqué. Les appels fonctionnent de nouveau une fois la suspension levée. |
-| `FORBIDDEN` | 403 | Le jeton n’a pas la portée requise, ou le client n’a pas le bon rôle. | Demandez un jeton avec la portée indiquée par l’opération et vérifiez que le client a le bon rôle (plateforme de cartes ou source de reçus). |
-| `ACCESS_NOT_APPROVED` | 403 | L’accès en production n’est pas approuvé pour ce client. | L’accès en production s’ouvre une fois approuvé par Smartbills et, pour une source de reçus, une fois celle-ci certifiée. Continuez vos tests en bac à sable. |
+| `FORBIDDEN` | 403 | Le jeton n’a pas la portée requise, ou le client n’a pas le bon rôle. | Demandez un jeton avec la portée indiquée par l’opération et vérifiez que le client a le bon rôle (plateforme de cartes ou fournisseur de reçus). |
+| `ACCESS_NOT_APPROVED` | 403 | L’accès en production n’est pas approuvé pour ce client. | L’accès en production s’ouvre une fois approuvé par Smartbills et, pour un fournisseur de reçus, une fois celui-ci certifié. Continuez vos tests en bac à sable. |
 | `SANDBOX_ONLY` | 403 | L’opération n’existe qu’en bac à sable. | Appelez-la sur l’URL de base du bac à sable. |
 | `NOT_FOUND` | 404 | Le chemin n’existe pas. | Vérifiez le chemin et la méthode. |
 | `TRANSACTION_NOT_FOUND` | 404 | Aucune transaction de cet identifiant pour ce client. | Vérifiez l’identifiant de la transaction. Une transaction n’est visible que pour le client qui l’a envoyée. |
-| `MERCHANT_NOT_FOUND` | 404 | Aucun marchand de ce nom pour cette source. | Vérifiez l’identifiant du marchand : il est sensible à la casse et encodé pour l’URL. |
-| `IMPORT_NOT_FOUND` | 404 | Aucune importation de ce nom pour cette source. | Vérifiez l’identifiant renvoyé à la création de l’importation. |
-| `ENDPOINT_NOT_REGISTERED` | 404 | La source n’a pas encore de point de terminaison. | Inscrivez d’abord votre point de terminaison avec PUT /v1/endpoint. |
+| `MERCHANT_NOT_FOUND` | 404 | Aucun marchand de ce nom pour ce fournisseur. | Vérifiez l’identifiant du marchand : il est sensible à la casse et encodé pour l’URL. |
+| `IMPORT_NOT_FOUND` | 404 | Aucune importation de ce nom pour ce fournisseur. | Vérifiez l’identifiant renvoyé à la création de l’importation. |
+| `ENDPOINT_NOT_REGISTERED` | 404 | Le fournisseur n’a pas encore de point de terminaison. | Inscrivez d’abord votre point de terminaison avec PUT /v1/endpoint. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | La clé a déjà servi avec un autre corps. | Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | La première requête avec cette clé est encore en cours. | Attendez un instant et réessayez avec la même clé. |
 | `CLIENT_REFERENCE_REUSED` | 409 | Ce clientReference appartient à une autre transaction que vous avez envoyée. | Envoyez chaque transaction avec son propre clientReference. Pour envoyer de nouveaux détails de la première, mettez-la à jour. |
@@ -23,14 +23,14 @@
 | `RECEIPT_NOT_AVAILABLE` | 409 | La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu. | Relisez la transaction. Seule une transaction FOUND a un reçu. |
 | `TRANSACTION_ENDED` | 409 | Annulation d’une transaction dont la recherche est déjà terminée. | Il n’y a rien à arrêter. Relisez la transaction pour voir comment sa recherche s’est terminée. |
 | `IMPORT_STATE_CONFLICT` | 409 | Téléversement, confirmation ou annulation dans le mauvais état d’importation. | Relisez l’importation et agissez selon son statut actuel. |
-| `RECEIPT_GONE` | 410 | La source a retiré le reçu, ou on ne peut plus le lui demander. | Relisez la transaction. Si elle est REVOKED, n’utilisez plus le reçu que vous avez. |
+| `RECEIPT_GONE` | 410 | Le fournisseur a retiré le reçu, ou on ne peut plus le lui demander. | Relisez la transaction. Si elle est REVOKED, n’utilisez plus le reçu que vous avez. |
 | `PRECONDITION_FAILED` | 412 | If-Match ne correspond pas à l’ETag. | Relisez la ressource, prenez son ETag actuel et réessayez avec ce If-Match. |
 | `PAYLOAD_TOO_LARGE` | 413 | Une limite de taille ou de nombre d’éléments est dépassée. | Divisez la requête : 100 transactions ou 1 000 opérations de marchands par lot, 2 Go par fichier d’importation. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Mauvais Content-Type pour ce point de terminaison. | Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation. |
 | `VALIDATION_FAILED` | 422 | Un ou plusieurs champs sont invalides; voir errors. | Corrigez chaque entrée de errors : field est un pointeur JSON et code, un code d’erreur de champ. |
 | `INSUFFICIENT_TRANSACTION_DATA` | 422 | Aucune règle d’appariement ne peut s’appliquer avec les champs envoyés. | Envoyez plus de données : un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres. |
 | `DELETION_COUNT_MISMATCH` | 422 | Le pendingDeletions confirmé ne correspond pas à celui de l’importation. | Relisez l’importation et confirmez avec son pendingDeletions exact. |
-| `ENDPOINT_VERIFICATION_FAILED` | 422 | Une vérification du point de terminaison de la source a échoué; voir checks. | Lisez checks, corrigez la vérification en échec et réinscrivez-vous. Votre point de terminaison précédent reste actif entre-temps. |
+| `ENDPOINT_VERIFICATION_FAILED` | 422 | Une vérification du point de terminaison du fournisseur a échoué; voir checks. | Lisez checks, corrigez la vérification en échec et réinscrivez-vous. Votre point de terminaison précédent reste actif entre-temps. |
 | `RATE_LIMITED` | 429 | Trop de requêtes; réessayez après Retry-After. | Attendez le nombre de secondes de Retry-After, puis réessayez avec la même clé d’idempotence. |
 | `INTERNAL_SERVER_ERROR` | 500 | Une erreur inattendue; on peut réessayer avec la même clé d’idempotence. | Réessayez avec un délai croissant et la même clé d’idempotence. Donnez l’identifiant de requête au soutien si l’erreur se répète. |
 | `SERVICE_UNAVAILABLE` | 503 | Temporairement indisponible; réessayez après Retry-After. | Réessayez après Retry-After, ou avec un délai croissant. |

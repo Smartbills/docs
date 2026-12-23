@@ -3,7 +3,7 @@ title: 'Comprendre les reçus'
 description: 'Ce que contient un reçu : articles et leurs produits, chaque taxe, pourboire, paiements, remboursements, échanges et détails sectoriels, et le degré de certitude de chaque correspondance.'
 ---
 
-Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format Smartbills. Il n’existe pas de version abrégée : les sources de reçus remplissent chaque partie qui s’applique, et les plateformes de cartes le reçoivent tel quel. Le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields) décrit chaque champ, avec un exemple.
+Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format Smartbills. Il n’existe pas de version abrégée : les fournisseurs de reçus remplissent chaque partie qui s’applique, et les plateformes de cartes le reçoivent tel quel. Le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields) décrit chaque champ, avec un exemple.
 
 ## Ce que contient chaque reçu
 
@@ -16,13 +16,13 @@ Chaque transaction `FOUND` porte un reçu complet et détaillé, dans le format 
 | Totaux | Sous-total, total des taxes, total des pourboires et total. |
 | Remboursements et échanges | Chaque remboursement et chaque échange, sa date, les articles et le paiement concernés. |
 | Retours | Jusqu’à quand et comment on peut retourner l’achat : contre remboursement, crédit en magasin ou échange seulement, ou pas du tout. Un article peut différer des autres. |
-| Reçu d’origine | Un lien vers le PDF ou l’image que le client a reçu, quand la source l’a. |
+| Reçu d’origine | Un lien vers le PDF ou l’image que le client a reçu, quand le fournisseur l’a. |
 
 Les rabais, les frais, les coordonnées du service à la clientèle et les politiques du marchand, ainsi que la note du magasin, s’ajoutent quand la vente en a.
 
 ## Produits
 
-Le `product.id` d’un article est l’identifiant de Smartbills. Un produit qui a un code-barres a le même identifiant dans tous les magasins, quelle que soit la source du reçu : vous le reconnaissez donc d’un achat à l’autre. Un produit sans code-barres, comme un plat au menu, a son propre identifiant chez chaque marchand. Si la source n’a pas identifié l’article, il n’a pas d’identifiant : un nom ne suffit jamais.
+Le `product.id` d’un article est l’identifiant de Smartbills. Un produit qui a un code-barres a le même identifiant dans tous les magasins, quel que soit le fournisseur du reçu : vous le reconnaissez donc d’un achat à l’autre. Un produit sans code-barres, comme un plat au menu, a son propre identifiant chez chaque marchand. Si le fournisseur n’a pas identifié l’article, il n’a pas d’identifiant : un nom ne suffit jamais.
 
 ## Applications de livraison et places de marché
 
@@ -55,7 +55,7 @@ Aucun courriel, téléphone ou adresse du client, aucune adresse de facturation 
 
 ## Le degré de certitude de la correspondance
 
-La source de reçus indique quelle [règle d’appariement](/fr/enrichment/guides/matching-rules) a trouvé la vente, et Smartbills la traduit en `match.confidence` sur la transaction et dans le webhook.
+Le fournisseur de reçus indique quelle [règle d’appariement](/fr/enrichment/guides/matching-rules) a trouvé la vente, et Smartbills la traduit en `match.confidence` sur la transaction et dans le webhook.
 
 | `match.confidence` | Trouvée par | Que faire |
 | --- | --- | --- |

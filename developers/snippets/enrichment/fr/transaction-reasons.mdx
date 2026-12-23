@@ -3,11 +3,11 @@
 | Raison | Avec le statut | Signification | Que faire |
 | --- | --- | --- | --- |
 | `NOT_READY` | `PENDING` `NOT_FOUND` | La vente existe, mais n’est pas encore finale. Smartbills réessaie jusqu’à deadlineAt. | Attendez le webhook. |
-| `PROVIDER_UNAVAILABLE` | `FAILED` | La source de reçus est restée indisponible jusqu’à l’échéance. | Mettez la transaction à jour plus tard, même avec les mêmes détails, pour chercher de nouveau. |
-| `NOT_ROUTABLE` | `NOT_FOUND` | Aucune source de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel. | Ne réessayez pas pour la même transaction. |
-| `NO_MATCHING_SALE` | `NOT_FOUND` | La source de reçus n’a aucune vente qui correspond à la transaction. | Comparez ce que vous avez envoyé aux recommandations de champs. Mettez la transaction à jour quand elle est réglée ou que vous apprenez un identifiant. |
-| `TOO_OLD` | `NOT_FOUND` | La vente date de plus de 13 mois, la période que la source garde consultable. | Rien. |
+| `PROVIDER_UNAVAILABLE` | `FAILED` | Le fournisseur de reçus est resté indisponible jusqu’à l’échéance. | Mettez la transaction à jour plus tard, même avec les mêmes détails, pour chercher de nouveau. |
+| `NOT_ROUTABLE` | `NOT_FOUND` | Aucun fournisseur de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel. | Ne réessayez pas pour la même transaction. |
+| `NO_MATCHING_SALE` | `NOT_FOUND` | Le fournisseur de reçus n’a aucune vente qui correspond à la transaction. | Comparez ce que vous avez envoyé aux recommandations de champs. Mettez la transaction à jour quand elle est réglée ou que vous apprenez un identifiant. |
+| `TOO_OLD` | `NOT_FOUND` | La vente date de plus de 13 mois, la période que le fournisseur garde consultable. | Rien. |
 | `VOIDED` | `NOT_FOUND` | La vente a été annulée; il n’y a donc pas de reçu. | Rien. |
-| `RECEIPT_INVALID` | `FAILED` | La source a renvoyé un reçu qui a échoué à la validation de Smartbills. | Rien. Smartbills fait le suivi avec la source. |
+| `RECEIPT_INVALID` | `FAILED` | Le fournisseur a renvoyé un reçu qui a échoué à la validation de Smartbills. | Rien. Smartbills fait le suivi avec le fournisseur. |
 | `SPEND_LIMIT_REACHED` | `FAILED` | Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé. | Augmentez le plafond dans la console développeur, puis mettez la transaction à jour pour chercher de nouveau. |
 | `INTERNAL_ERROR` | `FAILED` | Smartbills a échoué. | Mettez la transaction à jour pour chercher de nouveau. Signalez son identifiant si cela se répète. |

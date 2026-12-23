@@ -1,0 +1,56 @@
+---
+title: 'Identifiants et sécurité'
+description: 'Qui reçoit un identifiant client, ce qu’il permet, comment changer une clé sans interruption et quoi faire si une clé fuit.'
+---
+
+Pour les plateformes de cartes et les fournisseurs de reçus. La signature et la vérification de chaque appel sont dans [l’authentification](/fr/enrichment/authentication).
+
+## Vos identifiants
+
+| Question | Réponse |
+| --- | --- |
+| Qui en reçoit un? | Chaque intégration : un fournisseur de point de vente a donc un seul client pour tous ses marchands. Les marchands n’en reçoivent jamais. |
+| Est-ce le même dans le bac à sable et en production? | Non. Chacun a son identifiant client et ses clés. |
+| Peut-on le limiter à certains marchands? | Non. Il couvre tous les marchands que vous avez inscrits, et seulement les vôtres : aucun client ne peut lire ceux d’un autre. |
+| Peut-on le limiter à certaines opérations? | Oui. Chaque jeton d’accès ne porte que les [portées](/fr/enrichment/authentication#portées) demandées. |
+| Smartbills connaît-il la clé privée? | Non. Vous la gardez et n’envoyez que la clé publique. Il n’y a pas de mot de passe partagé. |
+| Combien de clés peuvent être actives? | Cinq par client. |
+| Combien de temps dure un jeton d’accès? | 10 minutes. |
+
+Donnez sa propre clé à chaque centre de données ou service. Si une clé fuit, vous la retirez et les autres continuent de fonctionner.
+
+## Changer une clé sans interruption
+
+1. Créez une nouvelle paire de clés, avec un nouveau `kid`.
+2. Envoyez la clé publique à Smartbills, à [support@smartbills.ca](mailto:support@smartbills.ca), et attendez notre confirmation.
+3. Signez partout avec la nouvelle clé.
+4. Demandez à Smartbills de retirer l’ancienne.
+
+Les deux clés fonctionnent entre les étapes 2 et 4.
+
+Un **secret de webhook** est distinct de vos clés. Les plateformes de cartes le changent dans la [console pour développeurs](https://developers.smartbills.io), et l’ancien cesse aussitôt de fonctionner : mettez tout de suite le nouveau sur votre serveur. Une livraison refusée entre-temps est envoyée de nouveau.
+
+## Si une clé fuit
+
+1. Écrivez à [support@smartbills.ca](mailto:support@smartbills.ca) avec votre identifiant client et le `kid`. N’envoyez jamais la clé privée.
+2. Smartbills retire la clé. Elle n’obtient alors plus de jeton, et ceux qu’elle a déjà obtenus expirent dans les 10 minutes.
+3. Signez avec une autre de vos clés, ou une nouvelle.
+4. Voyez ce qui a été fait avec votre client : votre [journal des recherches](/fr/enrichment/reference/list-searches) et vos [marchands](/fr/enrichment/reference/list-merchants), ou vos [transactions](/fr/enrichment/reference/list-transactions).
+
+Si toute votre intégration peut être touchée, demandez aussi à Smartbills de la suspendre. Ses appels cessent en moins d’une minute.
+
+## Si votre point de terminaison est attaqué
+
+Seul Smartbills peut faire une recherche que votre point de terminaison accepte, tant que vous [vérifiez son jeton](/fr/enrichment/guides/verify-smartbills-token) avant tout le reste. Si vous croyez que des reçus sont allés à quelqu’un d’autre :
+
+1. Répondez `503` à chaque recherche. Les transactions attendent jusqu’à leur échéance.
+2. Écrivez à [support@smartbills.ca](mailto:support@smartbills.ca) dans l’heure.
+3. [Retirez](/fr/enrichment/reference/withdraw-receipt) les reçus qui n’auraient pas dû être envoyés.
+
+## Avant la production
+
+- [ ] La clé privée est dans un gestionnaire de secrets ou un module matériel, pas dans votre code.
+- [ ] Les clés de production et du bac à sable sont différentes, et rangées séparément.
+- [ ] Votre point de terminaison refuse une recherche sans jeton Smartbills valide.
+- [ ] Vos journaux ne contiennent ni jetons, ni clés, ni reçus.
+- [ ] Vous avez déjà changé une clé dans le bac à sable, pour savoir comment faire.

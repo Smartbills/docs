@@ -15,8 +15,6 @@ $smartbills = new TransactionEnrichmentClient(
 function store(string $transactionId, ?array $receipt): void {}
 
 // [start createAccessToken]
-// The SDK gets tokens for you and reuses them.
-// To get one yourself:
 $token = $smartbills->oauth->getToken();
 // [end createAccessToken]
 
@@ -31,13 +29,27 @@ $transaction = $smartbills->transactions->findReceipt([
         'merchant' => ['acceptor' => ['id' => '000441234567', 'descriptor' => 'SQ *EXAMPLE BISTRO MTL']],
         'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
     ],
-], 'card-8f2a41c0'); // the idempotency key
+], 'card-8f2a41c0');
 
 if ($transaction['status'] === 'FOUND') {
     store($transaction['id'], $transaction['receipt']);
 }
-// PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 // [end findReceipt]
+
+// [start guideTestFound]
+$transaction = $smartbills->transactions->findReceipt([
+    'clientReference' => 'test-found-0001',
+    'purpose' => 'EXPENSE',
+    'transaction' => [
+        'type' => 'CARD',
+        'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+        'transactedAt' => '2026-11-14T19:42:00-05:00',
+        'merchant' => ['acceptor' => ['descriptor' => 'SBTEST *FOUND']],
+        'card' => ['last4' => '4242'],
+    ],
+]);
+echo $transaction['status'], PHP_EOL;
+// [end guideTestFound]
 
 // [start findReceipts]
 $batch = $smartbills->transactions->findReceipts([
@@ -52,7 +64,6 @@ $batch = $smartbills->transactions->findReceipts([
             'card' => ['brand' => 'VISA', 'last4' => '4242'],
         ],
     ],
-    // up to 100 transactions
 ]);
 print_r($batch);
 // [end findReceipts]
@@ -62,7 +73,6 @@ $page = $smartbills->transactions->list(['status' => 'FOUND', 'limit' => 50]);
 foreach ($page['data'] as $transaction) {
     echo $transaction['id'], ' ', $transaction['clientReference'], PHP_EOL;
 }
-// Next page: add 'cursor' => $page['nextCursor']. For every page, use transactions->each.
 // [end listTransactions]
 
 // [start getTransaction]
@@ -71,7 +81,6 @@ print_r([$transaction['status'], $transaction['cost'] ?? null, $transaction['rec
 // [end getTransaction]
 
 // [start updateTransaction]
-// The transaction settled, tip included: send it whole, as you know it now.
 $transaction = $smartbills->transactions->update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', [
     'type' => 'CARD',
     'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
@@ -81,7 +90,7 @@ $transaction = $smartbills->transactions->update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F
     'card' => ['brand' => 'VISA', 'first6' => '424242', 'last4' => '4242'],
     'references' => ['acquirerReferenceNumber' => '74537606319123456789012'],
 ]);
-print_r($transaction['status']); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+print_r($transaction['status']);
 // [end updateTransaction]
 
 // [start getReceipt]
@@ -90,7 +99,6 @@ print_r([$receipt['lineItems'], $receipt['attachment']['url'] ?? null]);
 // [end getReceipt]
 
 // [start cancelTransaction]
-// Stops the search, for example when the authorization was reversed.
 $smartbills->transactions->cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
 // [end cancelTransaction]
 

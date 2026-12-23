@@ -1,72 +1,102 @@
 ---
-title: 'Supply receipts, step by step'
-description: 'One sale, from registering its merchant to production: every call, every answer and what to store.'
+title: 'Connect your POS in 5 steps'
+description: 'From sandbox credentials to production, with one real sale: every call, its answer, the code, the tables and what to check.'
 ---
 
-For receipt sources. This page follows one sale, a 27.61 dinner at Example Bistro, through the whole integration. Each step gives the call or the answer in full and links to the guide with every rule.
+import SdkPutEndpoint from '/snippets/enrichment/en/sdk-put-endpoint.mdx';
+import SdkPutMerchant from '/snippets/enrichment/en/sdk-put-merchant.mdx';
+import SdkHostedReceiptSearch from '/snippets/enrichment/en/sdk-hosted-receipt-search.mdx';
+import SdkRunTestSearch from '/snippets/enrichment/en/sdk-run-test-search.mdx';
+import SdkUpdateReceipt from '/snippets/enrichment/en/sdk-update-receipt.mdx';
+import SdkWithdrawReceipt from '/snippets/enrichment/en/sdk-withdraw-receipt.mdx';
+import SdkGuideOptOut from '/snippets/enrichment/en/sdk-guide-opt-out.mdx';
+import SdkSetup from '/snippets/enrichment/en/sdk-setup-provider.mdx';
 
-## Before you start
+Start here to supply receipts. You follow one sale, a 27.61 dinner at Example Bistro, from an empty sandbox to production. Each step ends with what usually goes wrong and what to check.
 
-- A sandbox client ID, received once Smartbills has your public key. See [getting started](/enrichment/getting-started#discovery).
-- An access token: [Get an access token](/enrichment/reference/create-access-token). The examples keep it in `SMARTBILLS_TOKEN`, and the sandbox base URL in `SMARTBILLS_BASE_URL`.
-- To start from working code, clone a [starter](/enrichment/sdks#receipt-source-starters). To generate types and server interfaces, use the [OpenAPI definition](/enrichment/api-overview#openapi-definition).
+| Step | You need |
+| --- | --- |
+| [1. Get access](#1-get-access) | A key pair |
+| [2. Store your sales so you can search them](#2-store-your-sales-so-you-can-search-them) | A central database |
+| [3. Answer searches](#3-answer-searches) | A public HTTPS address |
+| [4. Register your endpoint and a merchant](#4-register-your-endpoint-and-a-merchant) | A merchant's card details |
+| [5. Certify and go live](#5-certify-and-go-live) | The nine scenarios passing |
 
-## 1. Store what a search needs
+To start from working code instead, clone a [starter](/enrichment/sdks#receipt-provider-starters): it does steps 2 to 4 with sample sales.
 
-You probably keep most of this already. Add what is missing before you write the endpoint.
+## 1. Get access
 
-| For each | Keep | Why |
-| --- | --- | --- |
-| Merchant | Your merchant ID, acceptor IDs, terminal IDs, statement descriptors, location, category code | Smartbills routes a transaction to you with them. |
-| Card payment | Time, amount, tip, currency, card brand, first six and last four, authorization code, retrieval reference number, network transaction ID, acquirer reference number | They decide which [matching rules](/enrichment/guides/matching-rules) you can apply. See [what each identifier looks like](/enrichment/guides/matching-rules#what-each-identifier-looks-like). |
-| Sale | A receipt ID that never changes, a version number that goes up at each change, and `watchedUntil`, a date | To return the receipt, then report its changes. |
-| Search | Your answer, under its `searchId`, until the transaction's deadline | A retry must get the same answer. |
+Send Smartbills your public key, and you get a sandbox client ID back. See [getting started](/enrichment/getting-started#discovery). Then set up the client:
 
-Keep identifiers as text. A number column drops the zeros of `000441234567`.
+<SdkSetup />
 
-## 2. Host the endpoint
+Every example on this page starts from this client. Without an SDK, the reference pages show each HTTP request, starting with [the access token](/enrichment/reference/create-access-token).
 
-You host three endpoints under one HTTPS base URL, here `https://pos.example.com/smartbills`: the search, the receipt fetch and the health check. [Build the search endpoint](/enrichment/guides/search-endpoint) has a complete handler.
+| If you see | Do this |
+| --- | --- |
+| `invalid_client` | The assertion was refused. Check its `aud`, its `kid` and that its `jti` is new. See [authentication](/enrichment/authentication#without-an-sdk). |
+| `403` with `FORBIDDEN` | The token lacks the scope of that call. |
 
-Before anything else, each search and receipt fetch must [prove it comes from Smartbills](/enrichment/guides/verify-smartbills-token). Answer `401` when the token fails.
+- [ ] You have a token.
 
-## 3. Register the endpoint and the merchant
+## 2. Store your sales so you can search them
 
-Smartbills tests the endpoint before it accepts it: your health check, a search for a merchant you do not have, and a search with a bad token.
+Search a central copy of your sales, never a store's register: you have 2.5 seconds, and a store can be [offline](/enrichment/guides/offline-stores). These tables are enough:
 
-```bash Register the endpoint
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/endpoint" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d '{ "baseUrl": "https://pos.example.com/smartbills", "version": "2027-01-15", "maxRequestsPerSecond": 50 }'
+```sql Tables
+create table sales (
+  merchant_id   varchar(128) not null,
+  receipt_id    varchar(64)  not null,  -- never changes
+  sold_at       timestamptz  not null,  -- when it was made, not uploaded
+  state         varchar(10)  not null,  -- OPEN, CLOSED, VOIDED
+  watched_until timestamptz,
+  receipt       jsonb        not null,
+  primary key (merchant_id, receipt_id)
+);
+
+create table sale_payments (
+  merchant_id            varchar(128) not null,
+  receipt_id             varchar(64)  not null,
+  payment_id             varchar(64)  not null,
+  network_transaction_id varchar(64),
+  acquirer_reference     varchar(23),
+  retrieval_reference    varchar(12),
+  authorization_code     varchar(6),
+  first6                 char(6),
+  last4                  char(4),
+  wallet_last4           char(4),
+  amount                 numeric(18,3),  -- before the tip
+  total                  numeric(18,3),
+  authorized             numeric(18,3),
+  primary key (merchant_id, receipt_id, payment_id)
+);
+
+create table search_answers (
+  search_id  varchar(40) primary key,
+  answer     jsonb       not null,
+  keep_until timestamptz not null
+);
+
+create index on sale_payments (merchant_id, network_transaction_id);
+create index on sale_payments (merchant_id, acquirer_reference);
+create index on sale_payments (merchant_id, retrieval_reference);
+create index on sale_payments (merchant_id, authorization_code, last4);
+create index on sales (merchant_id, sold_at);
 ```
 
-Then register the bistro, with what the card network shows about it:
+When the bistro closes the bill, save the sale and its payment. The [receipt](/enrichment/guides/receipt-fields) is the document Smartbills gets, so you can build it now and keep it. Payment references often arrive later: add them to the same payment.
 
-```bash Register the merchant
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "status": "ACTIVE",
-    "countryCode": "CA",
-    "acceptors": [{
-      "id": "000441234567",
-      "terminalIds": ["T0012"],
-      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
-      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
-      "categoryCode": "5812"
-    }]
-  }'
-```
+| If you see | Do this |
+| --- | --- |
+| Terminal or merchant numbers that lost their zeros | Store every reference as text. |
+| The same sale twice | Make its ID at the register, and save it under that ID. |
 
-A new merchant answers `201`, a changed one `200`. For thousands of merchants, use the [batch or an import](/enrichment/guides/register-merchants#choose-how-to-load-merchants).
+- [ ] A sale is there within 60 seconds of its payment.
+- [ ] Its payment has its references, or its authorization code and last four digits.
 
-## 4. Answer the search
+## 3. Answer searches
 
-A cardholder pays at the bistro, and their expense platform asks Smartbills for the receipt. Smartbills recognizes the terminal and sends you this:
+A cardholder's expense platform asks for the receipt, and Smartbills sends you this:
 
 ```json POST /receipts/search
 {
@@ -118,14 +148,34 @@ A cardholder pays at the bistro, and their expense platform asks Smartbills for 
 }
 ```
 
-You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference number `631812345678`, so it is the one. Return the whole receipt:
+First look for a sale with one of its references:
+
+```sql Find the sale
+select s.receipt_id, p.payment_id
+from sale_payments p
+join sales s using (merchant_id, receipt_id)
+where p.merchant_id = 'MLX0Z8K4QH'
+  and p.retrieval_reference = '631812345678'
+  and s.sold_at between timestamptz '2026-11-14T19:42:00-05:00' - interval '2 days'
+                    and timestamptz '2026-11-14T19:42:00-05:00' + interval '2 days';
+```
+
+One row is the sale. For no row, or several, follow [the decision](/enrichment/guides/matching-rules#the-decision-step-by-step). The SDK checks the token and builds the answers. The search itself, `findMatches`, is your code:
+
+<SdkHostedReceiptSearch />
+
+Add two things, as in [the full handler](/enrichment/guides/search-endpoint#a-handler-end-to-end):
+
+- Keep each answer under its `searchId`, and give the same one if the search comes back. Do not keep `NOT_READY`.
+- Answer `NOT_READY` while the sale is open, and `VOIDED` if it was voided.
+
+You also host a [health check](/enrichment/reference/hosted-health) and [the receipt alone](/enrichment/reference/hosted-get-receipt). Your answer to the search:
 
 ```json Your answer
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
   "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentId": "pay_1" },
-  "receiptVersion": 1,
   "receipt": {
     "id": "rcpt_8f41c2",
     "orderNumber": "1042",
@@ -177,6 +227,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
         "amount": { "amount": "23.00", "currency": "CAD" },
         "tip": { "amount": "4.61", "currency": "CAD" },
         "total": { "amount": "27.61", "currency": "CAD" },
+        "authorized": { "amount": "23.00", "currency": "CAD" },
         "card": {
           "authorizationCode": "A1B2C3",
           "method": "CONTACTLESS",
@@ -200,47 +251,122 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
 }
 ```
 
-Save `watch.until` on the sale. It tells you, later, whether to report a refund.
+You then have a date to keep on the sale. It tells you later whether to report a refund:
 
-### When it is not that simple
-
-Every search you could evaluate answers `200`. An HTTP error means you could not look.
+```sql What changes in your database
+update sales set watched_until = greatest(watched_until, '2027-05-15T08:12:45Z')
+where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
+```
 
 | What you find | Answer | Smartbills then |
 | --- | --- | --- |
 | One sale | `FOUND` with the receipt | Delivers it |
 | Two sales that fit equally | `MULTIPLE_FOUND` with `candidateCount` | Stops |
 | No sale | `NOT_FOUND`, `NO_MATCHING_SALE` | Stops |
-| The tab is still open, or the terminal was offline | `NOT_FOUND`, `NOT_READY` | Asks again |
+| The tab is still open, or the store is offline | `NOT_FOUND`, `NOT_READY` | Asks again |
 | The sale was voided | `NOT_FOUND`, `VOIDED` | Stops |
-| A merchant you no longer serve | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Removes the merchant |
-| A merchant that opted out | `NOT_FOUND`, `MERCHANT_OPTED_OUT` | Marks it opted out |
-| You are overloaded | HTTP `429` with `Retry-After` | Asks again |
-| Your system failed | HTTP `500` or `503` | Asks again |
+| A merchant you do not serve | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Removes the merchant |
+| You are overloaded, or your system failed | HTTP `429`, `500` or `503` | Asks again |
 
-<CodeGroup>
-```json Two sales fit
-{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "MULTIPLE_FOUND", "candidateCount": 2 }
+<Warning>
+Never choose between two sales. A receipt sent to the wrong person is worse than no receipt.
+</Warning>
+
+- [ ] A search without a valid token gets `401`.
+- [ ] The same `searchId` gets the same answer twice.
+- [ ] You answer in under 1 second.
+
+## 4. Register your endpoint and a merchant
+
+<SdkPutEndpoint />
+
+Smartbills tests it before it accepts it, with your health check, a search for a merchant you do not have and a search with a bad token. When all three pass:
+
+```json 200
+{
+  "baseUrl": "https://pos.example.com/smartbills",
+  "version": "2027-01-15",
+  "maxRequestsPerSecond": 50,
+  "status": "ACTIVE",
+  "health": { "status": "UP", "checkedAt": "2026-12-17T14:03:11Z", "clockSkewMs": 120 },
+  "verifiedAt": "2026-12-17T14:03:11Z",
+  "updatedAt": "2026-12-17T14:03:11Z"
+}
 ```
 
-```json Tab still open
-{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 900 }
+Then register the bistro, with what the card network shows about it:
+
+<SdkPutMerchant />
+
+```json 201
+{
+  "id": "MLX0Z8K4QH",
+  "createdAt": "2026-12-17T14:00:00Z",
+  "updatedAt": "2026-12-17T14:00:00Z",
+  "status": "ACTIVE",
+  "countryCode": "CA",
+  "acceptors": [
+    {
+      "id": "000441234567",
+      "terminalIds": ["T0012"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812",
+      "routing": { "status": "PENDING" }
+    }
+  ]
+}
 ```
 
-```json Merchant opted out
-{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "MERCHANT_OPTED_OUT" }
+`PENDING` means no search has reached it yet. It becomes `SEEN` with the first one.
+
+| If you see | Do this |
+| --- | --- |
+| `ENDPOINT_VERIFICATION_FAILED` | Read `checks`. Most often the endpoint accepted a bad token, or answered an unknown merchant with an error instead of `MERCHANT_UNKNOWN`. |
+| `VALIDATION_FAILED` | Read `errors`: each has the field and what is wrong. |
+| A merchant that stays `PENDING` | Compare its IDs with a real card slip. See [troubleshooting](/enrichment/guides/troubleshooting#the-search-never-came). |
+
+For thousands of merchants, use the [batch or an import](/enrichment/guides/register-merchants#choose-how-to-load-merchants).
+
+- [ ] The endpoint is `ACTIVE`.
+- [ ] [A test search](/enrichment/testing#search-for-one-of-your-own-sales) for one of your own sales answers `FOUND`.
+
+## 5. Certify and go live
+
+Load the [conformance sales](/enrichment/testing#conformance-sales), then run each scenario. They can run in your own CI.
+
+<SdkRunTestSearch />
+
+```json 200
+{
+  "scenario": "FOUND",
+  "passed": true,
+  "durationMs": 412,
+  "httpStatus": 200,
+  "response": { "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" },
+  "errors": []
+}
 ```
-</CodeGroup>
 
-Never choose between two sales. A receipt sent to the wrong person is worse than no receipt. More cases are in [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).
+You are certified once the eight test searches and one withdrawal have passed within 30 days. Then:
 
-## 5. Report what changes
+1. Ask Smartbills for production access. Until it is approved, production answers `403` with `ACCESS_NOT_APPROVED`.
+2. Repeat step 4 with your production credentials, on the production [address](/enrichment/api-overview#base-urls).
+3. Start with a few merchants, then add the rest.
+4. Read your [searches log](/enrichment/reference/list-searches) every day at first, and keep an eye on [these numbers](/enrichment/guides/search-endpoint#what-to-watch).
+
+Run the scenarios again before `certifiedUntil`, and after every change to your matching or your receipts. Keep your sandbox endpoint for that.
+
+- [ ] [Your certification](/enrichment/reference/get-certification) says `certified`.
+- [ ] The [security checklist](/enrichment/guides/security#before-production) is done.
+
+## After the sale
 
 ### A partial refund
 
-Six days later the bistro refunds one of the two espressos. The sale has a `watchedUntil` that has not passed, so send the whole receipt again as version 2. The items, payments and total stay as they were; the refund is added to them:
+Six days later the bistro refunds one of the two espressos, on the same card. The date you kept has not passed, so send the whole receipt again. The items, payments and total stay as they were; the refund is added to them:
 
-```json What version 2 adds to the receipt
+```json What the refund adds to the receipt
 {
   "refunds": [
     {
@@ -267,82 +393,31 @@ Six days later the bistro refunds one of the two espressos. The sale has a `watc
 }
 ```
 
-```bash Send version 2
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d @receipt-version-2.json
+```sql What changes in your database
+update sales set receipt = '...' -- the whole receipt, with the refund
+where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
 ```
 
-The file holds `receiptVersion`, here `2`, and the full `receipt`. The answer is `204`. Sending version 2 twice is safe, and a version 1 that arrives late is ignored. See [receipt updates](/enrichment/guides/receipt-updates).
+<SdkUpdateReceipt />
 
-### A withdrawal
+The answer is `204`. Sending the same receipt twice is safe. See [receipt updates](/enrichment/guides/receipt-updates).
 
-The receipt went to the wrong transaction, or the sale was voided after you returned it. Withdraw it; card platforms then delete it.
+### The wrong receipt
 
-```bash Withdraw the receipt
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+The receipt went to the wrong transaction, or the sale was voided after you returned it. Withdraw it, and the platforms that have it are told to delete it:
+
+<SdkWithdrawReceipt />
+
+Keep the sale, marked as withdrawn: from now on you answer `410` when Smartbills asks for that receipt.
 
 ### An opt-out
 
 The bistro no longer wants to share its receipts. Register it again as `OPTED_OUT` within 24 hours. Do not delete it, or your next sync adds it back.
 
-```bash Opt the merchant out
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "status": "OPTED_OUT",
-    "countryCode": "CA",
-    "acceptors": [{
-      "id": "000441234567",
-      "terminalIds": ["T0012"],
-      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
-      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
-      "categoryCode": "5812"
-    }]
-  }'
-```
+<SdkGuideOptOut />
 
-## 6. Pass certification
+## Next
 
-Load the [conformance sales](/enrichment/testing#conformance-sales) in your sandbox, then run each scenario against your endpoint:
-
-```bash Run a scenario
-curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: conformance-found-0001" \
-  -H "Content-Type: application/json" \
-  -d '{ "scenario": "FOUND" }'
-```
-
-You are certified once the eight test searches and one withdrawal have passed within 30 days. The scenarios can run in your own CI: `passed` tells you whether your answer followed the contract. See [testing and certification](/enrichment/testing).
-
-## 7. Go live
-
-1. Ask Smartbills for production access. Until it is approved, production answers `403` with `ACCESS_NOT_APPROVED`.
-2. Repeat step 3 with your production credentials, on the production [base URL](/enrichment/api-overview#base-urls).
-3. Start with a few merchants, then add the rest.
-4. Read your [searches log](/enrichment/reference/list-searches) every day at first. An entry `REJECTED` is a receipt Smartbills refused, with the reasons:
-
-```json An entry of the searches log
-{
-  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
-  "merchantId": "MLX0Z8K4QH",
-  "status": "REJECTED",
-  "attempts": 1,
-  "durationMs": 212,
-  "httpStatus": 200,
-  "errors": [ { "field": "/receipt/total", "code": "TOTALS_MISMATCH", "message": "total 27.61 doesn't equal subTotal - totalDiscounts + totalTaxes + totalTip + totalFees (23.00)." } ]
-}
-```
-
-`ERROR` is a timeout or an answer that breaks the contract. Smartbills retries those on its own, so fix the cause and the waiting searches go through.
-
-The full checklist is in [getting started](/enrichment/getting-started#go-live).
+- [Which number is which](/enrichment/guides/matching-rules#which-number-is-which), and how to match each kind of sale
+- [Offline stores](/enrichment/guides/offline-stores) and other [edge cases](/enrichment/guides/pos-edge-cases)
+- [Troubleshooting](/enrichment/guides/troubleshooting)

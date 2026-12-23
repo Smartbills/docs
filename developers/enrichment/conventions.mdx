@@ -13,7 +13,7 @@ The API version is a date, sent in the `Smartbills-Version` header, not in the p
 - Every response echoes the version that served it.
 - Within one version, Smartbills only adds: new optional fields, new enum values, new endpoints. Ignore what you do not know.
 - Breaking changes come in a new dated version. When a version is deprecated, you have 6 months to move.
-- Smartbills sends its version to the source in the same header. A source that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
+- Smartbills sends its version to the provider in the same header. A provider that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
 
 Some enums are open: `TransactionReason` says so. Fall back on `status` for a value you do not know.
 
@@ -21,9 +21,9 @@ Some enums are open: `TransactionReason` says so. Fall back on `status` for a va
 
 | Header | Direction | Use |
 | --- | --- | --- |
-| `Authorization` | Request | `Bearer` and a token: an OAuth token to Smartbills, Smartbills' ES256 JWT to the source. |
+| `Authorization` | Request | `Bearer` and a token: an OAuth token to Smartbills, Smartbills' ES256 JWT to the provider. |
 | `Smartbills-Version` | Both | The dated API version. Every response from Smartbills carries it. |
-| `Smartbills-Request-Id` | Response, and request to the source | On every response from Smartbills: quote it to support. On a search sent to the source: the `searchId` of the search. |
+| `Smartbills-Request-Id` | Response, and request to the provider | On every response from Smartbills: quote it to support. On a search sent to the provider: the `searchId` of the search. |
 | `Idempotency-Key` | Request | Required on every `POST` to Smartbills, except to get an access token. 8 to 255 characters. |
 | `Idempotent-Replayed` | Response | `true` when the answer replays an earlier request with the same key. |
 | `ETag` | Response | On `GET` and `PUT` of `/v1/endpoint` and `/v1/merchants/{merchantId}`: the version you read. |
@@ -46,7 +46,7 @@ A batch counts each of its transactions. Need more in production? Smartbills rai
 
 The sandbox is for building and certifying an integration, not for load tests.
 
-Searches Smartbills sends to a source follow the `maxRequestsPerSecond` the source registered.
+Searches Smartbills sends to a provider follow the `maxRequestsPerSecond` the provider registered.
 
 ## Retries Smartbills makes
 
@@ -54,7 +54,7 @@ Searches Smartbills sends to a source follow the `maxRequestsPerSecond` the sour
 | --- | --- |
 | A search answered `NOT_FOUND` with `NOT_READY` | After `retryAfterSeconds`, 60 to 86,400; 900 when absent. |
 | A search that failed: timeout, connection failure, `429`, `5xx` or an answer that breaks the contract | After 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the transaction's `deadlineAt`. Every retry reuses the `searchId`. |
-| A receipt source with 5 failed searches in a row | Paused for 30 seconds. One probe search then decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt. |
+| A receipt provider with 5 failed searches in a row | Paused for 30 seconds. One probe search then decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt. |
 | A webhook not answered with `2XX` | For 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt, then the event is marked `FAILED`. Each attempt is signed again, with its own timestamp. |
 
 ## Idempotency
@@ -69,7 +69,7 @@ Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an acc
 
 `clientReference` protects the transaction itself, for as long as Smartbills keeps it. Send the same transaction again with it, under any key, and you get the first one, even if it failed. When the transaction has new details, or to search again, [update it](/enrichment/reference/update-transaction): its ID and `clientReference` stay the same. Another transaction under a `clientReference` you already used answers `409` with `CLIENT_REFERENCE_REUSED`.
 
-`PUT` and `DELETE` are idempotent by nature. The source answers searches the same way: a retry carries the same `searchId` and must get the same answer, except after `NOT_READY`, when Smartbills asks again because the sale may be final by now.
+`PUT` and `DELETE` are idempotent by nature. The provider answers searches the same way: a retry carries the same `searchId` and must get the same answer, except after `NOT_READY`, when Smartbills asks again because the sale may be final by now.
 
 ## Pagination
 
@@ -85,7 +85,7 @@ List endpoints return a page of results, newest first, and a cursor.
 
 ## Errors
 
-Errors follow RFC 9457 (`application/problem+json`) in both directions: from Smartbills to you, and from the source to Smartbills. The one exception is [Get an access token](/enrichment/reference/create-access-token), which returns OAuth errors.
+Errors follow RFC 9457 (`application/problem+json`) in both directions: from Smartbills to you, and from the provider to Smartbills. The one exception is [Get an access token](/enrichment/reference/create-access-token), which returns OAuth errors.
 
 ```json
 {
@@ -128,12 +128,12 @@ Money is always an object with a decimal string and a currency, in requests and 
 | Prefix | What | Example |
 | --- | --- | --- |
 | `txn_` | A transaction you sent | `txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F` |
-| `srch_` | A search sent to a source | `srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
+| `srch_` | A search sent to a provider | `srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
 | `req_` | A request you made, in `Smartbills-Request-Id` and in every error | `req_01JCM8Z4T7Q9W3F6K2B5XN0HPD` |
 | `imp_` | A merchant import | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | A webhook event | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
 
-Smartbills IDs are the prefix and a 26-character ULID, so they sort by creation time. Your own IDs travel as they are: `clientReference` (up to 64 characters, case-sensitive, unique per transaction), the source's merchant ID (up to 128 characters, case-sensitive, URL-encoded in paths; `batch` and `imports` are reserved) the source's receipt `id` (up to 64 characters, case-sensitive) and its product IDs (up to 128 characters, case-sensitive).
+Smartbills IDs are the prefix and a 26-character ULID, so they sort by creation time. Your own IDs travel as they are: `clientReference` (up to 64 characters, case-sensitive, unique per transaction), the provider's merchant ID (up to 128 characters, case-sensitive, URL-encoded in paths; `batch` and `imports` are reserved) the provider's receipt `id` (up to 64 characters, case-sensitive) and its product IDs (up to 128 characters, case-sensitive).
 
 ## Nested objects
 
@@ -147,14 +147,14 @@ Related values are grouped in nested objects rather than spread over prefixed fi
 | `transaction.references` | Network transaction ID, acquirer reference number, merchant reference, retrieval reference number. |
 | `receipt.payments[].card` | Authorization code, entry method, brand and last four, EMV application. |
 
-The transaction object is the same in both directions: card platforms send it to Smartbills, and the source receives it in each search with `merchant.id` added after routing.
+The transaction object is the same in both directions: card platforms send it to Smartbills, and the provider receives it in each search with `merchant.id` added after routing.
 
 ## Unknown and absent fields
 
 - A field you do not have may be absent or `null`. Do not send empty strings or placeholders such as `"0000"`.
 - Writes refuse fields the schema does not define, with `UNKNOWN_FIELD`.
 - Reads may gain fields within a version. Ignore fields you do not know.
-- The source must ignore unknown fields in a search; the conformance scenario `UNKNOWN_FIELDS` tests it.
+- The provider must ignore unknown fields in a search; the conformance scenario `UNKNOWN_FIELDS` tests it.
 
 ## Limits
 
@@ -169,7 +169,7 @@ The transaction object is the same in both directions: card platforms send it to
 | Line items per receipt | 1,000 |
 | Search answer, receipt included | 1 MB |
 | Search deadline | 72 hours by default, at most 7 days |
-| Transactions kept | 13 months; 30 days when no receipt was found |
+| Transactions without a receipt | Kept 30 days |
 | Searches log | 30 days |
 | Webhook delivery log | 30 days, metadata only |
 | Search timeout | 2.5 seconds |

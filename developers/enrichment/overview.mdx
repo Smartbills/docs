@@ -13,7 +13,7 @@ sequenceDiagram
     autonumber
     participant CP as Card platform
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     CP->>SB: POST /v1/transactions
     Note over SB: Find the merchant in the routing table
     SB->>RS: POST /receipts/search
@@ -22,7 +22,7 @@ sequenceDiagram
     Note over SB: Validate the receipt
     alt Ready within about 4 seconds
         SB-->>CP: 200, FOUND with the receipt
-    else Sale not final yet, or slow source
+    else Sale not final yet, or slow provider
         SB-->>CP: 202, PENDING
         SB->>CP: receipt.found webhook, later
     end
@@ -34,8 +34,8 @@ sequenceDiagram
 | Role | Who they are | What they build |
 | --- | --- | --- |
 | Card platform | Card issuers, processors and expense platforms. | Send transactions from their own records, receive the receipt in the answer or by webhook, and store it. |
-| Smartbills | The service between them. | Routes each transaction to the receipt source that registered the merchant, checks the receipt and delivers it. |
-| Receipt source | Point-of-sale systems, and every other system that issues receipts: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. | Host a search endpoint, register their merchants' routing values, and send the new versions of the receipts they returned. |
+| Smartbills | The service between them. | Routes each transaction to the receipt provider that registered the merchant, checks the receipt and delivers it. |
+| Receipt provider | Point-of-sale systems, and every other system that issues receipts: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. | Host a search endpoint, register their merchants' routing values, and send the new versions of the receipts they returned. |
 
 ## How a search works
 
@@ -44,10 +44,10 @@ sequenceDiagram
     It sends one transaction to [Find the receipt of a transaction](/enrichment/reference/find-receipt).
   </Step>
   <Step title="Smartbills routes it">
-    Smartbills finds the merchant in the routing table that the source registered, and calls that source's own [search endpoint](/enrichment/reference/hosted-receipt-search).
+    Smartbills finds the merchant in the routing table that the provider registered, and calls that provider's own [search endpoint](/enrichment/reference/hosted-receipt-search).
   </Step>
-  <Step title="The source matches the sale">
-    The source applies [Smartbills' matching rules](/enrichment/guides/matching-rules) and answers with the full itemized receipt, or says why it can't.
+  <Step title="The provider matches the sale">
+    The provider applies [Smartbills' matching rules](/enrichment/guides/matching-rules) and answers with the full itemized receipt, or says why it can't.
   </Step>
   <Step title="Smartbills delivers the receipt">
     Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds or less. Otherwise it answers `202` with the transaction `PENDING`, and sends the result in a signed webhook, [`receipt.found`](/enrichment/reference/event-receipt-found) or [`receipt.not_found`](/enrichment/reference/event-receipt-not-found). [Get a transaction](/enrichment/reference/get-transaction) returns the same transaction for reconciliation.
@@ -59,12 +59,12 @@ sequenceDiagram
 
 ## Principles
 
-- **The receipt comes back in real time when it can.** When the sale isn't final or its source is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
+- **The receipt comes back in real time when it can.** When the sale isn't final or its provider is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
 - **Transactions are sent automatically.** Card platforms send transactions from their own records, for example when a transaction posts. A request never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
-- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers and the IDs of the products it sells, never who bought them.
-- **Sources report only what matters.** A source sends updates for the receipts it returned, never for its other sales, and is never told who has them.
+- **Smartbills keeps as little as it can.** All sales data stays with the provider. Smartbills holds the routing values each provider registers and the IDs of the products it sells, never who bought them.
+- **Providers report only what matters.** A provider sends updates for the receipts it returned, never for its other sales, and is never told who has them.
 - **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
-- **Card platforms never learn which source served a merchant**, the source's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.
+- **Card platforms never learn which provider served a merchant**, the provider's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.
 
 ## Where to start
 
@@ -72,7 +72,7 @@ sequenceDiagram
   <Card title="Card platforms" icon="credit-card" href="/enrichment/getting-started">
     Then read authentication, field recommendations and webhooks and events. Test with the sandbox descriptors.
   </Card>
-  <Card title="Receipt sources" icon="store" href="/enrichment/getting-started">
+  <Card title="Receipt providers" icon="store" href="/enrichment/getting-started">
     Then read verify Smartbills' token, build the search endpoint, matching rules and register merchants.
   </Card>
 </CardGroup>

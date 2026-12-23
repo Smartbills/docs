@@ -1,15 +1,15 @@
 ---
 title: 'Pour commencer'
-description: 'Les quatre étapes d’une intégration, avec une liste de vérification pour les plateformes de cartes et une pour les sources de reçus.'
+description: 'Les quatre étapes d’une intégration, avec une liste de vérification pour les plateformes de cartes et une pour les fournisseurs de reçus.'
 ---
 
 Toute intégration passe par quatre étapes : découverte, intégration, tests et mise en production. Chaque étape se termine par une liste de vérification; terminez-la avant de passer à la suivante.
 
-| Étape | Plateforme de cartes | Source de reçus |
+| Étape | Plateforme de cartes | Fournisseur de reçus |
 | --- | --- | --- |
 | Découverte | Choisir les usages, faire correspondre vos données de transaction, signer les ententes. | Évaluer votre capacité, vérifier vos conditions avec les marchands, faire correspondre vos données de vente, signer les ententes. |
 | Intégration | Obtenir des jetons, envoyer des transactions, conserver les reçus. | Héberger le point de terminaison de recherche, l’inscrire, inscrire vos marchands. |
-| Tests | Utiliser chaque descripteur du bac à sable. | Réussir les neuf scénarios de conformité en 30 jours, ce qui certifie votre source. |
+| Tests | Utiliser chaque descripteur du bac à sable. | Réussir les neuf scénarios de conformité en 30 jours, ce qui vous certifie. |
 | Mise en production | Identifiants de production, puis montée en charge progressive. | Point de terminaison de production, puis montée progressive d’un groupe de marchands à tous. |
 
 ## Découverte
@@ -24,7 +24,7 @@ Entendez-vous avec Smartbills sur ce que vous allez construire et sur ce dont ch
     - [ ] Signez l’entente de partenariat et l’entente de traitement des données.
     - [ ] Donnez à Smartbills la clé publique qui signera vos assertions client. Recevez votre identifiant client du bac à sable.
   </Tab>
-  <Tab title="Source de reçus">
+  <Tab title="Fournisseur de reçus">
     - [ ] Estimez vos paiements par carte quotidiens. Le trafic de recherche en dépend : par exemple, 2 millions de paiements par carte par jour, dont 30 % recherchés, donnent environ 7 recherches par seconde en moyenne et 50 ou plus en pointe. Convenez de `maxRequestsPerSecond`.
     - [ ] Vérifiez que vos conditions avec les marchands permettent de transmettre un reçu à l’émetteur ou à la plateforme de dépenses du titulaire qui a payé, chaque marchand étant inclus par défaut et libre de se retirer.
     - [ ] Listez les identifiants que votre système de vente garde pour chaque paiement par carte : identifiant de transaction du réseau, numéro de référence de l’acquéreur, numéro de folio ou de contrat, numéro de référence de récupération, code d’autorisation, six premiers et quatre derniers chiffres. Ils déterminent les [règles d’appariement](/fr/enrichment/guides/matching-rules) que vous pouvez appliquer.
@@ -54,7 +54,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] Faites un rapprochement quotidien avec [Lister les transactions](/fr/enrichment/reference/list-transactions) et [Lister les événements webhook](/fr/enrichment/reference/list-events).
     - [ ] Restez sous la limite de débit des plateformes de cartes : 100 requêtes par seconde, pointes de 200.
   </Tab>
-  <Tab title="Source de reçus">
+  <Tab title="Fournisseur de reçus">
     - [ ] Hébergez `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` et `GET {baseUrl}/receipts/{receiptId}`. Voir le [point de terminaison de recherche](/fr/enrichment/guides/search-endpoint).
     - [ ] Quand vous répondez `FOUND`, enregistrez `watch.until` sur la vente. Il marque les quelques reçus dont vous signalez les changements.
     - [ ] Vérifiez le jeton ES256 de Smartbills à chaque recherche et à chaque récupération de reçu. Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
@@ -64,7 +64,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] [Inscrivez votre point de terminaison](/fr/enrichment/reference/put-endpoint). Smartbills le vérifie avant de l’accepter.
     - [ ] Inscrivez vos marchands avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant), le [lot](/fr/enrichment/reference/batch-merchants) ou une [importation](/fr/enrichment/reference/create-merchant-import). Appliquez les retraits dans les 24 heures.
     - [ ] Décidez comment répondre pour les ventes hors ligne, les retours sans reçu, les cartes-cadeaux et les annulations. Voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
-    - [ ] Quand une vente suivie change, [envoyez la nouvelle version](/fr/enrichment/reference/update-receipt); quand son reçu est erroné, [retirez-le](/fr/enrichment/reference/withdraw-receipt). Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+    - [ ] Quand une vente suivie change, [mettez son reçu à jour](/fr/enrichment/reference/update-receipt); quand ce reçu est erroné, [retirez-le](/fr/enrichment/reference/withdraw-receipt). Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
     - [ ] Restez sous les limites de débit : 100 mises à jour de reçus par seconde, pointes de 200, et 20 requêtes par seconde, pointes de 40, sur les autres points de terminaison.
   </Tab>
 </Tabs>
@@ -80,8 +80,8 @@ Voir [tests et certification](/fr/enrichment/testing) pour chaque scénario et c
     - [ ] Vérifiez qu’un webhook à la signature erronée ou à l’horodatage trop vieux est refusé, et qu’un identifiant d’événement répété est ignoré.
     - [ ] Vérifiez que `receipt.updated` remplace votre reçu conservé et que `receipt.revoked` le supprime.
   </Tab>
-  <Tab title="Source de reçus">
-    - [ ] Réussissez les huit scénarios de [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. Cela certifie votre source.
+  <Tab title="Fournisseur de reçus">
+    - [ ] Réussissez les huit scénarios de [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. Cela vous certifie.
     - [ ] Vérifiez [l’état de votre certification](/fr/enrichment/reference/get-certification) : `certified` vaut `true`.
     - [ ] Vérifiez que chaque reçu renvoyé passe la validation : structure, totaux, aucune donnée interdite.
     - [ ] Faites un test de charge à la capacité convenue : p95 sous 1 seconde, avec le délai de 2,5 secondes de Smartbills.
@@ -90,7 +90,7 @@ Voir [tests et certification](/fr/enrichment/testing) pour chaque scénario et c
 
 ## Mise en production
 
-L’accès en production s’ouvre une fois approuvé par Smartbills et, pour une source, seulement une fois sa source certifiée. D’ici là, les appels en production répondent `403` avec `ACCESS_NOT_APPROVED`.
+L’accès en production s’ouvre une fois approuvé par Smartbills et, pour un fournisseur, seulement une fois certifié. D’ici là, les appels en production répondent `403` avec `ACCESS_NOT_APPROVED`.
 
 <Tabs>
   <Tab title="Plateforme de cartes">
@@ -99,7 +99,7 @@ L’accès en production s’ouvre une fois approuvé par Smartbills et, pour un
     - [ ] Surveillez votre part de `FOUND`, `NOT_ROUTABLE` et `FAILED`.
     - [ ] Abonnez-vous à la [page d’état](https://smartbills.statuspage.io) et suivez l’[historique des versions](/fr/enrichment/release-history).
   </Tab>
-  <Tab title="Source de reçus">
+  <Tab title="Fournisseur de reçus">
     - [ ] Inscrivez votre point de terminaison et vos marchands de production.
     - [ ] Commencez par une montée progressive convenue avec Smartbills, un groupe de marchands puis tous, en surveillant la latence, les erreurs et le taux d’appariement.
     - [ ] Gardez votre point de terminaison du bac à sable actif, avec des données de test seulement, pour les tests de non-régression.

@@ -1,27 +1,30 @@
 ---
 title: 'Mises à jour de reçus'
-description: 'Comment une source envoie les remboursements, les échanges et les corrections des reçus qu’elle a renvoyés, ou en retire un.'
+description: 'Comment un fournisseur envoie les remboursements, les échanges et les corrections des reçus qu’il a renvoyés, ou en retire un.'
 ---
 
-Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. La source envoie la nouvelle version du reçu complet, et Smartbills la transmet aux plateformes de cartes qui le détiennent.
+import SdkUpdateReceipt from '/snippets/enrichment/fr/sdk-update-receipt.mdx';
+import SdkWithdrawReceipt from '/snippets/enrichment/fr/sdk-withdraw-receipt.mdx';
+
+Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. Le fournisseur renvoie le reçu complet, et Smartbills le transmet aux plateformes de cartes qui le détiennent.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant CP as Plateforme de cartes
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     SB->>RS: POST /receipts/search, avec watch.until
-    RS-->>SB: FOUND, version 1
+    RS-->>SB: FOUND, le reçu
     Note over RS: Enregistre watch.until sur la vente
-    SB->>CP: Le reçu, version 1
+    SB->>CP: Le reçu
     Note over RS: Le magasin rembourse un article
-    RS->>SB: PUT du reçu, version 2
+    RS->>SB: PUT du reçu, avec le remboursement
     SB-->>RS: 204
-    SB->>CP: receipt.updated, version 2
+    SB->>CP: receipt.updated, le reçu
 ```
 
-## Pour les sources de reçus
+## Pour les fournisseurs de reçus
 
 ### Savoir quels reçus signaler
 
@@ -44,21 +47,14 @@ export async function onSaleChanged(sale) {
 
 Si vos magasins remboursent 1 million de ventes et que Smartbills en a demandé 3, vous envoyez 3 mises à jour.
 
-### Envoyer une nouvelle version
+### Mettre un reçu à jour
 
-[Envoyez une nouvelle version d’un reçu](/fr/enrichment/reference/update-receipt) avec le reçu complet, comme vous le renverriez à une recherche :
+[Mettez le reçu à jour](/fr/enrichment/reference/update-receipt) avec le reçu complet, comme vous le renverriez à une recherche :
 
-```bash
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d @receipt-version-2.json
-```
+<SdkUpdateReceipt />
 
-```json receipt-version-2.json, abrégé
+```json Ce que le SDK envoie, en abrégé
 {
-  "receiptVersion": 2,
   "receipt": {
     "id": "rcpt_8f41c2",
     "date": "2026-11-14T19:41:37-05:00",
@@ -78,8 +74,9 @@ curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" 
 ```
 
 - Envoyez le reçu entier, jamais seulement ce qui a changé. La vente reste telle qu’elle était; les remboursements et les échanges sont listés à côté. Voir [remboursements et échanges](/fr/enrichment/guides/receipt-fields#remboursements-et-échanges).
-- `receiptVersion` augmente chaque fois que le reçu change. Une version plus ancienne ou répétée est ignorée : vous pouvez réessayer sans risque.
-- Envoyez-la dès que la vente change.
+- Envoyez-le dès que la vente change, et envoyez les changements d’une même vente dans l’ordre : le dernier reçu envoyé est le reçu actuel.
+- Vous pouvez réessayer sans risque : personne n’est avisé deux fois du même reçu.
+- Pour corriger le PDF ou l’image, donnez-lui un nouveau `attachment.url`.
 
 La réponse est `204` dès que le reçu est valide, qu’une plateforme de cartes le détienne encore ou non : on ne vous dit jamais qui le détient. Un reçu qui enfreint une règle répond `422` avec les raisons dans `errors`, et rien n’est envoyé à personne.
 
@@ -87,15 +84,11 @@ La réponse est `204` dès que le reçu est valide, qu’une plateforme de carte
 
 [Retirez un reçu](/fr/enrichment/reference/withdraw-receipt) dès que vous savez qu’il est allé à la mauvaise transaction, ou quand son marchand s’est retiré et a demandé qu’on reprenne ses reçus :
 
-```bash
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+<SdkWithdrawReceipt />
 
-Smartbills avertit chaque plateforme de cartes qui détient le reçu. Un retrait est définitif : les versions suivantes de ce reçu sont ignorées. Un remboursement n’est pas un retrait; envoyez plutôt une nouvelle version.
+Smartbills avertit chaque plateforme de cartes qui détient le reçu. Un retrait est définitif : les mises à jour suivantes de ce reçu sont ignorées. Un remboursement n’est pas un retrait : mettez plutôt le reçu à jour.
 
-### Servir la version actuelle
+### Servir le reçu actuel
 
 Smartbills peut vous redemander un reçu que vous avez renvoyé. Il appelle [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt)`?merchantId=` suivi de l’identifiant du marchand. Répondez avec le reçu tel qu’il est maintenant, dans le même format que le `PUT` ci-dessus.
 

@@ -18,8 +18,6 @@ const smartbills = new TransactionEnrichmentClient({
 
 {
   // [start createAccessToken]
-  // The SDK gets tokens for you and reuses them.
-  // To get one yourself:
   const token = await smartbills.oauth.getToken();
   // [end createAccessToken]
   console.log(token.length);
@@ -42,8 +40,23 @@ const smartbills = new TransactionEnrichmentClient({
   );
 
   if (transaction.status === 'FOUND') await store(transaction.id, transaction.receipt);
-  // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
   // [end findReceipt]
+}
+{
+  // [start guideTestFound]
+  const transaction = await smartbills.transactions.findReceipt({
+    clientReference: 'test-found-0001',
+    purpose: 'EXPENSE',
+    transaction: {
+      type: 'CARD',
+      amounts: { total: { amount: '27.61', currency: 'CAD' } },
+      transactedAt: '2026-11-14T19:42:00-05:00',
+      merchant: { acceptor: { descriptor: 'SBTEST *FOUND' } },
+      card: { last4: '4242' },
+    },
+  });
+  console.log(transaction.status, transaction.receipt);
+  // [end guideTestFound]
 }
 {
   // [start findReceipts]
@@ -59,7 +72,6 @@ const smartbills = new TransactionEnrichmentClient({
         card: { brand: 'VISA', last4: '4242' },
       },
     },
-    // up to 100 transactions
   ]);
   console.log(batch);
   // [end findReceipts]
@@ -68,7 +80,6 @@ const smartbills = new TransactionEnrichmentClient({
   // [start listTransactions]
   const page = await smartbills.transactions.list({ status: 'FOUND', limit: 50 });
   for (const transaction of page.data) console.log(transaction.id, transaction.clientReference);
-  // Next page: pass cursor: page.nextCursor. For every page, use transactions.iterate.
   // [end listTransactions]
 }
 {
@@ -79,7 +90,6 @@ const smartbills = new TransactionEnrichmentClient({
 }
 {
   // [start updateTransaction]
-  // The transaction settled, tip included: send it whole, as you know it now.
   const transaction = await smartbills.transactions.update('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F', {
     type: 'CARD',
     amounts: { total: { amount: '27.61', currency: 'CAD' } },
@@ -89,7 +99,7 @@ const smartbills = new TransactionEnrichmentClient({
     card: { brand: 'VISA', first6: '424242', last4: '4242' },
     references: { acquirerReferenceNumber: '74537606319123456789012' },
   });
-  console.log(transaction.status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+  console.log(transaction.status);
   // [end updateTransaction]
 }
 {
@@ -100,7 +110,6 @@ const smartbills = new TransactionEnrichmentClient({
 }
 {
   // [start cancelTransaction]
-  // Stops the search, for example when the authorization was reversed.
   await smartbills.transactions.cancel('txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F');
   // [end cancelTransaction]
 }
@@ -108,7 +117,6 @@ const smartbills = new TransactionEnrichmentClient({
   // [start listEvents]
   const page = await smartbills.events.list({ deliveryStatus: 'FAILED', limit: 50 });
   for (const event of page.data) console.log(event.id, event.type);
-  // Next page: pass cursor: page.nextCursor. For every page, use events.iterate.
   // [end listEvents]
 }
 {

@@ -3,7 +3,7 @@ title: 'Receipt fields guide'
 description: 'How to fill the Smartbills receipt: core fields, taxes, payments, refunds, exchanges and industry blocks.'
 ---
 
-For receipt sources building receipts, and card platforms reading them. Every `FOUND` answer carries the full, itemized receipt in the Smartbills shape, with every tax listed separately, because expense platforms post line items and claim taxes. There is no summary form. The complete field list is in the response of [Search for a receipt](/enrichment/reference/hosted-receipt-search).
+For receipt providers building receipts, and card platforms reading them. Every `FOUND` answer carries the full, itemized receipt in the Smartbills shape, with every tax listed separately, because expense platforms post line items and claim taxes. There is no summary form. The complete field list is in the response of [Search for a receipt](/enrichment/reference/hosted-receipt-search).
 
 ## A complete receipt
 
@@ -42,6 +42,7 @@ For receipt sources building receipts, and card platforms reading them. Every `F
       "amount": { "amount": "23.00", "currency": "CAD" },
       "tip": { "amount": "4.61", "currency": "CAD" },
       "total": { "amount": "27.61", "currency": "CAD" },
+      "authorized": { "amount": "23.00", "currency": "CAD" },
       "statementDescriptor": "SQ *EXAMPLE BISTRO MTL",
       "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" }, "emv": { "applicationId": "A0000000031010", "applicationName": "VISA CREDIT" } }
     }
@@ -75,13 +76,14 @@ In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt
 
 | Amount | Where it is |
 | --- | --- |
-| Authorized, often before the tip | `authorizations[].amount` of the transaction |
-| Settled by the card network | `amounts.total` of the transaction |
+| Authorized: before the tip, or a hold | `payments[].authorized` |
 | The part of the sale one payment covers, before its tip | `payments[].amount` |
-| What that payment charged in the end | `payments[].total` |
+| Captured: what that payment charged in the end | `payments[].total` |
 | Given back later | `refunds[].total`. The payment stays as it was. |
 
-`date` is when the sale was made. The time of the authorization and the settlement date are on the transaction.
+Send `authorized` when it is not the same as `total`: a tip, a hotel or rental hold, a fuel pump. Card platforms often ask before the payment settles, when the authorized amount is all they have, and the receipt then [matches it](/enrichment/guides/matching-rules#one-payment-from-start-to-finish).
+
+`date` is when the sale was made. The time of the authorization and the settlement date are on the transaction the card platform sent.
 
 ## Taxes on each item
 
@@ -114,14 +116,14 @@ In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt
 
 | Required | Field | How to fill it |
 | --- | --- | --- |
-| Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
+| Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you update the receipt under it. |
 | Expected | `orderNumber` | The store's own order number, as printed. It may be used again: only `id` identifies a receipt. |
 | Required | `date` | When the sale was made, with its offset. |
 | Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
 | Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
 | Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
 | Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
-| Required | `payments[]` | `id`, your own ID for the payment, different for each and the same in every version; `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
+| Required | `payments[]` | `id`, your own ID for the payment, different for each and the same in every version; `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `authorized`, when that was another amount; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
 | Required | `total` | What the sale came to. |
 | Expected | `subTotal`, `totalTaxes`, `totalTip`, `taxesIncluded` | The other totals. |
 | Expected | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentId`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
@@ -256,11 +258,11 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
 
 - `lineItemId` is the `id` of the line that came back. Leave `items` out when only money was given back.
 - `difference` is what the customer paid on top, taxes included. It is negative when money was given back and `0.00` for an even exchange.
-- Send the new version as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).
+- Update the receipt as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).
 
 ## Industry blocks
 
-Receipts from hotels, car rentals, ride apps, airlines and online shops carry industry blocks next to the core receipt. A restaurant or shop sends none; a source in one of these industries must send its block. Line items point to their block with `relatedId`.
+Receipts from hotels, car rentals, ride apps, airlines and online shops carry industry blocks next to the core receipt. A restaurant or shop sends none; a provider in one of these industries must send its block. Line items point to their block with `relatedId`.
 
 | Block | Contents | Line items that point to it |
 | --- | --- | --- |

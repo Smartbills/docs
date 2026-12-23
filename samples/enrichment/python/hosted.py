@@ -4,7 +4,6 @@ from typing import Any
 
 @dataclass
 class Sale:
-    version: int
     withdrawn: bool
 
 
@@ -25,11 +24,11 @@ def build_receipt(sale: Sale) -> Any: ...
 import json
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from smartbills_receipt_source import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
+from smartbills_receipt_provider import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
 
 app = FastAPI()
 verifier = SmartbillsTokenVerifier(
-    base_url="https://pos.example.com/smartbills",  # the baseUrl you registered, exactly
+    base_url="https://pos.example.com/smartbills",
     environment_name="sandbox",
 )
 
@@ -42,26 +41,26 @@ async def search(request: Request) -> JSONResponse:
         return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
 
     body = json.loads(raw)
-    matches = find_matches(body["transaction"])  # your sales, by the matching rules
+    matches = find_matches(body["transaction"])
 
     if not matches:
         return JSONResponse(SearchAnswers.not_found(body, "NO_MATCHING_SALE"))
     if len(matches) > 1:
-        return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))  # never pick one
+        return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))
 
     match = matches[0]
-    save_watch(match.sale, body["watch"]["until"])  # report its changes until then
-    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id, match.sale.version))
+    save_watch(match.sale, body["watch"]["until"])
+    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
 # [end hostedReceiptSearch]
 
 
 # [start hostedGetReceipt]
-from smartbills_receipt_source import problem
+from smartbills_receipt_provider import problem
 
 
 @app.get("/receipts/{receipt_id}")
 def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONResponse:
-    path = f"{request.url.path}?{request.url.query}"  # relative to your baseUrl, query string included
+    path = f"{request.url.path}?{request.url.query}"
     call = verifier.verify(IncomingCall(request.headers.get("authorization"), "GET", path))
     if not call.ok:
         return JSONResponse(unauthorized_problem(), status_code=401, media_type="application/problem+json")
@@ -72,15 +71,15 @@ def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONRespo
     if sale.withdrawn:
         return JSONResponse(problem(410, "RECEIPT_GONE", "Receipt gone"), status_code=410, media_type="application/problem+json")
 
-    return JSONResponse({"receiptVersion": sale.version, "receipt": build_receipt(sale)})
+    return JSONResponse({"receipt": build_receipt(sale)})
 # [end hostedGetReceipt]
 
 
 # [start hostedHealth]
-from smartbills_receipt_source import health
+from smartbills_receipt_provider import health
 
 
 @app.get("/health")
 def get_health() -> JSONResponse:
-    return JSONResponse(health("UP"))  # or DEGRADED; answer 503 with DOWN
+    return JSONResponse(health("UP"))
 # [end hostedHealth]

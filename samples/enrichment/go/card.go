@@ -32,8 +32,6 @@ func newClient() (*te.Client, error) {
 
 func createAccessToken(ctx context.Context, smartbills *te.Client) error {
 	// [start createAccessToken]
-	// The SDK gets tokens for you and reuses them.
-	// To get one yourself:
 	token, err := smartbills.OAuth.GetToken(ctx)
 	if err != nil {
 		return err
@@ -63,8 +61,28 @@ func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	if transaction.Status == "FOUND" {
 		store(transaction.ID, transaction.Receipt)
 	}
-	// PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 	// [end findReceipt]
+	return nil
+}
+
+func guideTestFound(ctx context.Context, smartbills *te.Client) error {
+	// [start guideTestFound]
+	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+		ClientReference: "test-found-0001",
+		Purpose:         te.PurposeExpense,
+		Transaction: te.Transaction{
+			Type:         "CARD",
+			Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+			TransactedAt: "2026-11-14T19:42:00-05:00",
+			Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
+			Card:         &te.TransactionCard{Last4: "4242"},
+		},
+	}, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Println(transaction.Status)
+	// [end guideTestFound]
 	return nil
 }
 
@@ -82,7 +100,6 @@ func findReceipts(ctx context.Context, smartbills *te.Client) error {
 				Card:         &te.TransactionCard{Brand: "VISA", Last4: "4242"},
 			},
 		},
-		// up to 100 transactions
 	}, nil)
 	if err != nil {
 		return err
@@ -101,7 +118,6 @@ func listTransactions(ctx context.Context, smartbills *te.Client) error {
 	for _, transaction := range page.Data {
 		fmt.Println(transaction.ID, transaction.ClientReference)
 	}
-	// Next page: set Cursor to *page.NextCursor. For every page, use Transactions.Each.
 	// [end listTransactions]
 	return nil
 }
@@ -119,7 +135,6 @@ func getTransaction(ctx context.Context, smartbills *te.Client) error {
 
 func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 	// [start updateTransaction]
-	// The transaction settled, tip included: send it whole, as you know it now.
 	transaction, err := smartbills.Transactions.Update(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", te.Transaction{
 		Type:         "CARD",
 		Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
@@ -127,11 +142,11 @@ func updateTransaction(ctx context.Context, smartbills *te.Client) error {
 		SettledDate:  "2026-11-16",
 		Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{ID: "000441234567", Descriptor: "SQ *EXAMPLE BISTRO MTL"}},
 		Card:         &te.TransactionCard{Brand: "VISA", First6: "424242", Last4: "4242"},
-	}, "") // "": the default deadline
+	}, "")
 	if err != nil {
 		return err
 	}
-	fmt.Println(transaction.Status) // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+	fmt.Println(transaction.Status)
 	// [end updateTransaction]
 	return nil
 }
@@ -149,7 +164,6 @@ func getReceipt(ctx context.Context, smartbills *te.Client) error {
 
 func cancelTransaction(ctx context.Context, smartbills *te.Client) error {
 	// [start cancelTransaction]
-	// Stops the search, for example when the authorization was reversed.
 	_, err := smartbills.Transactions.Cancel(ctx, "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", nil)
 	if err != nil {
 		return err

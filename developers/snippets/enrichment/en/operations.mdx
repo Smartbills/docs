@@ -28,11 +28,11 @@
 | [Confirm a large deletion](/enrichment/reference/confirm-merchant-import) | `POST /v1/merchant-imports/{importId}/confirm` | Merchant imports |
 | [Cancel an import that hasn't finished](/enrichment/reference/cancel-merchant-import) | `POST /v1/merchant-imports/{importId}/cancel` | Merchant imports |
 | [List searches sent to you](/enrichment/reference/list-searches) | `GET /v1/searches` | Searches |
-| [Send a new version of a receipt](/enrichment/reference/update-receipt) | `PUT /v1/merchants/{merchantId}/receipts/{receiptId}` | Receipt updates |
+| [Update a receipt](/enrichment/reference/update-receipt) | `PUT /v1/merchants/{merchantId}/receipts/{receiptId}` | Receipt updates |
 | [Withdraw a receipt](/enrichment/reference/withdraw-receipt) | `DELETE /v1/merchants/{merchantId}/receipts/{receiptId}` | Receipt updates |
 | [Smartbills' public signing keys](/enrichment/reference/get-jwks) | `GET /.well-known/jwks.json` | Signing keys |
 | [Search for a receipt](/enrichment/reference/hosted-receipt-search) | `POST {baseUrl}/receipts/search` | Endpoints you host |
-| [Get the current version of a receipt](/enrichment/reference/hosted-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Endpoints you host |
+| [Get a receipt again](/enrichment/reference/hosted-get-receipt) | `GET {baseUrl}/receipts/{receiptId}` | Endpoints you host |
 | [Report health](/enrichment/reference/hosted-health) | `GET {baseUrl}/health` | Endpoints you host |
 | [receipt.found](/enrichment/reference/event-receipt-found) | `receipt.found` | Webhook events |
 | [receipt.not_found](/enrichment/reference/event-receipt-not-found) | `receipt.not_found` | Webhook events |

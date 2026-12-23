@@ -18,8 +18,6 @@ smartbills = TransactionEnrichmentClient(
 # [end setup]
 
 # [start createAccessToken]
-# The SDK gets tokens for you and reuses them.
-# To get one yourself:
 token = smartbills.oauth.get_token()
 # [end createAccessToken]
 
@@ -42,8 +40,22 @@ transaction = smartbills.transactions.find_receipt(
 receipt = transaction.get("receipt")
 if transaction["status"] == "FOUND" and receipt:
     store(transaction["id"], receipt)
-# PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 # [end findReceipt]
+
+# [start guideTestFound]
+transaction = smartbills.transactions.find_receipt({
+    "clientReference": "test-found-0001",
+    "purpose": "EXPENSE",
+    "transaction": {
+        "type": "CARD",
+        "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+        "transactedAt": "2026-11-14T19:42:00-05:00",
+        "merchant": {"acceptor": {"descriptor": "SBTEST *FOUND"}},
+        "card": {"last4": "4242"},
+    },
+})
+print(transaction["status"], transaction.get("receipt"))
+# [end guideTestFound]
 
 # [start findReceipts]
 batch = smartbills.transactions.find_receipts([
@@ -58,7 +70,6 @@ batch = smartbills.transactions.find_receipts([
             "card": {"brand": "VISA", "last4": "4242"},
         },
     },
-    # up to 100 transactions
 ])
 print(batch)
 # [end findReceipts]
@@ -67,7 +78,6 @@ print(batch)
 page = smartbills.transactions.list(status="FOUND", limit=50)
 for transaction in page["data"]:
     print(transaction["id"], transaction["clientReference"])
-# Next page: pass cursor=page["nextCursor"]. For every page, use transactions.iterate.
 # [end listTransactions]
 
 # [start getTransaction]
@@ -76,7 +86,6 @@ print(transaction["status"], transaction.get("cost"), transaction.get("receipt")
 # [end getTransaction]
 
 # [start updateTransaction]
-# The transaction settled, tip included: send it whole, as you know it now.
 transaction = smartbills.transactions.update(
     "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F",
     {
@@ -89,7 +98,7 @@ transaction = smartbills.transactions.update(
         "references": {"acquirerReferenceNumber": "74537606319123456789012"},
     },
 )
-print(transaction["status"])  # PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+print(transaction["status"])
 # [end updateTransaction]
 
 # [start getReceipt]
@@ -98,7 +107,6 @@ print(receipt["lineItems"], receipt.get("attachment"))
 # [end getReceipt]
 
 # [start cancelTransaction]
-# Stops the search, for example when the authorization was reversed.
 smartbills.transactions.cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
 # [end cancelTransaction]
 

@@ -16,13 +16,13 @@ function buildReceipt(array $sale): array
 $sharedReplayCache = null;
 
 // [start hostedReceiptSearch]
-use Smartbills\ReceiptSource\Environment;
-use Smartbills\ReceiptSource\RemoteKeySource;
-use Smartbills\ReceiptSource\SearchAnswers;
-use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+use Smartbills\ReceiptProvider\Environment;
+use Smartbills\ReceiptProvider\RemoteKeySource;
+use Smartbills\ReceiptProvider\SearchAnswers;
+use Smartbills\ReceiptProvider\SmartbillsTokenVerifier;
 
 $verifier = new SmartbillsTokenVerifier(
-    'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
+    'https://pos.example.com/smartbills',
     Environment::sandbox(),
     keys: new RemoteKeySource(Environment::sandbox()->jwksUrl, '/var/cache/smartbills-jwks.json'),
     replay: $sharedReplayCache, // Redis or your database: PHP keeps no memory between requests
@@ -44,23 +44,23 @@ if (!$call['ok']) {
 }
 
 $request = json_decode($raw, true);
-$matches = findMatches($request['transaction']); // your sales, by the matching rules
+$matches = findMatches($request['transaction']);
 
 if (count($matches) === 0) {
     respond(200, SearchAnswers::notFound($request, SearchAnswers::NO_MATCHING_SALE));
 }
 if (count($matches) > 1) {
-    respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
+    respond(200, SearchAnswers::multipleFound($request, count($matches)));
 }
 
 ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
-saveWatch($sale, $request['watch']['until']); // report its changes until then
-respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId, $sale['version']));
+saveWatch($sale, $request['watch']['until']);
+respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
 // [end hostedReceiptSearch]
 
 // [start hostedGetReceipt]
 // GET /receipts/{receiptId}?merchantId=...
-$path = $_SERVER['REQUEST_URI']; // relative to your baseUrl, query string included
+$path = $_SERVER['REQUEST_URI'];
 $call = $verifier->verify($_SERVER['HTTP_AUTHORIZATION'] ?? null, 'GET', $path, '');
 if (!$call['ok']) {
     respond(401, SearchAnswers::unauthorized());
@@ -75,10 +75,10 @@ if ($sale['withdrawn']) {
     respond(410, SearchAnswers::problem(410, 'RECEIPT_GONE', 'Receipt gone'));
 }
 
-respond(200, ['receiptVersion' => $sale['version'], 'receipt' => buildReceipt($sale)]);
+respond(200, ['receipt' => buildReceipt($sale)]);
 // [end hostedGetReceipt]
 
 // [start hostedHealth]
 // GET /health
-respond(200, SearchAnswers::health('UP')); // or DEGRADED; answer 503 with DOWN
+respond(200, SearchAnswers::health('UP'));
 // [end hostedHealth]

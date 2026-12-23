@@ -1,7 +1,7 @@
 // [start setup]
-using Smartbills.ReceiptSource;
+using Smartbills.ReceiptProvider;
 
-var smartbills = new ReceiptSourceClient(new ReceiptSourceClientOptions
+var smartbills = new ReceiptProviderClient(new ReceiptProviderClientOptions
 {
     Environment = SmartbillsEnvironment.Sandbox,
     Credentials = new ClientCredentialsOptions
@@ -22,7 +22,6 @@ object sale = new();
 }
 {
     // [start putEndpoint]
-    // Replaces the whole endpoint: a field you leave out goes back to its default.
     await smartbills.Endpoint.UpdateAsync(new EndpointWrite
     {
         BaseUrl = "https://pos.example.com/smartbills",
@@ -47,7 +46,6 @@ object sale = new();
     // [start listMerchants]
     var page = await smartbills.Merchants.ListAsync(status: "ACTIVE", limit: 50);
     foreach (var merchant in page.Data) Console.WriteLine(merchant.Id);
-    // Next page: pass cursor: page.NextCursor. For every page, use Merchants.IterateAsync.
     // [end listMerchants]
 }
 {
@@ -62,7 +60,17 @@ object sale = new();
     {
         Status = "ACTIVE",
         CountryCode = "CA",
-        Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+        Acceptors =
+        [
+            new Acceptor
+            {
+                Id = "000441234567",
+                TerminalIds = ["T0012"],
+                Descriptors = ["SQ *EXAMPLE BISTRO MTL"],
+                Location = new NetworkLocation { City = "Montreal", Region = "QC", PostalCode = "H2X", CountryCode = "CA" },
+                CategoryCode = "5812",
+            },
+        ],
     });
     // [end putMerchant]
 }
@@ -94,12 +102,8 @@ object sale = new();
 }
 {
     // [start createMerchantImport]
-    // Creates the import, uploads the file and waits until it ends:
     var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
     Console.WriteLine(merchantImport.Status);
-
-    // Or only create it, and upload the file yourself:
-    var created = await smartbills.MerchantImports.CreateAsync("UPSERT");
     // [end createMerchantImport]
 }
 {
@@ -116,7 +120,6 @@ object sale = new();
 }
 {
     // [start confirmMerchantImport]
-    // The number must equal the import's pendingDeletions.
     await smartbills.MerchantImports.ConfirmAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
     // [end confirmMerchantImport]
 }
@@ -133,8 +136,7 @@ object sale = new();
 }
 {
     // [start updateReceipt]
-    // The whole receipt as it now stands, with a higher version than the last one you sent.
-    await smartbills.Receipts.UpdateAsync("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, BuildReceipt(sale)));
+    await smartbills.Receipts.UpdateAsync("MLX0Z8K4QH", "rcpt_8f41c2", BuildReceipt(sale));
     // [end updateReceipt]
 }
 {
@@ -143,8 +145,36 @@ object sale = new();
     // [end withdrawReceipt]
 }
 {
+    // [start guideOptOut]
+    await smartbills.Merchants.UpsertAsync("MLX0Z8K4QH", new MerchantWrite
+    {
+        Status = "OPTED_OUT",
+        CountryCode = "CA",
+        Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+    });
+    // [end guideOptOut]
+}
+{
+    // [start guideTestTransaction]
+    var result = await smartbills.Endpoint.TestTransactionAsync("MLX0Z8K4QH", new Transaction
+    {
+        Type = "CARD",
+        Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+        TransactedAt = "2026-11-14T19:42:00-05:00",
+        Authorizations = [new TransactionAuthorization { Type = "INITIAL", Code = "A1B2C3", Amount = new Money("23.00", "CAD") }],
+        Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SQ *EXAMPLE BISTRO MTL", CategoryCode = "5812" } },
+        Card = new TransactionCard { Brand = "VISA", Last4 = "4242" },
+    });
+    Console.WriteLine(result);
+    // [end guideTestTransaction]
+}
+{
+    // [start guideWithdrawTest]
+    await smartbills.Receipts.WithdrawAsync("sbtest-conformance", "rcpt_test_001");
+    // [end guideWithdrawTest]
+}
+{
     // [start getJwks]
-    // SmartbillsTokenVerifier fetches and caches these keys for you.
     var jwks = await smartbills.SigningKeys.GetAsync();
     Console.WriteLine(jwks);
     // [end getJwks]

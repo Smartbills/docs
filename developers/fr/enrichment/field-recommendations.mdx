@@ -1,17 +1,17 @@
 ---
 title: 'Recommandations de champs'
-description: 'Ce que les plateformes de cartes devraient envoyer pour être acheminés et appariés, et ce qu’une source doit mettre dans un reçu.'
+description: 'Ce que les plateformes de cartes devraient envoyer pour être acheminés et appariés, et ce qu’un fournisseur doit mettre dans un reçu.'
 ---
 
 La plupart des champs sont facultatifs, mais chacun rend un appariement plus probable ou un reçu plus utile. Cette page dit quoi envoyer en priorité.
 
 ## Pour les plateformes de cartes : la transaction
 
-Seuls `type`, `amounts.total`, `transactedAt` et l’objet `merchant` sont obligatoires. Une source ne peut apparier qu’avec ce que vous envoyez, et Smartbills ne peut acheminer qu’avec ce que vous envoyez. Une transaction trop pauvre pour qu’une règle d’appariement s’applique répond `422` avec `INSUFFICIENT_TRANSACTION_DATA`.
+Seuls `type`, `amounts.total`, `transactedAt` et l’objet `merchant` sont obligatoires. Un fournisseur ne peut apparier qu’avec ce que vous envoyez, et Smartbills ne peut acheminer qu’avec ce que vous envoyez. Une transaction trop pauvre pour qu’une règle d’appariement s’applique répond `422` avec `INSUFFICIENT_TRANSACTION_DATA`.
 
 ### Pour être acheminé
 
-Le routage trouve la source qui a inscrit le marchand. Plus les valeurs de routage sont fortes, moins de transactions finissent `NOT_ROUTABLE`.
+Le routage trouve le fournisseur qui a inscrit le marchand. Plus les valeurs de routage sont fortes, moins de transactions finissent `NOT_ROUTABLE`.
 
 | Champ | Source réseau | Niveau de routage obtenu |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Envoyez aussi `merchant.acceptor.categoryCode` (le MCC). Il n’achemine pas à 
 
 ### Pour être apparié
 
-La source applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) en commençant par les plus sûres, et vérifie que chaque identifiant envoyé pointe vers la même vente. Envoyez tous les identifiants que vous avez : ils donnent des appariements `CERTAIN`, et plus vous en envoyez, moins de reçus dépendent des seuls chiffres de la carte.
+Le fournisseur applique les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) en commençant par les plus sûres, et vérifie que chaque identifiant envoyé pointe vers la même vente. Envoyez tous les identifiants que vous avez : ils donnent des appariements `CERTAIN`, et plus vous en envoyez, moins de reçus dépendent des seuls chiffres de la carte.
 
 | Champ | Règle alimentée | Confiance de l’appariement |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Envoyez les identifiants exactement tels que reçus. Un identifiant erroné est 
 - **L’heure avec son décalage.** `transactedAt` est la première autorisation pour une carte, ou la comptabilisation pour une ligne bancaire.
 - **Les paiements par portefeuille.** Mettez les quatre derniers chiffres de la carte dans `card.last4` et ceux du jeton du portefeuille dans `card.wallet.last4`.
 - **L’argent remis.** Mettez-le dans `amounts.cashback`. Il est déjà compris dans `total`.
-- **Les remboursements.** Envoyez `direction` `CREDIT` avec un montant positif. La source apparie le remboursement dans la vente et renvoie le reçu de la vente tel qu’il est maintenant.
+- **Les remboursements.** Envoyez `direction` `CREDIT` avec un montant positif. Le fournisseur apparie le remboursement dans la vente et renvoie le reçu de la vente tel qu’il est maintenant.
 - **Le libellé tel que compensé.** Envoyez `descriptor` exactement comme le réseau l’a compensé, préfixes compris.
 - **L’emplacement tel que le réseau le donne.** `postalCode` contient les trois premiers caractères au Canada et cinq chiffres aux États-Unis.
 - **Jamais un numéro de carte complet.** Une valeur qui y ressemble est refusée avec `PAN_DETECTED`.
@@ -66,13 +66,13 @@ Pour une ligne `BANK` tirée d’un relevé, vous avez en général le montant, 
 | `locale` | La langue du titulaire, comme `fr-CA`. |
 | `deadlineAt` | Omettez-le pour 72 heures. Raccourcissez-le seulement si un reçu tardif vous est inutile; 7 jours au plus. |
 
-## Pour les sources de reçus : le reçu
+## Pour les fournisseurs de reçus : le reçu
 
 Chaque réponse `FOUND` porte le reçu détaillé complet. Il n’existe pas de forme résumée. Le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields) couvre chaque champ; voici l’essentiel.
 
 | À envoyer | Pourquoi |
 | --- | --- |
-| `id`, `orderNumber` | Les numéros du magasin. Vous envoyez les nouvelles versions sous le même `id`. |
+| `id`, `orderNumber` | Les numéros du magasin. Vous mettez le reçu à jour sous le même `id`. |
 | `date` | Date et heure de la vente, avec décalage. |
 | `merchant.name` | Ce que le titulaire reconnaît. Ajoutez `website`, `phoneNumber` et un `logo` HTTPS quand vous les avez. |
 | `location` | Le magasin : nom, adresse, téléphone, code de catégorie et fuseau horaire. |
