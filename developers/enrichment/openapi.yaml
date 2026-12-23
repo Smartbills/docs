@@ -4019,7 +4019,7 @@ components:
           type: string
           readOnly: true
           description: |
-            **When you get receipts**: a page Smartbills hosts on `pay.smartbills.io`, to show the receipt to the cardholder without building
+            **When you get receipts**: a page Smartbills hosts, on `pay.smartbills.io` or `sandbox-pay.smartbills.io`, to show the receipt to the cardholder without building
             one. It opens without a token, in English or French to match the transaction's `locale`, and works for 30
             days; get the receipt again for a new one. It shows the receipt as it is when opened, and closes when the
             receipt is withdrawn. Anyone who has the link can open it.
