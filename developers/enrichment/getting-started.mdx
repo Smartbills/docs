@@ -42,12 +42,12 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
 
 <Tabs>
   <Tab title="Card platform">
-    - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.transactions.write` and `receipts.transactions.read`. See [authentication](/enrichment/authentication).
+    - [ ] Get an access token with `private_key_jwt` and the scopes `receipt-enrichment.transactions.write` and `receipt-enrichment.transactions.read`. See [authentication](/enrichment/authentication).
     - [ ] Handle both answers: `200` with the result, and `202`, `PENDING`, whose result comes by webhook. Allow at least 10 seconds before you time out.
     - [ ] Send [Find the receipt of a transaction](/enrichment/reference/find-receipt) from your transaction pipeline, with your own `clientReference` and an `Idempotency-Key` per transaction. Use [Find the receipts of up to 100 transactions](/enrichment/reference/find-receipts) for backfills.
     - [ ] [Update the transaction](/enrichment/reference/update-transaction) when it changes before its receipt is found: it cleared, a tip was added. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
     - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (the Webhooks page of your integration) before you send transactions. Keep the signing secret it shows once.
-    - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on `X-Smartbills-Event-Id`. See [webhooks and events](/enrichment/guides/webhooks-and-events).
+    - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on the `id` in the body. See [webhooks and events](/enrichment/guides/webhooks-and-events).
     - [ ] Store the receipt. Use `match.confidence` to decide how to attach it.
     - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/enrichment/codes-and-formats#transaction-reasons).
     - [ ] Handle `receipt.updated`, which replaces your stored receipt, and `receipt.revoked`, which deletes it.
@@ -56,15 +56,15 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
   </Tab>
   <Tab title="Receipt provider">
     - [ ] Host `POST {baseUrl}/receipts/search`, `GET {baseUrl}/health` and `GET {baseUrl}/receipts/{receiptId}`. See [build the search endpoint](/enrichment/guides/search-endpoint).
-    - [ ] When you answer `FOUND`, save `watch.until` on the sale. It marks the few receipts whose changes you report.
-    - [ ] Verify Smartbills' ES256 token on every search and receipt fetch. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
+    - [ ] When you answer `FOUND`, mark the sale as shared. You report changes only for those sales.
+    - [ ] Verify Smartbills' ES256 token on every call to your endpoint: search, receipt fetch and health check. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
     - [ ] Apply [Smartbills' matching rules](/enrichment/guides/matching-rules) within the routed merchant only.
     - [ ] Return the full receipt in the Smartbills shape, every tax listed, with no forbidden data. See the [receipt fields guide](/enrichment/guides/receipt-fields).
-    - [ ] Get an access token with the scopes `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` and `receipts.receipt_changes.write`.
+    - [ ] Get an access token with the scopes `receipt-provider.endpoint.read`, `receipt-provider.endpoint.write`, `receipt-provider.merchants.write`, `receipt-provider.merchants.read`, `receipt-provider.searches.read` and `receipt-provider.receipts.write`.
     - [ ] [Register your endpoint](/enrichment/reference/put-endpoint). Smartbills verifies it before accepting it.
-    - [ ] Register your merchants with [Create or replace a merchant](/enrichment/reference/put-merchant), the [batch](/enrichment/reference/batch-merchants) or an [import](/enrichment/reference/create-merchant-import). Apply opt-outs within 24 hours.
+    - [ ] Register your merchants with [Create or replace a merchant](/enrichment/reference/put-merchant), the [batch](/enrichment/reference/batch-merchants) or an [import](/enrichment/reference/create-merchant-import). Apply an opt-out as soon as a merchant asks, within the time set in your agreement.
     - [ ] Decide how you answer for offline sales, returns without a receipt, gift cards and voids. See [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).
-    - [ ] When a watched sale changes, [update its receipt](/enrichment/reference/update-receipt); when that receipt is wrong, [withdraw it](/enrichment/reference/withdraw-receipt). See [receipt updates](/enrichment/guides/receipt-updates).
+    - [ ] When a shared sale changes, [update its receipt](/enrichment/reference/update-receipt); when that receipt is wrong, [withdraw it](/enrichment/reference/withdraw-receipt). See [receipt updates](/enrichment/guides/receipt-updates).
     - [ ] Stay under the rate limits: 100 receipt updates a second, bursts of 200, and 20 requests a second, bursts of 40, on the other endpoints.
   </Tab>
 </Tabs>
@@ -81,7 +81,7 @@ See [testing and certification](/enrichment/testing) for every scenario and targ
     - [ ] Check that `receipt.updated` replaces your stored receipt and `receipt.revoked` deletes it.
   </Tab>
   <Tab title="Receipt provider">
-    - [ ] Pass the eight scenarios of [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. That certifies you.
+    - [ ] Pass the nine conformance scenarios: run the eight test searches with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. That certifies you.
     - [ ] Check [your certification status](/enrichment/reference/get-certification): `certified` is `true`.
     - [ ] Check that every receipt you return passes validation: shape, totals, no forbidden data.
     - [ ] Load-test at your agreed capacity: p95 under 1 second, with Smartbills' 2.5 second timeout.
@@ -97,13 +97,13 @@ Production access opens once Smartbills approves it, and for a provider only onc
     - [ ] Receive production credentials, and set your production webhook URL in the console to get its signing secret. Production keys differ from sandbox keys.
     - [ ] Start with a ramp agreed with Smartbills, for example one card program, then all.
     - [ ] Watch your share of `FOUND`, `NOT_ROUTABLE` and `FAILED`.
-    - [ ] Subscribe to the [status page](https://smartbills.statuspage.io) and follow the [release history](/enrichment/release-history).
+    - [ ] Subscribe to the [status page](https://smartbills.statuspage.io) and follow the [changelog](/enrichment/release-history).
   </Tab>
   <Tab title="Receipt provider">
     - [ ] Register your production endpoint and merchants.
     - [ ] Start with a ramp agreed with Smartbills, one merchant group then all, watching latency, errors and match rate.
     - [ ] Keep your sandbox endpoint running, with test data only, for regression testing.
     - [ ] Announce planned downtime 72 hours ahead and report incidents within 1 hour, both to [support@smartbills.ca](mailto:support@smartbills.ca).
-    - [ ] Subscribe to the [status page](https://smartbills.statuspage.io) and follow the [release history](/enrichment/release-history). Move to a new API version within 6 months of a deprecation notice.
+    - [ ] Subscribe to the [status page](https://smartbills.statuspage.io) and follow the [changelog](/enrichment/release-history). Move to a new API version within 6 months of a deprecation notice.
   </Tab>
 </Tabs>

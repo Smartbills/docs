@@ -8,7 +8,7 @@ var smartbills = new ReceiptProviderClient(new ReceiptProviderClientOptions
     {
         ClientId = Environment.GetEnvironmentVariable("SMARTBILLS_CLIENT_ID")!,
         KeyId = Environment.GetEnvironmentVariable("SMARTBILLS_KEY_ID")!,
-        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(File.ReadAllText("keys/smartbills-private-key.pem")),
+        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(Environment.GetEnvironmentVariable("SMARTBILLS_PRIVATE_KEY")!),
     },
 });
 // [end setup]
@@ -101,7 +101,7 @@ object sale = new();
 }
 {
     // [start createMerchantImport]
-    var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"), "UPSERT");
+    var merchantImport = await smartbills.MerchantImports.RunAsync(await File.ReadAllBytesAsync("merchants.ndjson"));
     Console.WriteLine(merchantImport.Status);
     // [end createMerchantImport]
 }
@@ -113,14 +113,9 @@ object sale = new();
 }
 {
     // [start uploadMerchantImportFile]
-    var created = await smartbills.MerchantImports.CreateAsync("UPSERT");
+    var created = await smartbills.MerchantImports.CreateAsync();
     await smartbills.MerchantImports.UploadFileAsync(created, await File.ReadAllBytesAsync("merchants.ndjson"));
     // [end uploadMerchantImportFile]
-}
-{
-    // [start confirmMerchantImport]
-    await smartbills.MerchantImports.ConfirmAsync("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
-    // [end confirmMerchantImport]
 }
 {
     // [start cancelMerchantImport]

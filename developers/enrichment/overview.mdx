@@ -61,7 +61,7 @@ sequenceDiagram
 
 - **The receipt comes back in real time when it can.** When the sale isn't final or its provider is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
 - **Transactions are sent automatically.** Card platforms send transactions from their own records, for example when a transaction posts. A request never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
-- **Smartbills keeps as little as it can.** All sales data stays with the provider. Smartbills holds the routing values each provider registers and the IDs of the products it sells, never who bought them.
+- **Smartbills keeps as little as it can.** A provider's sales stay in its own system: Smartbills gets one receipt at a time, only for a transaction a card platform sent. It also holds the routing values each provider registers, and the IDs of the products on those receipts.
 - **Providers report only what matters.** A provider sends updates for the receipts it returned, never for its other sales, and is never told who has them.
 - **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
 - **Card platforms never learn which provider served a merchant**, the provider's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.

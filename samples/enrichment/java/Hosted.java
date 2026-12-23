@@ -24,7 +24,7 @@ abstract class Hosted {
     }
     // [end guideFindSale]
 
-    abstract void saveWatch(Sale sale, String until);
+    abstract void markShared(Sale sale);
 
     abstract Sale getSale(String merchantId, String receiptId);
 
@@ -53,7 +53,7 @@ abstract class Hosted {
         if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size()));
 
         var match = matches.get(0);
-        saveWatch(match.sale(), request.watch().until());
+        markShared(match.sale());
         return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
     }
     // [end hostedReceiptSearch]

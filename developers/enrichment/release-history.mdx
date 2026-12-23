@@ -1,38 +1,114 @@
 ---
-title: 'Release history'
-description: 'Every version of the Enrichment API and what it contains.'
+title: 'Changelog'
+description: 'How the Smartbills developer platform has evolved, and what each version of the Enrichment API contains.'
 ---
 
-Each API version is a date. Within a version, Smartbills only adds optional fields, values and endpoints. A breaking change ships as a new version, and a deprecated version keeps working for 6 months after the notice.
+Smartbills gives card platforms and receipt providers one developer platform: APIs, SDKs, a console and guides. This page lists the changes that matter when you build on it, newest first.
 
-<Update label="2027-01-15" description="Initial version">
+## Versions and compatibility
 
-**Get receipts**
+- **API versions are named by a date**, such as `2027-01-15`. The date identifies the contract: send it exactly as written, whatever today's date is.
+- **Within a version, Smartbills only adds** optional fields, values and endpoints. A breaking change ships as a new version, and a deprecated version keeps working for 6 months after the notice.
+- **Everything before the initial version is a preview.** Its contract was still being refined.
 
-- Transactions: send one or up to 100, update, cancel, get, list; get the receipt. `clientReference` is unique per transaction.
-- Purposes `EXPENSE`, `CARDHOLDER_VIEW` and `DISPUTE`.
-- Receipts in the answer when ready within about 4 seconds, by signed webhook otherwise.
-- Webhook events: `receipt.found`, `receipt.not_found`, `receipt.updated` and `receipt.revoked`, signed with `X-Smartbills-Signature-V2`. Webhook URL and secret set in the developer console.
-- Webhooks retried for 72 hours, a delivery log kept 30 days, and redelivery of an event.
-- `match.confidence` on every match: `CERTAIN`, `STRONG` or `LIKELY`.
-- `cost` on every transaction whose receipt was found.
-- On a receipt: Smartbills product IDs, taxes, discounts and return policy for each item, the seller behind a delivery app or marketplace, and a link to the original receipt.
+## Next: general availability
 
-**Provide your receipts**
+Planned work before the production launch: certification of the first receipt providers, operational readiness, and SDKs on public package registries.
 
-- Endpoint registration with verification, the eight conformance test searches in the sandbox, and certification status.
-- Merchants: create, replace, remove, list, batch of up to 1,000, and NDJSON imports in `UPSERT` or `REPLACE` mode with confirmation of large deletions. A merchant can refuse some purposes with `optedOutPurposes`.
-- Searches log for the last 30 days.
-- Receipt updates and withdrawals, for the receipts a search asked you to watch.
-- Smartbills' public signing keys.
+<Update label="2027-01-15" description="Initial version of the Enrichment API">
 
-**Endpoints you host**
+The contract to build against today. Production opens at general availability.
 
-- `POST /receipts/search`, `GET /receipts/{receiptId}` and `GET /health`, called with an ES256 bearer token.
-- Smartbills' matching rules: four identifier rules that must agree, then three evidence rules. Five routing tiers. The Smartbills receipt shape, always with its line items and taxes, with industry blocks for stays, flights, rentals, rides, fulfillments and subscriptions.
+- **Card platforms** send transactions and get itemized receipts, for expenses, cardholder views and disputes.
+- **Receipt providers** host three endpoints, register their merchants, and send updates when a receipt changes.
+- **Matching** follows published rules. Every match has a confidence level, and Smartbills never guesses between similar sales.
+- **Webhooks** are signed, retried for 72 hours and can be sent again.
+- **Conventions** are the same everywhere: safe retries with `Idempotency-Key`, stable error codes, cursor pagination and published rate limits.
 
-**Conventions**
+See the [API reference](/enrichment/api-overview) for every operation.
 
-- Dated versions in `Smartbills-Version`, `Idempotency-Key` on every `POST`, cursor pagination, RFC 9457 errors with stable codes, money as decimal strings, typed IDs, `ETag` and `If-Match` on endpoints and merchants, published rate limits and retry schedules.
+</Update>
+
+<Update label="API maturity" description="December 2026, preview">
+
+**Contract**
+
+- One Enrichment API for card platforms and receipt providers.
+- Transactions are the starting point for every search. Send one or up to 100, and update them as you learn more.
+- Results in the answer when they are ready within about 4 seconds, and by webhook otherwise.
+- `clientReference` prevents duplicate transactions.
+
+**Receipts**
+
+- One standard receipt format, with product identifiers, discounts, return policies and the seller behind marketplace orders.
+- Taxes for each item, with totals that are checked.
+- Payments identified by ID, with authorized amounts for holds and tips.
+- A hosted page for each receipt, and links to the original PDF or image.
+- Refunds, exchanges and corrections after a receipt is delivered.
+
+**Security and reliability**
+
+- Stricter access token validation, and published OAuth server metadata.
+- Consistent rate limits as traffic grows, and more efficient concurrent processing.
+
+**Developer experience**
+
+- SDK methods grouped the same way in all six languages.
+- New guides for point-of-sale integration, matching, offline stores, security and troubleshooting.
+
+**If you built on an earlier preview:** move to the unified paths, transactions, the standard receipt format and the current provider contract. The [API reference](/enrichment/api-overview) describes all four.
+
+</Update>
+
+<Update label="Provider network" description="December 2026, preview">
+
+- Federated search: receipt providers keep their receipts and answer searches from their own systems.
+- Endpoint registration with verification, and certification through conformance scenarios.
+- Merchant management: one at a time, in batches or by file, with opt-outs, including by purpose.
+- Published matching rules, with a confidence level on every match.
+- Signed calls to providers, and encrypted merchant routing data.
+- Improved resilience through isolated provider processing.
+- Sandbox tools, request logs and test searches in the developer console.
+- SDKs and starter projects for Node.js, Python, .NET, Go, Java and PHP.
+
+</Update>
+
+<Update label="Integration capabilities" description="December 2026, preview">
+
+- First APIs for card platforms and receipt providers.
+- Transaction matching on merchant, date, amount and card details.
+- Partner authentication with signed assertions, without shared passwords.
+- Signed webhooks with automatic retries.
+
+</Update>
+
+<Update label="Teams and API keys" description="November 2026">
+
+- Teams with members, invitations and roles.
+- API keys and spending limits for each team.
+- Separate sign-in addresses for the sandbox and production.
+- Improved application creation reliability and error handling.
+
+</Update>
+
+<Update label="Application workspaces" description="September 2026">
+
+- A workspace for each application in the developer console.
+- Separate sandbox and production settings.
+- Stronger isolation between developer accounts.
+
+</Update>
+
+<Update label="Developer API" description="February 2025">
+
+- First version of the API that manages applications.
+- Secure sign-in to the developer portal.
+
+</Update>
+
+<Update label="Developer portal" description="January 2025">
+
+- First version of the portal, in English and French.
+- Application setup, OAuth settings and webhooks.
 
 </Update>

@@ -199,7 +199,7 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
 | Dates | Comparez l’heure de la vente avec `transaction.transactedAt`, qui porte son décalage. |
 | Montant qui concorde | Un montant concorde quand le total de la transaction, ou un de ses `authorizations[].amount`, est égal à ce que le paiement a facturé, à son montant avant pourboire ou au montant `authorized` pour lui. |
 | Total égal | Pour `CARD_FIRST6_LAST4` et `AMOUNT_DATE_LAST4`, le total de la vente est égal à `amounts.total`. L’argent remis est déjà dans `amounts.total`. |
-| Quatre derniers chiffres | Ceux de la carte correspondent à `card.last4` ou à `card.wallet.last4`. Un paiement par portefeuille montre les chiffres du jeton au fournisseur et ceux de la carte à l’émetteur. |
+| Quatre derniers chiffres | Ceux de la carte correspondent à `card.last4` ou à `card.wallet.last4`. Un paiement par portefeuille montre les chiffres du jeton au fournisseur et ceux de la carte à l’émetteur : la règle 6 ne le trouve donc pas. |
 | Choix du magasin | Utilisez `merchant.acceptor.terminalId`, `acceptor.id` ou `location` pour choisir le magasin quand le marchand en a plusieurs. |
 
 ## Cas particuliers

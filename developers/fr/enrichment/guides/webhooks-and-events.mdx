@@ -32,7 +32,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
     Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
   </Step>
   <Step title="Dédoublonner">
-    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois, et un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant. Les événements peuvent arriver dans le désordre : gardez la transaction dont `data.updatedAt` est le plus récent.
+    Ignorez l’événement si vous avez déjà son `id` avec le même `data.updatedAt`. Lisez les deux dans le corps : la signature le couvre, mais pas l’en-tête `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois. Un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant, mais porte la transaction telle qu’elle est maintenant : comparez donc les deux. Les événements peuvent arriver dans le désordre : ignorez celui dont `data.updatedAt` est plus ancien que ce que vous avez enregistré. Une livraison tardive ne ramène ainsi jamais un ancien reçu.
   </Step>
   <Step title="Répondre vite">
     Conservez l’événement et répondez `2XX`. Faites le travail lent après la réponse.
@@ -52,18 +52,17 @@ const app = express();
 app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
   const ts = req.get('x-smartbills-timestamp');
   const sig = req.get('x-smartbills-signature-v2') || '';
-  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
+  if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
 
-  const expected = crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64');
-  const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-  if (!ok) return res.sendStatus(401);
+  const given = Buffer.from(sig);
+  const expected = Buffer.from(crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64'));
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.sendStatus(401);
 
-  const eventId = req.get('x-smartbills-event-id');
-  if (await events.seen(eventId)) return res.sendStatus(200); // livraison répétée
-
-  await events.store(eventId, JSON.parse(req.body.toString('utf8')));
+  const event = JSON.parse(req.body.toString('utf8'));
+  const key = `${event.id}:${event.data.updatedAt}`;
+  const isNew = await events.insertIfAbsent(key, event); // une seule insertion atomique, sur une clé unique
   res.sendStatus(200);
-  queue.push(eventId); // traitement après la réponse
+  if (isNew) queue.push(key); // traitement après la réponse
 });
 ```
 
@@ -85,8 +84,9 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
         return Results.Unauthorized();
 
-    var eventId = req.Headers["X-Smartbills-Event-Id"].ToString();
-    if (await events.TryStoreAsync(eventId, body)) await events.EnqueueAsync(eventId);
+    var root = JsonDocument.Parse(body).RootElement;
+    var key = $"{root.GetProperty("id").GetString()}:{root.GetProperty("data").GetProperty("updatedAt").GetString()}";
+    if (await events.TryStoreAsync(key, body)) await events.EnqueueAsync(key);
     return Results.Ok();
 });
 ```
@@ -121,6 +121,17 @@ Chaque `FOUND` porte `match.rule` et `match.confidence`, que Smartbills déduit 
 
 Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous détenez déjà. Cela n’envoie jamais de transaction.
 
+## Afficher le reçu
+
+Vous n’avez pas à construire une page. `receipt.hostedUrl` en ouvre une que Smartbills héberge sur `pay.smartbills.io`, ou sur `sandbox-pay.smartbills.io` pour les reçus du bac à sable, en français ou en anglais selon la `locale` envoyée avec la transaction.
+
+- Elle s’ouvre sans connexion : toute personne qui a le lien peut la voir. Montrez-le seulement au titulaire de la carte.
+- Elle fonctionne 30 jours. [Obtenez le reçu de nouveau](/fr/enrichment/reference/get-receipt) pour un nouveau lien.
+- Elle montre toujours le reçu tel qu’il est maintenant : un remboursement paraît sans nouveau lien, et un reçu retiré se ferme aussitôt.
+- Elle omet le nom des voyageurs et le fichier d’origine, et ne charge rien du magasin.
+
+Pour construire plutôt votre propre page, tout ce qu’il faut est dans `receipt`.
+
 ## Quand un reçu change
 
 | Événement | Que faire |
@@ -132,7 +143,7 @@ Demander au titulaire de confirmer un reçu `LIKELY` porte sur un reçu que vous
 
 Les webhooks peuvent être retardés ou, après l’échec de toutes les tentatives, marqués `FAILED`. Une fois par jour :
 
-- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement. Le journal de livraison garde les métadonnées 30 jours, jamais les corps.
+- [Listez les événements webhook](/fr/enrichment/reference/list-events) avec `deliveryStatus` `FAILED`, corrigez le problème, puis [renvoyez chacun](/fr/enrichment/reference/redeliver-event). Un renvoi porte la transaction telle qu’elle est maintenant, sous le même identifiant d’événement. Le journal de livraison garde les métadonnées 30 jours, jamais les corps : gardez votre propre copie des événements si vous avez besoin de leur historique.
 - [Listez les transactions](/fr/enrichment/reference/list-transactions) avec `status` `FOUND` pour trouver les reçus que vous n’avez pas conservés. La liste ne montre jamais ce qui a été acheté : pour cela, [obtenez le reçu](/fr/enrichment/reference/get-receipt).
 - Listez les transactions avec `status` `PENDING` et `createdBefore` il y a quelques jours pour repérer celles qui sont bloquées.
 - [Obtenez une transaction](/fr/enrichment/reference/get-transaction) par identifiant, ou filtrez par `clientReference`, pour régler une transaction.

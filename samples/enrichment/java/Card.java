@@ -1,6 +1,4 @@
 import io.smartbills.receiptenrichment.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +9,7 @@ class Card {
                 .environment(SmartbillsEnvironment.SANDBOX)
                 .clientId(System.getenv("SMARTBILLS_CLIENT_ID"))
                 .keyId(System.getenv("SMARTBILLS_KEY_ID"))
-                .privateKey(ClientCredentials.loadPrivateKey(Files.readString(Path.of("keys/smartbills-private-key.pem"))))
+                .privateKey(ClientCredentials.loadPrivateKey(System.getenv("SMARTBILLS_PRIVATE_KEY")))
                 .build();
         // [end setup]
         return smartbills;

@@ -70,7 +70,7 @@ Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu
 
 - **Les rabais d’abord.** Envoyez chaque taxe telle que le magasin l’a facturée, sur le prix après rabais. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes.
 - **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
-- **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter de `0.02` au plus. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
+- **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
 
 ### Quel montant est lequel
 
@@ -195,16 +195,20 @@ Quand un panier a des articles de plusieurs vendeurs, mettez plutôt `seller` su
 
 Les plateformes de cartes ne voient jamais votre adresse : elles reçoivent un lien Smartbills vers la copie que Smartbills garde. Smartbills lit votre fichier juste après l’envoi du reçu : une adresse signée temporaire suffit. Laissez-la fonctionner 24 heures, au cas où Smartbills devrait réessayer.
 
+<Warning>
+Le fichier suit les mêmes règles que le reçu. Un reçu imprimé montre souvent le nom, l’adresse, le téléphone ou le numéro de fidélité du client : envoyez une version sans ces renseignements, ou omettez `attachment`.
+</Warning>
+
 ## Les règles vérifiées par Smartbills
 
-Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive à la plateforme de cartes comme `FAILED` avec `RECEIPT_INVALID`, et paraît dans votre [journal des recherches](/fr/enrichment/reference/list-searches) comme `REJECTED`, avec les raisons.
+Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive à la plateforme de cartes comme `FAILED` avec `RECEIPT_INVALID`, et paraît dans votre [journal des recherches](/fr/enrichment/reference/list-searches) comme `REJECTED`, avec les raisons. Smartbills ne le redemande pas : surveillez ce journal, car une erreur dans vos reçus se répète à chaque vente jusqu’à ce que vous la corrigiez.
 
 | Règle | Code d’erreur de champ |
 | --- | --- |
 | Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
 | Au moins une ligne, et la liste des taxes. | `REQUIRED_FIELD` |
-| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, à 0,02 près. | `TOTALS_MISMATCH` |
-| Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, à 0,02 près. | `TOTALS_MISMATCH` |
+| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
+| Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
 | Une taxe d’article est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
 | Le paiement que nomme `match.paymentId` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
 | Aucune donnée interdite. | `FORBIDDEN_CONTENT` |

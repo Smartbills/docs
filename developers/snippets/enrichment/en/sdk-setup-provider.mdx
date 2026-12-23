@@ -2,7 +2,6 @@
 
 <CodeGroup>
 ```typescript Node.js
-import { readFileSync } from 'node:fs';
 import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider-sdk';
 
 const smartbills = new ReceiptProviderClient({
@@ -10,7 +9,7 @@ const smartbills = new ReceiptProviderClient({
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
     keyId: process.env.SMARTBILLS_KEY_ID!,
-    privateKey: readFileSync('keys/smartbills-private-key.pem', 'utf8'),
+    privateKey: process.env.SMARTBILLS_PRIVATE_KEY!,
   },
 });
 ```
@@ -22,7 +21,7 @@ from smartbills_receipt_provider import API_VERSION, ReceiptProviderClient
 smartbills = ReceiptProviderClient(
     client_id=os.environ["SMARTBILLS_CLIENT_ID"],
     key_id=os.environ["SMARTBILLS_KEY_ID"],
-    private_key=open("keys/smartbills-private-key.pem", "rb").read(),
+    private_key=os.environ["SMARTBILLS_PRIVATE_KEY"].encode(),
     environment_name="sandbox",
 )
 ```
@@ -37,7 +36,7 @@ var smartbills = new ReceiptProviderClient(new ReceiptProviderClientOptions
     {
         ClientId = Environment.GetEnvironmentVariable("SMARTBILLS_CLIENT_ID")!,
         KeyId = Environment.GetEnvironmentVariable("SMARTBILLS_KEY_ID")!,
-        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(File.ReadAllText("keys/smartbills-private-key.pem")),
+        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(Environment.GetEnvironmentVariable("SMARTBILLS_PRIVATE_KEY")!),
     },
 });
 ```
@@ -47,16 +46,12 @@ var smartbills = ReceiptProviderClient.builder()
         .environment(SmartbillsEnvironment.SANDBOX)
         .clientId(System.getenv("SMARTBILLS_CLIENT_ID"))
         .keyId(System.getenv("SMARTBILLS_KEY_ID"))
-        .privateKey(ClientCredentials.loadPrivateKey(Files.readString(Path.of("keys/smartbills-private-key.pem"))))
+        .privateKey(ClientCredentials.loadPrivateKey(System.getenv("SMARTBILLS_PRIVATE_KEY")))
         .build();
 ```
 
 ```go Go
-pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
-if err != nil {
-    return nil, err
-}
-key, err := rp.LoadPrivateKey(pemBytes)
+key, err := rp.LoadPrivateKey([]byte(os.Getenv("SMARTBILLS_PRIVATE_KEY")))
 if err != nil {
     return nil, err
 }
@@ -77,7 +72,7 @@ use Smartbills\ReceiptProvider\ReceiptProviderClient;
 $smartbills = new ReceiptProviderClient(
     getenv('SMARTBILLS_CLIENT_ID'),
     getenv('SMARTBILLS_KEY_ID'),
-    file_get_contents('keys/smartbills-private-key.pem'),
+    getenv('SMARTBILLS_PRIVATE_KEY'),
     Environment::sandbox(),
 );
 ```

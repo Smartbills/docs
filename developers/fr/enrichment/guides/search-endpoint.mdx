@@ -12,7 +12,7 @@ Pour les fournisseurs de reçus. Vous hébergez trois points de terminaison sous
 | Point de terminaison | Exigence | Rôle | Délai |
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/fr/enrichment/reference/hosted-receipt-search) | Obligatoire | Smartbills demande le reçu d’une transaction, déjà acheminée vers un de vos marchands. | 2,5 s |
-| [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Pour la surveillance seulement. | 1 s |
+| [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Doit être `UP` à l’inscription. | 1 s |
 | [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt) | Obligatoire | Smartbills récupère un reçu que vous avez renvoyé, tel qu’il est maintenant. | 2,5 s |
 
 Les recherches et les récupérations de reçus portent un jeton à [vérifier](/fr/enrichment/guides/verify-smartbills-token). Les trois points de terminaison doivent ignorer les champs inconnus.
@@ -24,7 +24,6 @@ Smartbills envoie une transaction par recherche, déjà acheminée vers un march
 ```json Une requête de recherche
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
-  "attempt": 1,
   "purpose": "EXPENSE",
   "locale": "fr-CA",
   "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
@@ -43,19 +42,18 @@ Smartbills envoie une transaction par recherche, déjà acheminée vers un march
     },
     "card": { "brand": "VISA", "first6": "424242", "last4": "4242", "entryMode": "CONTACTLESS", "wallet": { "type": "APPLE_PAY", "last4": "8871" } },
     "references": { "retrievalReferenceNumber": "631812345678" }
-  },
-  "watch": { "until": "2027-05-15T08:12:45Z" }
+  }
 }
 ```
 
 - `transaction.merchant.id` est votre propre identifiant de marchand, toujours présent.
 - `requester` donne le type de la plateforme de cartes et un identifiant pseudonyme stable, jamais son nom, sauf s’il l’autorise.
-- `watch.until` indique jusqu’à quand le reçu est suivi. Si vous répondez `FOUND`, enregistrez-le sur la vente : il marque les reçus dont vous [signalez les changements](/fr/enrichment/guides/receipt-updates).
-- Tout champ sauf `searchId`, `purpose`, `requester`, `watch`, `transaction.type`, `transaction.amounts.total` et `transaction.merchant.id` peut être `null` ou absent.
+- Quand vous répondez `FOUND`, marquez la vente comme partagée : vous en [signalez ensuite les changements](/fr/enrichment/guides/receipt-updates).
+- Tout champ sauf `searchId`, `purpose`, `requester`, `transaction.type`, `transaction.amounts.total` et `transaction.merchant.id` peut être `null` ou absent.
 
 ## Rendre les nouvelles tentatives sûres
 
-Une nouvelle tentative porte le même `searchId` et un `attempt` plus élevé. Renvoyez la même réponse : gardez votre réponse par `searchId` jusqu’à l’échéance de la transaction (72 heures par défaut, 7 jours au plus) et rejouez-la.
+Une nouvelle tentative porte le même `searchId`. Renvoyez la même réponse : gardez votre réponse par `searchId` jusqu’à l’échéance de la transaction (72 heures par défaut, 7 jours au plus) et rejouez-la.
 
 `NOT_READY` fait exception. Ne la gardez pas : Smartbills redemande parce que la vente est peut-être finale, alors cherchez-la de nouveau chaque fois.
 
@@ -123,7 +121,7 @@ Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps 
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
+import { API_VERSION, health, problem, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // votre propre code
 
 const app = express();
@@ -132,6 +130,7 @@ const verifier = new SmartbillsTokenVerifier({ baseUrl: 'https://pos.example.com
 app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
   const call = await verifier.verify({ authorization: req.header('authorization'), method: 'POST', pathAndQuery: '/receipts/search', body: req.body });
   if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+  if (req.header('smartbills-version') !== API_VERSION) return res.status(400).type('application/problem+json').json(problem(400, 'UNSUPPORTED_VERSION', 'Unsupported version'));
 
   const request = JSON.parse(req.body.toString());
   const saved = await answers.find(request.searchId);
@@ -149,11 +148,22 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   if (sale.state === 'OPEN') return res.json(SearchAnswers.notReady(request, 900)); // le pourboire peut encore arriver : jamais enregistré
   if (sale.state === 'VOIDED') return res.json(await answers.save(SearchAnswers.notFound(request, 'VOIDED')));
 
-  await sales.watch(sale, request.watch.until); // signaler les changements de cette vente jusque-là
+  await sales.markShared(sale); // signaler désormais les changements de cette vente
   return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
 });
 
-app.get('/smartbills/health', (_req, res) => res.json(health('UP')));
+app.get('/smartbills/health', async (req, res) => {
+  const call = await verifier.verify({ authorization: req.header('authorization'), method: 'GET', pathAndQuery: '/health', body: null });
+  if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+
+  const status = await sales.canSearch() ? 'UP' : 'DOWN';
+  res.status(status === 'UP' ? 200 : 503).json(health(status));
+});
+
+app.use((error, _req, res, _next) => { // Express 5 envoie les erreurs ici : répondez 500 aussitôt, et Smartbills redemande
+  console.error(error);
+  res.status(500).type('application/problem+json').json(problem(500, 'INTERNAL_SERVER_ERROR', 'Internal server error'));
+});
 ```
 
 `sales.js` est votre propre code : vos marchands, vos ventes et les réponses gardées. Les [projets de départ](/fr/enrichment/sdks) en contiennent un exemple complet dans six langages.
@@ -162,7 +172,7 @@ app.get('/smartbills/health', (_req, res) => res.json(health('UP')));
 
 `GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
 
-Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle sert seulement à la surveillance : elle ne vous retire jamais du routage. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
+Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle doit répondre `UP` pour que votre point de terminaison soit accepté. Ensuite, elle ne fait qu’informer : une mauvaise réponse n’arrête jamais vos recherches. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
 
 ## Inscrire le point de terminaison
 

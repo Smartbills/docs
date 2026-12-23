@@ -29,7 +29,6 @@
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Mauvais Content-Type pour ce point de terminaison. | Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation. |
 | `VALIDATION_FAILED` | 422 | Un ou plusieurs champs sont invalides; voir errors. | Corrigez chaque entrée de errors : field est un pointeur JSON et code, un code d’erreur de champ. |
 | `INSUFFICIENT_TRANSACTION_DATA` | 422 | Aucune règle d’appariement ne peut s’appliquer avec les champs envoyés. | Envoyez plus de données : un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres. |
-| `DELETION_COUNT_MISMATCH` | 422 | Le pendingDeletions confirmé ne correspond pas à celui de l’importation. | Relisez l’importation et confirmez avec son pendingDeletions exact. |
 | `ENDPOINT_VERIFICATION_FAILED` | 422 | Une vérification du point de terminaison du fournisseur a échoué; voir checks. | Lisez checks, corrigez la vérification en échec et réinscrivez-vous. Votre point de terminaison précédent reste actif entre-temps. |
 | `RATE_LIMITED` | 429 | Trop de requêtes; réessayez après Retry-After. | Attendez le nombre de secondes de Retry-After, puis réessayez avec la même clé d’idempotence. |
 | `INTERNAL_SERVER_ERROR` | 500 | Une erreur inattendue; on peut réessayer avec la même clé d’idempotence. | Réessayez avec un délai croissant et la même clé d’idempotence. Donnez l’identifiant de requête au soutien si l’erreur se répète. |

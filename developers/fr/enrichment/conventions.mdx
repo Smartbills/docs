@@ -7,13 +7,13 @@ Les conventions communes à tous les points de terminaison.
 
 ## Versions
 
-La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Version`, pas dans le chemin. La version actuelle est `2027-01-15`.
+La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Version`, pas dans le chemin. La version actuelle est `2027-01-15`. Cette date désigne le contrat : envoyez-la telle quelle, peu importe la date du jour.
 
 - Votre client est fixé à une version à l’intégration. Omettez l’en-tête pour l’utiliser, ou envoyez-le pour être explicite.
 - Chaque réponse renvoie la version qui l’a servie.
 - Dans une même version, Smartbills ne fait qu’ajouter : nouveaux champs facultatifs, nouvelles valeurs d’énumération, nouveaux points de terminaison. Ignorez ce que vous ne connaissez pas.
 - Les changements incompatibles arrivent dans une nouvelle version datée. Quand une version est dépréciée, vous avez 6 mois pour migrer.
-- Smartbills envoie sa version au fournisseur dans le même en-tête. Un fournisseur qui ne la sert pas répond `400` avec `UNSUPPORTED_VERSION`.
+- Smartbills appelle un fournisseur avec la `version` de son point de terminaison inscrit, dans le même en-tête. Pour en changer, servez les deux, puis [inscrivez de nouveau le point de terminaison](/fr/enrichment/reference/put-endpoint) avec la nouvelle. Un fournisseur qui ne la sert pas répond `400` avec `UNSUPPORTED_VERSION`.
 
 Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous sur `status` pour une valeur inconnue.
 
@@ -46,7 +46,7 @@ Un lot compte chacune de ses transactions. Besoin de plus en production? Smartbi
 
 Le bac à sable sert à bâtir et à certifier une intégration, pas aux tests de charge.
 
-Smartbills fixe le nombre de recherches par seconde qu’il envoie à un fournisseur, 50 au départ. `maxRequestsPerSecond` dans [votre point de terminaison](/fr/enrichment/reference/get-endpoint) l’indique. S’il y en a trop pour vous, répondez `429` avec `Retry-After`.
+Smartbills envoie à un fournisseur 100 recherches par seconde au plus au départ. La console pour développeurs montre votre limite, et Smartbills la change sur demande. Si vous en recevez trop, répondez `429` avec `Retry-After`.
 
 ## Nouvelles tentatives de Smartbills
 
@@ -62,7 +62,9 @@ Smartbills fixe le nombre de recherches par seconde qu’il envoie à un fournis
 Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
 
 - Smartbills garde chaque clé 24 heures.
-- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois. Pour [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt), elle renvoie la transaction telle qu’elle est maintenant : utile quand la connexion tombe.
+- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois.
+- Une exception : une nouvelle tentative de [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) renvoie la transaction telle qu’elle est maintenant, et non la première réponse. Si la connexion tombe, réessayez pour obtenir le résultat.
+- `clientReference` est une autre protection. C’est votre propre identifiant de la transaction, et il n’expire pas avec la clé : l’envoyer de nouveau renvoie la transaction déjà envoyée.
 - La même clé avec un autre corps répond `409` avec `IDEMPOTENCY_KEY_REUSED`.
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.
@@ -70,6 +72,24 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir
 `clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Quand la transaction a de nouveaux détails, ou pour chercher de nouveau, [mettez-la à jour](/fr/enrichment/reference/update-transaction) : son identifiant et son `clientReference` restent les mêmes. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
 
 `PUT` et `DELETE` sont idempotents par nature. Le fournisseur répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse, sauf après `NOT_READY` : Smartbills redemande alors parce que la vente est peut-être finale.
+
+## Mise en cache
+
+Gardez les reçus dans votre propre base de données, pas dans un cache. Smartbills vous avise par webhook quand l’un d’eux change : vous n’avez jamais à vérifier.
+
+| Quoi | Combien de temps le garder |
+| --- | --- |
+| Transactions et reçus | Dans votre base de données, comme votre copie. Remplacez un reçu à `receipt.updated`, et supprimez-le à `receipt.revoked`. N’interrogez pas l’API pour guetter les changements. |
+| `receipt.hostedUrl` | 30 jours. Obtenez le reçu de nouveau pour un nouveau lien. |
+| Liens de `receipt.attachment` | Ne les gardez pas : ils fonctionnent 1 heure. Gardez plutôt le fichier. |
+| `product.id` | Aussi longtemps que vous voulez. |
+| Jeton d’accès | Il dure 10 minutes. Utilisez le même pour tous vos appels, jusqu’à une minute avant son expiration. |
+| [Clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks) | Jusqu’à 24 heures. Récupérez-les de nouveau quand vous voyez un `kid` inconnu. |
+| Vos propres réponses aux recherches, pour les fournisseurs de reçus | Par `searchId`, jusqu’à l’échéance de la transaction. Ne gardez jamais `NOT_READY`. |
+
+Chaque réponse, sauf les clés publiques, porte `Cache-Control: private, no-store`, car elle peut contenir un reçu : aucun mandataire ni réseau de diffusion de contenu en chemin ne peut la garder. Les fournisseurs de reçus doivent aussi désactiver la mise en cache devant leur propre point de terminaison.
+
+L’`ETag` des points de terminaison et des marchands sert aux mises à jour sûres avec `If-Match`, pas à la mise en cache.
 
 ## Pagination
 

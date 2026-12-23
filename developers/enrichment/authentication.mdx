@@ -137,7 +137,7 @@ If a private key leaks, tell Smartbills right away so we can remove its public k
 
 ## Smartbills calling the provider
 
-Every search and receipt fetch Smartbills sends the provider carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
+Every call Smartbills makes to the provider (search, receipt fetch and health check) carries a bearer JWT signed by Smartbills with ES256. Each environment has its own issuer and signing keys, listed in the table above and published by [Smartbills' public signing keys](/enrichment/reference/get-jwks). Cache the keys up to 24 hours and fetch again when you see an unknown `kid`.
 
 | Claim | Check |
 | --- | --- |
@@ -152,12 +152,12 @@ Every search and receipt fetch Smartbills sends the provider carries a bearer JW
 | `htu` | The full URL called: your registered `baseUrl` without a trailing slash, followed by the path and query string, such as `{baseUrl}/receipts/search`. |
 | `body_sha256` | Base64url, without padding, of the SHA-256 of the exact body bytes received. Present only when the call has a body, so never on `GET`. |
 
-Smartbills sends the same token on `GET /health`, with `htu` ending in `/health` and no `body_sha256`, so one check can guard all three routes.
+On `GET /health` the token has an `htu` ending in `/health` and no `body_sha256`: one check guards all three routes.
 
 If any check fails, answer `401` with an RFC 9457 body and run nothing. Smartbills tests this when you register your endpoint and in the conformance scenario `INVALID_TOKEN`. The walkthrough, with code, is in [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
 
 <Tip>
-You can also allow only the address Smartbills calls from: `52.60.149.40`, in the sandbox and in production. Webhooks come from it too. The token or the signature stays the proof; the allowlist is a second layer. A new address is announced in the [release history](/enrichment/release-history) before it is used.
+You can also allow only the address Smartbills calls from: `52.60.149.40`, in the sandbox and in production. Webhooks come from it too. The token or the signature stays the proof; the allowlist is a second layer. A new address is announced in the [changelog](/enrichment/release-history) before it is used.
 </Tip>
 
 ## Smartbills calling the card platform
@@ -172,7 +172,7 @@ To verify a delivery:
 2. Refuse the delivery if `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
 3. Compute the HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and base64-encode it.
 4. Compare it with `X-Smartbills-Signature-V2` in constant time. Refuse it if they differ.
-5. Skip the event if you already processed its `X-Smartbills-Event-Id`.
+5. Skip the event if you already have it. Use the `id` in the body, which the signature covers; the `X-Smartbills-Event-Id` header is not signed.
 
 ```js Node.js
 import crypto from 'node:crypto';
@@ -180,7 +180,7 @@ import crypto from 'node:crypto';
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
   const sig = headers['x-smartbills-signature-v2'] || '';
-  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);

@@ -1,38 +1,114 @@
 ---
-title: 'Historique des versions'
-description: 'Chaque version de l’API d’enrichissement et ce qu’elle contient.'
+title: 'Journal des modifications'
+description: 'L’évolution de la plateforme pour développeurs de Smartbills, et le contenu de chaque version de l’API d’enrichissement.'
 ---
 
-Chaque version de l’API est une date. Dans une même version, Smartbills n’ajoute que des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
+Smartbills offre aux plateformes de cartes et aux fournisseurs de reçus une seule plateforme pour développeurs : des API, des SDK, une console et des guides. Cette page présente les changements qui comptent pour votre intégration, du plus récent au plus ancien.
 
-<Update label="2027-01-15" description="Première version">
+## Versions et compatibilité
 
-**Obtenir des reçus**
+- **Chaque version de l’API est nommée par une date**, comme `2027-01-15`. Cette date désigne le contrat : envoyez-la telle quelle, peu importe la date du jour.
+- **Dans une même version, Smartbills ne fait qu’ajouter** des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
+- **Tout ce qui précède la première version est un aperçu.** Son contrat était encore en cours de mise au point.
 
-- Transactions : en envoyer une ou jusqu’à 100, les mettre à jour, les annuler, les obtenir, les lister; obtenir le reçu. `clientReference` est unique par transaction.
-- Usages `EXPENSE`, `CARDHOLDER_VIEW` et `DISPUTE`.
-- Reçus dans la réponse quand ils sont prêts en environ 4 secondes, sinon par webhook signé.
-- Événements webhook : `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
-- Webhooks réessayés pendant 72 heures, journal de livraison gardé 30 jours, et renvoi d’un événement.
-- `match.confidence` sur chaque appariement : `CERTAIN`, `STRONG` ou `LIKELY`.
-- `cost` sur chaque transaction dont le reçu a été trouvé.
-- Sur un reçu : identifiants de produit Smartbills, taxes, rabais et politique de retour de chaque article, vendeur derrière une application de livraison ou une place de marché, et lien vers le reçu d’origine.
+## Prochaine étape : disponibilité générale
 
-**Fournir vos reçus**
+Travaux prévus avant le lancement en production : certification des premiers fournisseurs de reçus, préparation opérationnelle, et SDK dans les registres de paquets publics.
 
-- Inscription du point de terminaison avec vérification, les huit recherches de conformité en bac à sable, et état de la certification.
-- Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON en mode `UPSERT` ou `REPLACE` avec confirmation des suppressions importantes. Un marchand peut refuser certains usages avec `optedOutPurposes`.
-- Journal des recherches des 30 derniers jours.
-- Mises à jour et retraits de reçus, pour les reçus qu’une recherche vous a demandé de suivre.
-- Clés publiques de signature de Smartbills.
+<Update label="2027-01-15" description="Première version de l’API d’enrichissement">
 
-**Points de terminaison que vous hébergez**
+Le contrat à utiliser dès aujourd’hui pour développer. La production ouvrira à la disponibilité générale.
 
-- `POST /receipts/search`, `GET /receipts/{receiptId}` et `GET /health`, appelés avec un jeton porteur ES256.
-- Règles d’appariement de Smartbills : quatre règles d’identifiant qui doivent concorder, puis trois règles d’indices. Cinq niveaux de routage. Le format de reçu Smartbills, toujours avec ses lignes et ses taxes, et des blocs sectoriels pour les séjours, vols, locations, courses, livraisons et abonnements.
+- **Les plateformes de cartes** envoient des transactions et obtiennent des reçus détaillés, pour les dépenses, l’affichage aux titulaires et les contestations.
+- **Les fournisseurs de reçus** hébergent trois points de terminaison, inscrivent leurs marchands et envoient une mise à jour quand un reçu change.
+- **L’appariement** suit des règles publiées. Chaque correspondance a un degré de certitude, et Smartbills ne devine jamais entre des ventes semblables.
+- **Les webhooks** sont signés, réessayés pendant 72 heures et peuvent être renvoyés.
+- **Les conventions** sont les mêmes partout : nouvelles tentatives sans risque avec `Idempotency-Key`, codes d’erreur stables, pagination par curseur et limites de débit publiées.
 
-**Conventions**
+Voir la [référence de l’API](/fr/enrichment/api-overview) pour toutes les opérations.
 
-- Versions datées dans `Smartbills-Version`, `Idempotency-Key` sur chaque `POST`, pagination par curseur, erreurs RFC 9457 avec codes stables, montants en chaînes décimales, identifiants typés, `ETag` et `If-Match` sur les points de terminaison et les marchands, limites de débit et calendriers de nouvelles tentatives publiés.
+</Update>
+
+<Update label="Maturité de l’API" description="Décembre 2026, aperçu">
+
+**Contrat**
+
+- Une seule API d’enrichissement pour les plateformes de cartes et les fournisseurs de reçus.
+- Les transactions sont le point de départ de chaque recherche. Envoyez-en une ou jusqu’à 100, et mettez-les à jour quand vous en savez plus.
+- Les résultats dans la réponse quand ils sont prêts en environ 4 secondes, sinon par webhook.
+- `clientReference` évite les transactions en double.
+
+**Reçus**
+
+- Un format de reçu standard, avec identifiants de produit, rabais, politiques de retour et vendeur derrière les commandes de places de marché.
+- Les taxes de chaque article, avec des totaux vérifiés.
+- Des paiements désignés par leur identifiant, avec les montants autorisés pour les retenues et les pourboires.
+- Une page hébergée pour chaque reçu, et des liens vers le PDF ou l’image d’origine.
+- Les remboursements, échanges et corrections après la livraison d’un reçu.
+
+**Sécurité et fiabilité**
+
+- Validation plus stricte des jetons d’accès, et métadonnées du serveur OAuth publiées.
+- Limites de débit constantes quand le trafic augmente, et traitement simultané plus efficace.
+
+**Expérience de développement**
+
+- Méthodes des SDK regroupées de la même façon dans les six langages.
+- Nouveaux guides sur l’intégration d’un point de vente, l’appariement, les magasins hors ligne, la sécurité et le dépannage.
+
+**Si vous avez travaillé avec un aperçu précédent :** passez aux chemins unifiés, aux transactions, au format de reçu standard et au contrat actuel des fournisseurs. La [référence de l’API](/fr/enrichment/api-overview) décrit les quatre.
+
+</Update>
+
+<Update label="Réseau de fournisseurs" description="Décembre 2026, aperçu">
+
+- Recherche fédérée : les fournisseurs de reçus gardent leurs reçus et répondent aux recherches depuis leurs propres systèmes.
+- Inscription du point de terminaison avec vérification, et certification par des scénarios de conformité.
+- Gestion des marchands : un à la fois, par lots ou par fichier, avec retraits, y compris par usage.
+- Règles d’appariement publiées, avec un degré de certitude pour chaque correspondance.
+- Appels signés vers les fournisseurs, et données d’acheminement des marchands chiffrées.
+- Meilleure résilience grâce au traitement isolé de chaque fournisseur.
+- Outils de bac à sable, journaux de requêtes et recherches de test dans la console pour développeurs.
+- SDK et projets de départ pour Node.js, Python, .NET, Go, Java et PHP.
+
+</Update>
+
+<Update label="Capacités d’intégration" description="Décembre 2026, aperçu">
+
+- Premières API pour les plateformes de cartes et les fournisseurs de reçus.
+- Appariement des transactions selon le marchand, la date, le montant et les détails de la carte.
+- Authentification des partenaires par assertions signées, sans mot de passe partagé.
+- Webhooks signés avec nouvelles tentatives automatiques.
+
+</Update>
+
+<Update label="Équipes et clés API" description="Novembre 2026">
+
+- Équipes avec membres, invitations et rôles.
+- Clés API et limites de dépenses pour chaque équipe.
+- Adresses de connexion distinctes pour le bac à sable et la production.
+- Création d’applications plus fiable et meilleure gestion des erreurs.
+
+</Update>
+
+<Update label="Espaces d’application" description="Septembre 2026">
+
+- Un espace pour chaque application dans la console pour développeurs.
+- Réglages distincts pour le bac à sable et la production.
+- Isolation renforcée entre les comptes de développeurs.
+
+</Update>
+
+<Update label="API pour développeurs" description="Février 2025">
+
+- Première version de l’API qui gère les applications.
+- Connexion sécurisée au portail pour développeurs.
+
+</Update>
+
+<Update label="Portail pour développeurs" description="Janvier 2025">
+
+- Première version du portail, en français et en anglais.
+- Configuration des applications, réglages OAuth et webhooks.
 
 </Update>

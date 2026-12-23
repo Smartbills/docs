@@ -10,7 +10,7 @@ import SdkGuideTestTransaction from '/snippets/enrichment/fr/sdk-guide-test-tran
 import SandboxScenarios from '/snippets/enrichment/fr/sandbox-scenarios.mdx';
 import TestScenarios from '/snippets/enrichment/fr/test-scenarios.mdx';
 
-Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secret de webhook. Les plateformes de cartes provoquent les résultats avec des descripteurs de test; les fournisseurs de reçus lancent huit recherches de conformité sur leur propre point de terminaison et retirent un reçu, ce qui les certifie.
+Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secret de webhook. Les plateformes de cartes provoquent les résultats avec des descripteurs de test; les fournisseurs de reçus réussissent neuf scénarios de conformité, ce qui les certifie : huit recherches de test sur leur propre point de terminaison, et un reçu qu’ils retirent.
 
 ## Bac à sable pour les plateformes de cartes
 
@@ -102,7 +102,7 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Disponibilité | Fournisseur de reçus | 99,9 % par mois, mesurée à partir des vraies recherches |
 | Fraîcheur | Fournisseur de reçus | Une vente est consultable dans les 60 secondes suivant le paiement, ou son téléversement si elle a été faite hors ligne |
 | Historique | Fournisseur de reçus | 13 mois de ventes consultables |
-| Retraits appliqués | Fournisseur de reçus | Dans les 24 heures |
+| Retraits appliqués | Fournisseur de reçus | Dès que le marchand le demande, dans le délai prévu par votre entente |
 | Écart d’horloge | Fournisseur de reçus | Moins de 30 secondes, selon `/health` |
 | Préavis d’arrêt planifié | Fournisseur de reçus | 72 heures |
 | Signalement d’incident à support@smartbills.ca | Fournisseur de reçus | Dans l’heure |
@@ -111,7 +111,7 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Limite de débit | Fournisseur de reçus | 20 requêtes par seconde, pointes de 40; mises à jour de reçus : 100 par seconde, pointes de 200 |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
 
-Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce fournisseur pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais un fournisseur du routage.
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce fournisseur pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. Une fois le fournisseur inscrit, sa vérification d’état ne fait qu’informer et n’arrête jamais ses recherches.
 
 ## Journaux utiles
 

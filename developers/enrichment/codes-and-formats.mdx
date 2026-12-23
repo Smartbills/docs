@@ -32,7 +32,7 @@ Every error body carries one of these in `code`. Branch on `code`, not on `title
 | --- | --- |
 | **Send the same request again**, with the same idempotency key, after `Retry-After` or with a growing delay | `RATE_LIMITED`, `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`, and any connection that drops |
 | **Send it again once**, with a new token | `UNAUTHORIZED` |
-| **Read the resource first**, then decide | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `DELETION_COUNT_MISMATCH`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
+| **Read the resource first**, then decide | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
 | **Fix the setup**, then send it again | `BILLING_SUSPENDED`, `FORBIDDEN`, `ACCESS_NOT_APPROVED`, `WEBHOOK_NOT_REGISTERED`, `ENDPOINT_NOT_REGISTERED`, `ENDPOINT_VERIFICATION_FAILED` |
 | **Fix the request.** The same one always fails | Every other code |
 
@@ -119,4 +119,3 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | Searches log shows `REJECTED` with `PAYMENT_MISMATCH` | `match.paymentId` names the wrong payment of a split sale. | Give the `id` of the payment that matched. |
 | Searches log shows `ERROR` | Timeouts over 2.5 seconds, or `5xx`. | Serve Smartbills from separate capacity and answer `429` with `Retry-After` when overloaded. |
 | A merchant that opted out comes back | It was deleted, then re-added by the next sync. | Set `status` to `OPTED_OUT` instead of deleting it. |
-| A `REPLACE` import waits in `AWAITING_CONFIRMATION` | It would remove more than 5% of your merchants. | Check the file is complete, then confirm with the exact `pendingDeletions`. |

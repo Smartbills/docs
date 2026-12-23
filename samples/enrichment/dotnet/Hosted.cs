@@ -26,7 +26,7 @@ app.MapPost("/receipts/search", async (HttpRequest http) =>
     if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count));
 
     var (sale, rule, paymentId) = matches[0];
-    if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until);
+    await MarkSharedAsync(sale);
     return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
 });
 // [end hostedReceiptSearch]
@@ -61,7 +61,7 @@ async Task<List<(Sale Sale, string Rule, string PaymentId)>> FindMatchesAsync(Tr
 // [end guideFindSale]
 
 static Task<List<Sale>> FindSalesAsync(string? merchantId, string retrievalReferenceNumber) => throw new NotImplementedException();
-static Task SaveWatchAsync(Sale sale, DateTimeOffset until) => Task.CompletedTask;
+static Task MarkSharedAsync(Sale sale) => Task.CompletedTask;
 static Task<Sale?> GetSaleAsync(string merchantId, string receiptId) => throw new NotImplementedException();
 static Receipt BuildReceipt(Sale sale) => throw new NotImplementedException();
 

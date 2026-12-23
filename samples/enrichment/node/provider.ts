@@ -3,8 +3,8 @@ import type { Receipt } from '@smartbills/receipt-provider-sdk';
 declare const sale: unknown;
 declare function buildReceipt(sale: unknown): Receipt;
 
-// [start setup]
 import { readFileSync } from 'node:fs';
+// [start setup]
 import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider-sdk';
 
 const smartbills = new ReceiptProviderClient({
@@ -12,7 +12,7 @@ const smartbills = new ReceiptProviderClient({
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
     keyId: process.env.SMARTBILLS_KEY_ID!,
-    privateKey: readFileSync('keys/smartbills-private-key.pem', 'utf8'),
+    privateKey: process.env.SMARTBILLS_PRIVATE_KEY!,
   },
 });
 // [end setup]
@@ -98,7 +98,7 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start createMerchantImport]
-  const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
+  const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'));
   console.log(merchantImport.status);
   // [end createMerchantImport]
 }
@@ -110,14 +110,9 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start uploadMerchantImportFile]
-  const created = await smartbills.merchantImports.create('UPSERT');
+  const created = await smartbills.merchantImports.create();
   await smartbills.merchantImports.uploadFile(created, readFileSync('merchants.ndjson'));
   // [end uploadMerchantImportFile]
-}
-{
-  // [start confirmMerchantImport]
-  await smartbills.merchantImports.confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
-  // [end confirmMerchantImport]
 }
 {
   // [start cancelMerchantImport]

@@ -67,7 +67,7 @@ Compare the transaction with the card payment, not with the sale's total. A sale
 
 ## Rounding
 
-- **Lines and taxes.** Send the amounts you printed. Smartbills accepts a difference of up to 0.02 between `total` and `subTotal`, less `totalDiscounts`, plus `totalTaxes`, `totalTip` and `totalFees`. Above that it refuses the receipt with `TOTALS_MISMATCH`.
+- **Lines and taxes.** Send the amounts you printed. Smartbills accepts a difference of up to 2 of the currency's smallest units (0.02 CAD, 2 JPY) between `total` and `subTotal`, less `totalDiscounts`, plus `totalTaxes`, `totalTip` and `totalFees`. Above that it refuses the receipt with `TOTALS_MISMATCH`.
 - **Tax per line or per receipt.** Both work. `taxes[]` holds what the store charged for each tax.
 - **Cash.** In Canada, a cash payment is rounded to 5 cents, not the sale. Keep `total` at 23.02 and send the payment as 23.00.
 

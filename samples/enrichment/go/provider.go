@@ -10,11 +10,7 @@ import (
 
 func newClient() (*rp.Client, error) {
 	// [start setup]
-	pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
-	if err != nil {
-		return nil, err
-	}
-	key, err := rp.LoadPrivateKey(pemBytes)
+	key, err := rp.LoadPrivateKey([]byte(os.Getenv("SMARTBILLS_PRIVATE_KEY")))
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +164,7 @@ func createMerchantImport(ctx context.Context, smartbills *rp.Client) error {
 		return err
 	}
 
-	merchantImport, err := smartbills.MerchantImports.Run(ctx, file, "UPSERT", 0)
+	merchantImport, err := smartbills.MerchantImports.Run(ctx, file, 0)
 	if err != nil {
 		return err
 	}
@@ -194,7 +190,7 @@ func uploadMerchantImportFile(ctx context.Context, smartbills *rp.Client) error 
 	if err != nil {
 		return err
 	}
-	created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
+	created, err := smartbills.MerchantImports.Create(ctx, "NONE", nil)
 	if err != nil {
 		return err
 	}
@@ -203,16 +199,6 @@ func uploadMerchantImportFile(ctx context.Context, smartbills *rp.Client) error 
 		return err
 	}
 	// [end uploadMerchantImportFile]
-	return nil
-}
-
-func confirmMerchantImport(ctx context.Context, smartbills *rp.Client) error {
-	// [start confirmMerchantImport]
-	_, err := smartbills.MerchantImports.Confirm(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
-	if err != nil {
-		return err
-	}
-	// [end confirmMerchantImport]
 	return nil
 }
 

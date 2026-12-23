@@ -156,7 +156,7 @@ function addTitles() {
     'TransactionResult.match': 'TransactionMatch', 'Endpoint.health': 'EndpointHealth', 'Certification.scenarios.[]': 'CertificationScenario',
     'Acceptor.contact': 'AcceptorContact', 'Acceptor.routing': 'AcceptorRouting', 'MerchantBatchResult.results.[]': 'MerchantBatchItem',
     'MerchantImport.upload': 'ImportUpload', 'MerchantImport.upload.headers': null, 'MerchantImport.errors.[]': 'ImportLineError',
-    'SearchRequest.requester': 'Requester', 'SearchRequest.watch': 'SearchWatch', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
+    'SearchRequest.requester': 'Requester', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
     'Receipt.merchant': 'ReceiptMerchant', 'Receipt.merchant.support': 'MerchantSupport', 'Receipt.merchant.policies': 'MerchantPolicies', 'Receipt.location': 'ReceiptLocation',
     'Receipt.taxes.[]': 'Tax', 'Receipt.fees.[]': 'Fee', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
     'Receipt.payments.[].card': 'PaymentCard', 'Receipt.payments.[].card.paymentMethod': 'PaymentMethod', 'Receipt.payments.[].card.emv': 'Emv',
@@ -167,7 +167,7 @@ function addTitles() {
     'listTransactions.200': 'TransactionPage', 'findReceipts.200': 'TransactionBatchResult', 'findReceipts.200.results.[]': 'TransactionBatchItem', 'findReceipts.200.counts': 'TransactionBatchCounts',
     'findReceipts.request': 'TransactionBatchRequest', 'listEvents.200': 'EventPage', 'runTestSearch.request': 'TestSearchRequest', 'listMerchants.200': 'MerchantPage',
     'batchMerchants.request': 'MerchantBatchRequest', 'createMerchantImport.request': 'MerchantImportRequest', 'listMerchantImports.200': 'MerchantImportPage',
-    'confirmMerchantImport.request': 'MerchantImportConfirmation', 'listSearches.200': 'SearchLogPage', 'getJwks.200': 'JsonWebKeySet', 'getJwks.200.keys.[]': 'JsonWebKey',
+    'listSearches.200': 'SearchLogPage', 'getJwks.200': 'JsonWebKeySet', 'getJwks.200.keys.[]': 'JsonWebKey',
   };
   const raw = fs.readFileSync(SPEC_COPY, 'utf8');
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
@@ -277,7 +277,6 @@ const FR_TITLES = {
   listMerchantImports: 'Lister les importations de marchands',
   getMerchantImport: 'Obtenir une importation de marchands',
   uploadMerchantImportFile: 'Téléverser le fichier d’importation',
-  confirmMerchantImport: 'Confirmer une suppression importante',
   cancelMerchantImport: 'Annuler une importation en cours',
   listSearches: 'Lister les recherches qui vous ont été envoyées',
   updateReceipt: 'Mettre un reçu à jour',
@@ -403,7 +402,7 @@ const T = {
     env: ['Environment', 'Base URL', 'Token issuer (`iss`)', 'Signing keys (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Sandbox' },
     tokenLine: (url, issuer) => `Access tokens come from ${url}, in both environments. The \`aud\` of your client assertion is the issuer, ${issuer}, not the token URL.`,
-    scopes: ['Scope', 'Used by', 'Grants'],
+    scopes: ['Scope', 'Allows'],
     who: { card: 'Card platform', pos: 'Receipt provider' },
     http: ['Status', 'Name', 'Meaning', 'Retry'],
     errors: ['Code', 'HTTP', 'When', 'What to do'],
@@ -426,7 +425,7 @@ const T = {
     env: ['Environnement', 'URL de base', 'Émetteur du jeton (`iss`)', 'Clés de signature (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Bac à sable' },
     tokenLine: (url, issuer) => `Les jetons d’accès s’obtiennent à ${url}, dans les deux environnements. L’\`aud\` de votre assertion client est l’émetteur, ${issuer}, et non l’URL du jeton.`,
-    scopes: ['Portée', 'Utilisée par', 'Permet'],
+    scopes: ['Portée', 'Permet'],
     who: { card: 'Plateforme de cartes', pos: 'Fournisseur de reçus' },
     http: ['Statut', 'Nom', 'Signification', 'Réessayer'],
     errors: ['Code', 'HTTP', 'Quand', 'Que faire'],
@@ -459,7 +458,7 @@ const HTTP = {
   '404': { en: ['Not found', 'No such resource for this client, or no such path.', 'No'], fr: ['Introuvable', 'Cette ressource n’existe pas pour ce client, ou ce chemin n’existe pas.', 'Non'] },
   '402': { en: ['Payment required', 'Your developer team is on hold.', 'After settling it in Billing'], fr: ['Paiement requis', 'Votre équipe de développement est suspendue.', 'Après avoir réglé la situation dans Facturation'] },
   '409': { en: ['Conflict', 'The resource is not in a state that allows this, or the idempotency key clashes.', 'After reading the resource again'], fr: ['Conflit', 'La ressource n’est pas dans un état qui le permet, ou la clé d’idempotence entre en conflit.', 'Après avoir relu la ressource'] },
-  '410': { en: ['Gone', 'You deleted the receipt, its provider withdrew it, or it can no longer be asked for. On the endpoints you host: the receipt no longer exists.', 'No'], fr: ['Disparu', 'Vous avez supprimé le reçu, son fournisseur l’a retiré ou on ne peut plus le demander. Sur les points de terminaison que vous hébergez : le reçu n’existe plus.', 'Non'] },
+  '410': { en: ['Gone', 'The provider withdrew the receipt, or it can no longer be asked for. On the endpoints you host: you no longer have the receipt.', 'No'], fr: ['Disparu', 'Le fournisseur a retiré le reçu, ou on ne peut plus le demander. Sur les points de terminaison que vous hébergez : vous n’avez plus le reçu.', 'Non'] },
   '412': { en: ['Precondition failed', 'If-Match does not match the current ETag.', 'After reading the resource again'], fr: ['Précondition non remplie', 'If-Match ne correspond pas à l’ETag actuel.', 'Après avoir relu la ressource'] },
   '413': { en: ['Payload too large', 'Over a size or item-count limit.', 'No, split it'], fr: ['Contenu trop volumineux', 'Une limite de taille ou de nombre d’éléments est dépassée.', 'Non, divisez-le'] },
   '415': { en: ['Unsupported media type', 'Wrong Content-Type.', 'No'], fr: ['Type de média non pris en charge', 'Mauvais Content-Type.', 'Non'] },
@@ -497,7 +496,6 @@ const ERRORS_FR_WHEN = {
   UNSUPPORTED_MEDIA_TYPE: 'Mauvais Content-Type pour ce point de terminaison.',
   VALIDATION_FAILED: 'Un ou plusieurs champs sont invalides; voir errors.',
   INSUFFICIENT_TRANSACTION_DATA: 'Aucune règle d’appariement ne peut s’appliquer avec les champs envoyés.',
-  DELETION_COUNT_MISMATCH: 'Le pendingDeletions confirmé ne correspond pas à celui de l’importation.',
   ENDPOINT_VERIFICATION_FAILED: 'Une vérification du point de terminaison du fournisseur a échoué; voir checks.',
   RATE_LIMITED: 'Trop de requêtes; réessayez après Retry-After.',
   INTERNAL_SERVER_ERROR: 'Une erreur inattendue; on peut réessayer avec la même clé d’idempotence.',
@@ -531,7 +529,6 @@ const ERROR_ADVICE = {
   UNSUPPORTED_MEDIA_TYPE: { en: 'Send application/json, or the Content-Type in upload.headers for an import file.', fr: 'Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation.' },
   VALIDATION_FAILED: { en: 'Fix each entry of errors: field is a JSON Pointer and code a field error code.', fr: 'Corrigez chaque entrée de errors : field est un pointeur JSON et code, un code d’erreur de champ.' },
   INSUFFICIENT_TRANSACTION_DATA: { en: 'Send more of the transaction: an identifier, an authorization code with the last four, or the first six and last four.', fr: 'Envoyez plus de données : un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres.' },
-  DELETION_COUNT_MISMATCH: { en: 'Read the import and confirm with its exact pendingDeletions.', fr: 'Relisez l’importation et confirmez avec son pendingDeletions exact.' },
   ENDPOINT_VERIFICATION_FAILED: { en: 'Read checks, fix the failing check and register again. Your previous endpoint stays live meanwhile.', fr: 'Lisez checks, corrigez la vérification en échec et réinscrivez-vous. Votre point de terminaison précédent reste actif entre-temps.' },
   RATE_LIMITED: { en: 'Wait Retry-After seconds, then retry with the same idempotency key.', fr: 'Attendez le nombre de secondes de Retry-After, puis réessayez avec la même clé d’idempotence.' },
   INTERNAL_SERVER_ERROR: { en: 'Retry with backoff and the same idempotency key. Quote the request ID to support if it repeats.', fr: 'Réessayez avec un délai croissant et la même clé d’idempotence. Donnez l’identifiant de requête au soutien si l’erreur se répète.' },
@@ -553,7 +550,7 @@ const FIELDS_FR_WHEN = {
   PAN_DETECTED: 'Une valeur ressemble à un numéro de carte complet.',
   FORBIDDEN_CONTENT: 'Le reçu contient des données qu’il ne doit jamais porter (coordonnées du client, adresses, cryptogrammes).',
   CURRENCY_MISMATCH: 'Un montant n’est pas dans la devise du total.',
-  TOTALS_MISMATCH: 'Les totaux du reçu ne concordent pas, à plus de 0,02 près.',
+  TOTALS_MISMATCH: 'Les totaux du reçu s’écartent de plus de 2 fois la plus petite unité de la devise (0,02 CAD, 2 JPY).',
   PAYMENT_MISMATCH: 'Le paiement que nomme match.paymentId, ou son remboursement pour un CREDIT, ne concorde pas avec la transaction.',
   CONFLICTING_FIELDS: 'Deux champs se contredisent.',
   DUPLICATE: 'La même valeur apparaît deux fois là où elle doit être unique.',
@@ -575,7 +572,7 @@ const FIELD_FIX = {
   PAN_DETECTED: { en: 'Never send a full card number. Send first6 and last4.', fr: 'N’envoyez jamais un numéro de carte complet. Envoyez first6 et last4.' },
   FORBIDDEN_CONTENT: { en: 'Remove customer contact details, addresses, loyalty numbers, card fingerprints and cryptograms.', fr: 'Retirez les coordonnées du client, les adresses, les numéros de fidélité, les empreintes de carte et les cryptogrammes.' },
   CURRENCY_MISMATCH: { en: 'Express every amount in the currency of total.', fr: 'Exprimez chaque montant dans la devise du total.' },
-  TOTALS_MISMATCH: { en: 'Make subTotal, discounts, taxes, tip and fees add up to total, within 0.02.', fr: 'Faites concorder subTotal, rabais, taxes, pourboire et frais avec total, à 0,02 près.' },
+  TOTALS_MISMATCH: { en: 'Make subTotal, discounts, taxes, tip and fees add up to total, within 2 of the currency\'s smallest units.', fr: 'Faites concorder subTotal, rabais, taxes, pourboire et frais avec total, avec un écart d’au plus 2 fois la plus petite unité de la devise.' },
   PAYMENT_MISMATCH: { en: 'Give in match.paymentId the ID of the payment that agrees with the transaction.', fr: 'Donnez dans match.paymentId l’identifiant du paiement qui concorde avec la transaction.' },
   CONFLICTING_FIELDS: { en: 'Make the two fields agree. The message names both.', fr: 'Faites concorder les deux champs. Le message les nomme.' },
   DUPLICATE: { en: 'Remove the repeated value.', fr: 'Retirez la valeur répétée.' },
@@ -607,8 +604,8 @@ const SEARCH_ROWS = [
   ['NOT_FOUND', 'NOT_READY', { en: ['The sale is likely there but not final. Optional retryAfterSeconds, 60 to 86,400.', 'Searches again until the transaction’s deadline.', 'PENDING, then NOT_FOUND if never ready'], fr: ['La vente existe sans doute, mais n’est pas finale. retryAfterSeconds facultatif, de 60 à 86 400.', 'Cherche de nouveau jusqu’à l’échéance.', 'PENDING, puis NOT_FOUND si jamais prête'] }],
   ['NOT_FOUND', 'VOIDED', { en: ['The sale was voided.', 'Ends the search.', 'NOT_FOUND'], fr: ['La vente a été annulée.', 'Termine la recherche.', 'NOT_FOUND'] }],
   ['NOT_FOUND', 'TOO_OLD', { en: ['Older than the 13 months of history.', 'Ends the search.', 'NOT_FOUND'], fr: ['Plus vieille que les 13 mois d’historique.', 'Termine la recherche.', 'NOT_FOUND'] }],
-  ['NOT_FOUND', 'MERCHANT_OPTED_OUT', { en: ['The merchant opted out on the provider side.', 'Marks the merchant opted out.', 'NOT_FOUND with NOT_ROUTABLE'], fr: ['Le marchand s’est retiré du côté du fournisseur.', 'Marque le marchand comme retiré.', 'NOT_FOUND avec NOT_ROUTABLE'] }],
-  ['NOT_FOUND', 'MERCHANT_UNKNOWN', { en: ['The provider no longer serves merchant.id.', 'Removes the routing entry.', 'NOT_FOUND with NOT_ROUTABLE'], fr: ['Le fournisseur ne sert plus merchant.id.', 'Retire l’entrée de routage.', 'NOT_FOUND avec NOT_ROUTABLE'] }],
+  ['NOT_FOUND', 'MERCHANT_OPTED_OUT', { en: ['The merchant opted out on the provider side.', 'Stops searching this merchant for an hour. Your list does not change.', 'NOT_FOUND with NOT_ROUTABLE'], fr: ['Le marchand s’est retiré du côté du fournisseur.', 'Cesse de chercher chez ce marchand pendant une heure. Votre liste ne change pas.', 'NOT_FOUND avec NOT_ROUTABLE'] }],
+  ['NOT_FOUND', 'MERCHANT_UNKNOWN', { en: ['The provider no longer serves merchant.id.', 'Stops searching this merchant for an hour. Your list does not change.', 'NOT_FOUND with NOT_ROUTABLE'], fr: ['Le fournisseur ne sert plus merchant.id.', 'Cesse de chercher chez ce marchand pendant une heure. Votre liste ne change pas.', 'NOT_FOUND avec NOT_ROUTABLE'] }],
   ['MULTIPLE_FOUND', '', { en: ['Several sales fit, or identifiers point to different sales. No receipt.', 'Ends the search.', 'MULTIPLE_FOUND'], fr: ['Plusieurs ventes correspondent, ou les identifiants pointent vers des ventes différentes. Aucun reçu.', 'Termine la recherche.', 'MULTIPLE_FOUND'] }],
 ];
 const SEARCH_LOG = {
@@ -629,7 +626,7 @@ const TEST_SCENARIOS = {
   NOT_READY: { en: ['The open tab TST002, 18.00 CAD, with the tip pending.', 'NOT_FOUND with reason NOT_READY.'], fr: ['L’addition ouverte TST002, 18,00 CAD, dont le pourboire est en attente.', 'NOT_FOUND avec la raison NOT_READY.'] },
   MULTIPLE_FOUND: { en: ['TST003, 10.00 CAD, which two of your sales fit equally well.', 'MULTIPLE_FOUND with candidateCount of 2 or more, and no receipt.'], fr: ['TST003, 10,00 CAD, auquel deux de vos ventes correspondent aussi bien l’une que l’autre.', 'MULTIPLE_FOUND avec candidateCount d’au moins 2, sans reçu.'] },
   MERCHANT_UNKNOWN: { en: ['The TST001 search, for a merchant ID you do not serve.', 'NOT_FOUND with reason MERCHANT_UNKNOWN.'], fr: ['La recherche TST001, pour un identifiant de marchand que vous ne servez pas.', 'NOT_FOUND avec la raison MERCHANT_UNKNOWN.'] },
-  INVALID_TOKEN: { en: ['The TST001 search with a bearer token that is not a valid Smartbills token.', '401, and no search runs.'], fr: ['La recherche TST001 avec un jeton porteur qui n’est pas un jeton Smartbills valide.', '401, et aucune recherche n’est faite.'] },
+  INVALID_TOKEN: { en: ['The TST001 search nine times, each with one thing wrong in the token: not a token, another signing key, expired, another `iss`, `aud`, `htm`, `htu` or `body_sha256`, and a `jti` used before.', '401 each time, and no search runs.'], fr: ['La recherche TST001 neuf fois, chaque fois avec une seule erreur dans le jeton : pas un jeton, une autre clé de signature, expiré, un autre `iss`, `aud`, `htm`, `htu` ou `body_sha256`, et un `jti` déjà utilisé.', '401 chaque fois, et aucune recherche n’est faite.'] },
   SAME_SEARCH_ID_RETRY: { en: ['The TST001 search twice, with the same searchId.', 'The same answer both times.'], fr: ['La recherche TST001 deux fois, avec le même searchId.', 'La même réponse les deux fois.'] },
   UNKNOWN_FIELDS: { en: ['The TST001 search with fields your code does not know.', 'The fields are ignored and the answer is normal.'], fr: ['La recherche TST001 avec des champs que votre code ne connaît pas.', 'Les champs sont ignorés et la réponse est normale.'] },
 };
@@ -651,14 +648,14 @@ const SANDBOX_FR = {
   'SBTEST *REVOKED': 'FOUND; 30 secondes plus tard, receipt.revoked.',
 };
 const SCOPES_FR = {
-  'receipts.transactions.write': 'Envoyer, mettre à jour et annuler des transactions.',
-  'receipts.transactions.read': 'Lire les transactions et les reçus.',
-  'receipts.endpoint.read': 'Lire votre point de terminaison et sa certification.',
-  'receipts.endpoint.write': 'Inscrire votre point de terminaison et lancer des recherches de test.',
-  'receipts.merchants.write': 'Inscrire et retirer des marchands, faire des importations.',
-  'receipts.merchants.read': 'Lire vos marchands et vos importations.',
-  'receipts.searches.read': 'Lire le journal des recherches.',
-  'receipts.receipt_changes.write': 'Mettre des reçus à jour et en retirer.',
+  'receipt-enrichment.transactions.write': 'Envoyer, mettre à jour et annuler des transactions.',
+  'receipt-enrichment.transactions.read': 'Lire les transactions et les reçus.',
+  'receipt-provider.endpoint.read': 'Lire votre point de terminaison et sa certification.',
+  'receipt-provider.endpoint.write': 'Inscrire votre point de terminaison et lancer des recherches de test.',
+  'receipt-provider.merchants.write': 'Inscrire et retirer des marchands, faire des importations.',
+  'receipt-provider.merchants.read': 'Lire vos marchands et vos importations.',
+  'receipt-provider.searches.read': 'Lire le journal des recherches.',
+  'receipt-provider.receipts.write': 'Mettre des reçus à jour et en retirer.',
 };
 const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',
@@ -717,7 +714,11 @@ function snippets(lang) {
   out.environments = table(t.env, ['production', 'sandbox'].map(k => [t.envNames[k], code(ENV[k].base), code(ENV[k].iss), code(ENV[k].jwks)]))
     + `\n\n${t.tokenLine(code(tokenUrl), code(authIssuer))}`;
   const flowScopes = spec.components.securitySchemes.oauth2.flows.clientCredentials.scopes;
-  out.scopes = table(t.scopes, Object.entries(flowScopes).map(([k, v]) => [code(k), /transactions/.test(k) ? t.who.card : t.who.pos, text(lang === 'fr' ? (SCOPES_FR[k] || v) : v)]));
+  const scopesOf = (prefix) => table(t.scopes, Object.entries(flowScopes).filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [code(k), text(lang === 'fr' ? (SCOPES_FR[k] || v) : v)]));
+  const roles = lang === 'fr' ? ['Plateformes de cartes', 'Fournisseurs de reçus'] : ['Card platforms', 'Receipt providers'];
+  const unknownScopes = Object.keys(flowScopes).filter((k) => !/^receipt-(enrichment|provider)\./.test(k));
+  if (unknownScopes.length) throw new Error(`Scopes of neither role: ${unknownScopes.join(', ')}`);
+  out.scopes = `**${roles[0]}**\n\n${scopesOf('receipt-enrichment.')}\n\n**${roles[1]}**\n\n${scopesOf('receipt-provider.')}`;
   const used = statusesInSpec();
   for (const s of used) if (!HTTP[s]) fail(`HTTP status ${s} has no text`);
   out['http-statuses'] = table(t.http, Object.keys(HTTP).filter(s => used.includes(s)).map(s => [`**${s}**`, ...HTTP[s][lang].map(text)]));

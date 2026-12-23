@@ -29,8 +29,11 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
   <Accordion title="Where do we set our webhook URL?">
     In the [developer console](https://developers.smartbills.io), on the Webhooks page of each integration. The signing secret is shown once, when you first save the URL, and you can rotate it there.
   </Accordion>
+  <Accordion title="Do we have to build a page to show the receipt?">
+    No. `receipt.hostedUrl` opens a page Smartbills hosts, in English or French, for 30 days. See [show the receipt](/enrichment/guides/webhooks-and-events#show-the-receipt).
+  </Accordion>
   <Accordion title="Can we get the original receipt, such as the PDF?">
-    Yes, when its provider has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
+    Yes, when its provider has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour, so anyone who has it can open the file: save the file, and never store or share the link. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
   </Accordion>
   <Accordion title="What does a receipt cost us?">
     `cost` on the transaction is what Smartbills charges you for its receipt, before tax. It is set when the receipt is found and never changes after, so it always agrees with your invoice. A search that finds nothing costs nothing, and neither does the sandbox.
@@ -74,13 +77,13 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     Yes. The authorization code, the last four digits, the date and the amount are enough for a `STRONG` match, and the first six and last four digits with the date and total for a `LIKELY` one. References make matches `CERTAIN`, so ask your processor for them. To see what you can match today, [search for real test sales](/enrichment/testing#search-for-one-of-your-own-sales) in the sandbox.
   </Accordion>
   <Accordion title="What if Smartbills asks for a receipt we no longer have?">
-    Answer `404`. Answer `410` only if you withdrew it, because that withdraws it for everyone who has it. Smartbills never asks after the receipt's `watch.until`, or for a merchant that opted out.
+    Answer `404`, or `410` if you withdrew it. Neither one withdraws the receipt from the card platforms that have it: for that, [withdraw it](/enrichment/reference/withdraw-receipt). Smartbills never asks again for the receipt of a merchant that opted out.
   </Accordion>
   <Accordion title="How do we get certified?">
-    Pass the eight conformance scenarios with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt in the sandbox with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified provider.
+    Pass the nine conformance scenarios: run the eight test searches with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt in the sandbox with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified provider.
   </Accordion>
   <Accordion title="Do we have to send every refund we process?">
-    No. Only the sales whose receipt you returned, until the `watch.until` of the search. Save that date on the sale when you answer `FOUND`, and send nothing for the others. See [receipt updates](/enrichment/guides/receipt-updates).
+    No. Only the sales whose receipt you returned. Mark the sale as shared when you answer `FOUND`, and send nothing for the others. See [receipt updates](/enrichment/guides/receipt-updates).
   </Accordion>
   <Accordion title="How long can we keep what Smartbills sends?">
     The transaction data in a search: no longer than 30 days, for logging and troubleshooting only, and never for anything else.
@@ -97,12 +100,12 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
 
 <AccordionGroup>
   <Accordion title="Which version should we build against?">
-    `2027-01-15`, the first version. Send it in `Smartbills-Version`. See the [release history](/enrichment/release-history).
+    `2027-01-15`, the first version. The date names the contract, so send it as is, even before that day, in `Smartbills-Version`. See the [changelog](/enrichment/release-history).
   </Accordion>
   <Accordion title="Are the sandbox and production connected?">
     No. They have separate credentials, keys, webhook secrets and data.
   </Accordion>
   <Accordion title="Where do we report an incident?">
-    Write to [support@smartbills.ca](mailto:support@smartbills.ca). Receipt providers report incidents affecting searches within 1 hour, and announce planned downtime 72 hours ahead. Smartbills' own incidents are on the [status page](https://smartbills.statuspage.io), where you can subscribe, and API changes in the [release history](/enrichment/release-history).
+    Write to [support@smartbills.ca](mailto:support@smartbills.ca). Receipt providers report incidents affecting searches within 1 hour, and announce planned downtime 72 hours ahead. Smartbills' own incidents are on the [status page](https://smartbills.statuspage.io), where you can subscribe, and API changes in the [changelog](/enrichment/release-history).
   </Accordion>
 </AccordionGroup>

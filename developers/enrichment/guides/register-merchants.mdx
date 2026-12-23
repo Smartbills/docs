@@ -54,7 +54,21 @@ Smartbills compares the transaction's `merchant.acceptor` with your acceptors an
 | `DESCRIPTOR_LOCATION` | Descriptor with location. |
 | `DESCRIPTOR` | Descriptor alone, only when one registered merchant matches. |
 
-When two receipt providers match at the same tier (a merchant on two systems, or migrating), Smartbills searches both, and exactly one `FOUND` wins.
+### When two providers serve the same merchant
+
+This is rare: a merchant changing point of sale, or using one system for its rooms and another for its restaurant. Smartbills then searches both.
+
+| Answers | Result |
+| --- | --- |
+| Only one has the sale | Its receipt is delivered. |
+| Both answer `FOUND` | `MULTIPLE_FOUND`, with no receipt. Nobody guesses. |
+| One answers `FOUND`, the other does not answer | It depends on the match, below. |
+
+- **Network transaction ID, acquirer reference number or retrieval reference number:** the receipt is delivered at once. No other sale can have the same one.
+- **Merchant reference or authorization code:** Smartbills waits up to an hour for the other provider, then delivers. Two systems can both have an invoice 1042.
+- **Card digits, or a bank amount:** the receipt is not delivered until the other provider answers.
+
+If the other provider answers `NOT_READY`, only the first case is delivered without waiting for it. Remove merchants you no longer serve, so that nobody waits for you.
 
 | `routing.status` | Meaning |
 | --- | --- |
@@ -68,7 +82,7 @@ When two receipt providers match at the same tier (a merchant on two systems, or
 | --- | --- | --- |
 | [Create or replace a merchant](/enrichment/reference/put-merchant) | One merchant at a time, from your onboarding flow. | One merchant. |
 | [Upsert or delete up to 1,000 merchants](/enrichment/reference/batch-merchants) | Day-to-day changes. Synchronous, answered per merchant. | 1,000 operations and 5 MB per call. |
-| [Merchant import](/enrichment/reference/create-merchant-import) | A first load, or a nightly full sync. Needed past roughly 10,000 merchants. | 2 GB and 5,000,000 lines per file. |
+| [Merchant import](/enrichment/reference/create-merchant-import) | A first load, or a large update. Needed past roughly 10,000 merchants. | 2 GB and 5,000,000 lines per file. |
 
 ### The batch
 
@@ -102,28 +116,22 @@ sequenceDiagram
     autonumber
     participant RS as Receipt provider
     participant SB as Smartbills
-    RS->>SB: POST /v1/merchant-imports, mode REPLACE
+    RS->>SB: POST /v1/merchant-imports
     SB-->>RS: 201, AWAITING_UPLOAD with upload.url
     RS->>SB: PUT upload.url, the file
     SB-->>RS: 202, PROCESSING
-    Note over SB: Would remove over 5% of merchants
     RS->>SB: GET /v1/merchant-imports/importId
-    SB-->>RS: AWAITING_CONFIRMATION, pendingDeletions 1240
-    RS->>SB: POST /v1/merchant-imports/importId/confirm, 1240
-    SB-->>RS: 202, PROCESSING, then COMPLETED
+    SB-->>RS: COMPLETED, counts
 ```
 
 <Steps>
   <Step title="Start the import">
-    [Start a merchant import](/enrichment/reference/create-merchant-import) with `mode` `UPSERT` (add and update only) or `REPLACE` (the file is the full list), and `compression` `NONE` or `GZIP`.
+    [Start a merchant import](/enrichment/reference/create-merchant-import) with `compression` `NONE` or `GZIP`.
   </Step>
   <Step title="Upload the file">
-    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one merchant operation per line.
+    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one operation per line: `UPSERT` adds or updates a merchant, `DELETE` removes it. A merchant the file does not mention stays as it is, so an incomplete file never removes anyone. Your access token is checked when the upload starts, so a long upload is not cut off when the token expires. An interrupted upload starts over from the beginning.
 
     Processing starts by itself once the file is received. The import moves from `AWAITING_UPLOAD` to `PROCESSING`, then `COMPLETED`. It can also end `FAILED` (nothing was applied; `failure` says why), `CANCELLED` or `EXPIRED`.
-  </Step>
-  <Step title="Confirm a large deletion">
-    In `REPLACE` mode, merchants missing from the file are removed. If that would remove more than 5% of your merchants (and at least 100), the import waits in `AWAITING_CONFIRMATION`. [Confirm](/enrichment/reference/confirm-merchant-import) with the exact `pendingDeletions`, or [cancel](/enrichment/reference/cancel-merchant-import).
   </Step>
   <Step title="Read the result">
     [Get the import](/enrichment/reference/get-merchant-import) for `counts`, and `errors` for the first 100 failed lines with their line numbers in your file. There is no error file: fix those lines and import again.
@@ -139,20 +147,21 @@ sequenceDiagram
 
 ## Opt-outs and sensitive categories
 
-- A merchant can opt out in your settings or on request. Apply it within 24 hours by setting `status` to `OPTED_OUT`. Do not delete the merchant: a deleted merchant comes back on your next sync.
-- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within 24 hours too: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which opts the merchant out of everything.
-- A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`; Smartbills marks the merchant opted out.
+- A merchant can opt out in your settings or on request. Always accept it, and set `status` to `OPTED_OUT` as soon as the merchant asks, within the time set in your agreement. Do not delete the merchant: a deleted merchant comes back on your next sync.
+- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within the same time: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which stops every search for the merchant for an hour.
+- A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`. Smartbills stops searching that merchant for an hour. Only you change its status, so register it as `OPTED_OUT`.
 - Sensitive categories are excluded by default unless the merchant opts in: medical and dental (MCC 8011 to 8099), pharmacies (5912), counselling and social services (8351, 8398), legal services (8111), dating (7273), gambling (7995) and adult content.
 - Card platforms never learn that a merchant opted out, of everything or of one use, or was excluded. They see `NOT_ROUTABLE`.
 
 ## Removing a merchant
 
-[Remove a merchant](/enrichment/reference/delete-merchant) when you no longer serve it. Routing stops at once and Smartbills deletes its routing values. A search for a merchant you no longer serve answers `NOT_FOUND` with `MERCHANT_UNKNOWN`, and Smartbills removes the routing entry.
+[Remove a merchant](/enrichment/reference/delete-merchant) when you no longer serve it. Routing stops at once and Smartbills deletes its routing values. A search for a merchant you no longer serve answers `NOT_FOUND` with `MERCHANT_UNKNOWN`. Smartbills stops searching it for an hour and never removes it for you, so a mistake in your code cannot empty your list. Registering the merchant again resumes its searches at once.
 
 ## Keeping in sync
 
-- Send changes as they happen with the batch, and run a `REPLACE` import nightly or weekly as a safety net.
-- Read [List your merchants](/enrichment/reference/list-merchants) with `updatedSince` to compare, and `routingStatus` to find acceptors that never get searches.
+- Send changes as they happen with the batch.
+- Once a day or a week, read [List your merchants](/enrichment/reference/list-merchants) and compare it with your own list. Send an `UPSERT` for each merchant that is missing or different, and a `DELETE` for each one you no longer serve. Nothing is removed unless you name it.
+- Read the list with `routingStatus` to find acceptors that never get searches.
 - Use `If-Match` with the `ETag` from [Get a merchant](/enrichment/reference/get-merchant) when two systems may write the same merchant.
 
 Acceptor IDs and descriptors still identify merchants, so Smartbills stores them encrypted, uses them only to route searches, never builds merchant lists or benchmarks from them or resells them, and deletes them when you remove a merchant.

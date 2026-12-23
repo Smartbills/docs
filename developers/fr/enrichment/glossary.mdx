@@ -17,7 +17,7 @@ Des détails à côté du reçu de base pour les séjours, vols, locations, cour
 
 ## Certification
 
-Un fournisseur de reçus est certifié quand il a réussi les huit recherches de test et retiré un reçu au cours des 30 derniers jours. L’accès à la production l’exige. [En savoir plus](/fr/enrichment/testing)
+Un fournisseur de reçus est certifié quand il a réussi les neuf scénarios de conformité au cours des 30 derniers jours. L’accès à la production l’exige. [En savoir plus](/fr/enrichment/testing)
 
 ## Degré de certitude
 
@@ -33,7 +33,7 @@ Les descripteurs qui commencent par `SBTEST *` et terminent une transaction du b
 
 ## Jeton de Smartbills
 
-Le jeton porteur ES256 que Smartbills envoie à chaque recherche et à chaque récupération de reçu. Les fournisseurs de reçus le vérifient. [En savoir plus](/fr/enrichment/guides/verify-smartbills-token)
+Le jeton porteur ES256 que Smartbills envoie à chaque appel à un fournisseur de reçus : recherche, récupération de reçu et vérification de santé. Les fournisseurs de reçus le vérifient. [En savoir plus](/fr/enrichment/guides/verify-smartbills-token)
 
 ## Mise à jour de reçu
 
@@ -57,15 +57,11 @@ Un fournisseur reprend un reçu, par exemple parce qu’il est allé à la mauva
 
 ## Scénarios de conformité
 
-Les huit recherches de test que Smartbills envoie au point de terminaison du bac à sable d’un fournisseur de reçus pour vérifier ses réponses. [En savoir plus](/fr/enrichment/testing)
+Les neuf vérifications qui certifient un fournisseur de reçus : huit recherches de test que Smartbills envoie à son point de terminaison du bac à sable, et un reçu qu’il retire. [En savoir plus](/fr/enrichment/testing)
 
 ## Fournisseur de reçus
 
 Un système de point de vente, d’hôtellerie, de location, de transport, de compagnie aérienne ou de commerce en ligne qui fournit les reçus de ses marchands. Cette documentation dit aussi fournisseur, pour faire court.
-
-## Suivi
-
-`watch.until` dans une recherche : jusqu’à cette date, le fournisseur signale les changements du reçu qu’il a renvoyé. [En savoir plus](/fr/enrichment/guides/receipt-updates)
 
 ## Transaction
 

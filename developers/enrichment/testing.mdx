@@ -10,7 +10,7 @@ import SdkGuideTestTransaction from '/snippets/enrichment/en/sdk-guide-test-tran
 import SandboxScenarios from '/snippets/enrichment/en/sandbox-scenarios.mdx';
 import TestScenarios from '/snippets/enrichment/en/test-scenarios.mdx';
 
-Everything is tested in the sandbox, with its own credentials, keys and webhook secret. Card platforms drive outcomes with test descriptors; receipt providers run eight conformance test searches against their own endpoint and withdraw one receipt, which certifies them.
+Everything is tested in the sandbox, with its own credentials, keys and webhook secret. Card platforms drive outcomes with test descriptors; receipt providers pass nine conformance scenarios, which certifies them: eight test searches against their own endpoint, and one receipt they withdraw.
 
 ## Sandbox for card platforms
 
@@ -102,7 +102,7 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Availability | Receipt provider | 99.9% per month, measured from real searches |
 | Freshness | Receipt provider | A sale is searchable within 60 seconds of payment, or of its upload when it was made offline |
 | History | Receipt provider | 13 months of sales searchable |
-| Opt-outs applied | Receipt provider | Within 24 hours |
+| Opt-outs applied | Receipt provider | As soon as the merchant asks, within the time set in your agreement |
 | Clock skew | Receipt provider | Under 30 seconds, as reported by `/health` |
 | Planned downtime notice | Receipt provider | 72 hours ahead |
 | Incident report to support@smartbills.ca | Receipt provider | Within 1 hour |
@@ -111,7 +111,7 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Rate limit | Receipt provider | 20 requests a second, bursts of 40; receipt updates 100 a second, bursts of 200 |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |
 
-After 5 failed searches in a row, Smartbills pauses searches to that provider for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. The health check is for monitoring only and never takes a provider out of routing.
+After 5 failed searches in a row, Smartbills pauses searches to that provider for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. Once a provider is registered, its health check only informs and never stops its searches.
 
 ## Logs that help
 

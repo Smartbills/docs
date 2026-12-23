@@ -14,9 +14,9 @@ sequenceDiagram
     participant CP as Card platform
     participant SB as Smartbills
     participant RS as Receipt provider
-    SB->>RS: POST /receipts/search, with watch.until
+    SB->>RS: POST /receipts/search
     RS-->>SB: FOUND, the receipt
-    Note over RS: Save watch.until on the sale
+    Note over RS: Mark the sale as shared
     SB->>CP: The receipt
     Note over RS: The store refunds one item
     RS->>SB: PUT the receipt, with the refund
@@ -28,19 +28,19 @@ sequenceDiagram
 
 ### Know which receipts to report
 
-You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, a date. When you answer `FOUND`, save it on the sale:
+You report only the receipts you returned, not every refund you process. When you answer `FOUND`, mark the sale as shared:
 
 ```js Node.js
 if (result.kind === 'one') {
-  await db.sales.update(result.sale.id, { watchedUntil: search.watch.until });
+  await db.sales.update(result.sale.id, { shared: true });
 }
 ```
 
-When the same sale is searched again, keep the latest date. When a sale changes, look at that date first:
+When a sale changes, look at that mark first:
 
 ```js Node.js
 export async function onSaleChanged(sale) {
-  if (!sale.watchedUntil || new Date(sale.watchedUntil) < new Date()) return; // nobody has this receipt
+  if (!sale.shared) return; // nobody has this receipt
   await sendReceipt(sale);
 }
 ```
@@ -92,4 +92,4 @@ Smartbills tells every card platform that has the receipt. A withdrawal is final
 
 Smartbills can ask you again for a receipt you returned. It calls [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt)`?merchantId=` with the merchant ID. Answer with the receipt as it now stands, in the same shape as the `PUT` above.
 
-Answer `404` if you do not know the receipt. Answer `410` if you withdrew it: Smartbills then treats it as withdrawn for everyone who has it. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.
+Answer `404` if you do not know the receipt. Answer `410` if you withdrew it. Neither answer withdraws the receipt, so an error on your side cannot take it away from anyone: only [Withdraw a receipt](/enrichment/reference/withdraw-receipt) does. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.

@@ -21,7 +21,7 @@ Commencez ici pour fournir vos reçus. Vous suivez une vente, un souper de 27,61
 | [2. Chercher une vente](#2-chercher-une-vente) | Les ventes que votre point de vente a déjà |
 | [3. Répondre aux recherches](#3-répondre-aux-recherches) | Une adresse HTTPS publique |
 | [4. Inscrire votre point de terminaison et un marchand](#4-inscrire-votre-point-de-terminaison-et-un-marchand) | Les détails de carte d’un marchand |
-| [5. Réussir la certification et passer en production](#5-réussir-la-certification-et-passer-en-production) | Les neuf scénarios réussis |
+| [5. Réussir la certification et passer en production](#5-réussir-la-certification-et-passer-en-production) | Les neuf scénarios de conformité réussis |
 
 Pour partir d’un code qui fonctionne, clonez un [projet de départ](/fr/enrichment/sdks#projets-de-départ-pour-les-fournisseurs-de-reçus) : il fait les étapes 2 à 4 avec des ventes d’exemple.
 
@@ -64,7 +64,6 @@ La plateforme de dépenses d’un titulaire de carte demande le reçu, et Smartb
 ```json POST /receipts/search
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
-  "attempt": 1,
   "purpose": "EXPENSE",
   "locale": "fr-CA",
   "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
@@ -106,8 +105,7 @@ La plateforme de dépenses d’un titulaire de carte demande le reçu, et Smartb
       "acquirerReferenceNumber": null,
       "merchantReference": null
     }
-  },
-  "watch": { "until": "2027-05-15T08:12:45Z" }
+  }
 }
 ```
 
@@ -202,7 +200,7 @@ Vous hébergez aussi une [vérification d’état](/fr/enrichment/reference/host
 }
 ```
 
-Gardez `watch.until` sur la vente. Cette date vous dira plus tard s’il faut signaler un remboursement.
+Marquez la vente comme partagée. Vous saurez ainsi plus tard s’il faut signaler un remboursement.
 
 | Ce que vous trouvez | Réponse | Ensuite, Smartbills |
 | --- | --- | --- |
@@ -211,7 +209,7 @@ Gardez `watch.until` sur la vente. Cette date vous dira plus tard s’il faut si
 | Aucune vente | `NOT_FOUND`, `NO_MATCHING_SALE` | Arrête |
 | L’addition est encore ouverte, ou le magasin est hors ligne | `NOT_FOUND`, `NOT_READY` | Redemande |
 | La vente a été annulée | `NOT_FOUND`, `VOIDED` | Arrête |
-| Un marchand que vous ne servez pas | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Retire le marchand |
+| Un marchand que vous ne servez pas | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Cesse de chercher chez ce marchand pendant une heure |
 | Vous êtes surchargé, ou votre système a échoué | HTTP `429`, `500` ou `503` | Redemande |
 
 <Warning>
@@ -232,7 +230,6 @@ Smartbills le met à l’essai avant de l’accepter : votre vérification d’�
 {
   "baseUrl": "https://pos.example.com/smartbills",
   "version": "2027-01-15",
-  "maxRequestsPerSecond": 50,
   "status": "ACTIVE",
   "health": { "status": "UP", "checkedAt": "2026-12-17T14:03:11Z", "clockSkewMs": 120 },
   "verifiedAt": "2026-12-17T14:03:11Z",
@@ -294,7 +291,7 @@ Chargez les [ventes de conformité](/fr/enrichment/testing#ventes-de-conformité
 }
 ```
 
-Vous êtes certifié quand les huit recherches de test et un retrait ont réussi en moins de 30 jours. Ensuite :
+Vous êtes certifié quand les neuf scénarios, huit recherches de test et un retrait, ont réussi en moins de 30 jours. Ensuite :
 
 1. Demandez l’accès à la production à Smartbills. Tant qu’il n’est pas approuvé, la production répond `403` avec `ACCESS_NOT_APPROVED`.
 2. Refaites l’étape 4 avec vos identifiants de production, à l’[adresse](/fr/enrichment/api-overview#url-de-base) de production.
@@ -349,11 +346,11 @@ Le reçu est allé à la mauvaise transaction, ou la vente a été annulée apr�
 
 <SdkWithdrawReceipt />
 
-Gardez la vente, marquée comme retirée : vous répondez désormais `410` quand Smartbills demande ce reçu.
+Gardez la vente, marquée comme retirée : si Smartbills demande ce reçu, répondez `410`.
 
 ### Un marchand qui se retire
 
-Le bistro ne veut plus partager ses reçus. Inscrivez-le de nouveau comme `OPTED_OUT` dans les 24 heures. Ne le supprimez pas, sinon votre prochaine synchronisation l’ajoute de nouveau.
+Le bistro ne veut plus partager ses reçus. Inscrivez-le de nouveau comme `OPTED_OUT` dès qu’il le demande, dans le délai prévu par votre entente. Ne le supprimez pas, sinon votre prochaine synchronisation l’ajoute de nouveau.
 
 <SdkGuideOptOut />
 

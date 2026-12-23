@@ -13,7 +13,7 @@ A card issuer, processor or expense platform that sends transactions to get thei
 
 ## Certification
 
-A receipt provider is certified when it passed the eight test searches and withdrew one receipt within the last 30 days. Production access needs it. [More](/enrichment/testing)
+A receipt provider is certified when it passed the nine conformance scenarios within the last 30 days. Production access needs it. [More](/enrichment/testing)
 
 ## Client assertion
 
@@ -21,7 +21,7 @@ A JWT you sign with your private key to get an access token (`private_key_jwt`).
 
 ## Conformance scenarios
 
-The eight test searches Smartbills sends to a receipt provider's sandbox endpoint to check its answers. [More](/enrichment/testing)
+The nine checks that certify a receipt provider: eight test searches Smartbills sends to its sandbox endpoint, and one receipt it withdraws. [More](/enrichment/testing)
 
 ## Descriptor
 
@@ -61,7 +61,7 @@ The test environment, with its own credentials, keys and webhook secrets. Nothin
 
 ## Smartbills token
 
-The ES256 bearer token Smartbills sends on every search and receipt fetch. Receipt providers verify it. [More](/enrichment/guides/verify-smartbills-token)
+The ES256 bearer token Smartbills sends on every call to a receipt provider: search, receipt fetch and health check. Receipt providers verify it. [More](/enrichment/guides/verify-smartbills-token)
 
 ## Test descriptors
 
@@ -70,10 +70,6 @@ Descriptors starting with `SBTEST *` that end a sandbox transaction as described
 ## Transaction
 
 A card or bank transaction you send to get its receipt. The answer is `200` with the result when it is ready in time, or `202` with the transaction `PENDING`, and the result then arrives by webhook. [More](/enrichment/reference/find-receipt)
-
-## Watch
-
-`watch.until` on a search: until that date, the provider reports the changes of the receipt it returned. [More](/enrichment/guides/receipt-updates)
 
 ## Webhook
 

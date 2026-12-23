@@ -22,7 +22,7 @@ app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
   if (matches.length > 1) return res.json(SearchAnswers.multipleFound(request, matches.length));
 
   const { sale, rule, paymentId } = matches[0];
-  await saveWatch(sale, request.watch.until);
+  await markShared(sale);
   return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
 });
 ```
@@ -56,7 +56,7 @@ async def search(request: Request) -> JSONResponse:
         return JSONResponse(SearchAnswers.multiple_found(body, len(matches)))
 
     match = matches[0]
-    save_watch(match.sale, body["watch"]["until"])
+    mark_shared(match.sale)
     return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
 ```
 
@@ -88,7 +88,7 @@ app.MapPost("/receipts/search", async (HttpRequest http) =>
     if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count));
 
     var (sale, rule, paymentId) = matches[0];
-    if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until);
+    await MarkSharedAsync(sale);
     return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
 });
 ```
@@ -116,7 +116,7 @@ public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String auth
     if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size()));
 
     var match = matches.get(0);
-    saveWatch(match.sale(), request.watch().until());
+    markShared(match.sale());
     return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
 }
 ```
@@ -156,7 +156,7 @@ func search(w http.ResponseWriter, r *http.Request) {
         writeJSON(w, http.StatusOK, rp.AnswerNotFound(&request, rp.ReasonNoMatchingSale))
     case 1:
         m := matches[0]
-        saveWatch(r.Context(), m.sale, request.Watch.Until)
+        markShared(r.Context(), m.sale)
         writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
     default:
         writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
@@ -205,7 +205,7 @@ if (count($matches) > 1) {
 }
 
 ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
-saveWatch($sale, $request['watch']['until']);
+markShared($sale);
 respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
 ```
 </CodeGroup>

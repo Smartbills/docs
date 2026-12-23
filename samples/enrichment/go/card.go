@@ -10,11 +10,7 @@ import (
 
 func newClient() (*re.Client, error) {
 	// [start setup]
-	pemBytes, err := os.ReadFile("keys/smartbills-private-key.pem")
-	if err != nil {
-		return nil, err
-	}
-	key, err := re.LoadPrivateKey(pemBytes)
+	key, err := re.LoadPrivateKey([]byte(os.Getenv("SMARTBILLS_PRIVATE_KEY")))
 	if err != nil {
 		return nil, err
 	}

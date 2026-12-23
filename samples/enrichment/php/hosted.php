@@ -17,7 +17,7 @@ function findMatches(array $transaction): array
     return array_map(fn ($sale) => ['sale' => $sale, 'rule' => 'RETRIEVAL_REFERENCE_NUMBER', 'paymentId' => $sale['paymentId']], $sales);
 }
 // [end guideFindSale]
-function saveWatch(array $sale, string $until): void {}
+function markShared(array $sale): void {}
 function getSale(string $merchantId, string $receiptId): ?array
 {
     return null;
@@ -67,7 +67,7 @@ if (count($matches) > 1) {
 }
 
 ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
-saveWatch($sale, $request['watch']['until']);
+markShared($sale);
 respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
 // [end hostedReceiptSearch]
 

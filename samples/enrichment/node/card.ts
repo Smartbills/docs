@@ -3,7 +3,6 @@ import type { Receipt } from '@smartbills/receipt-enrichment-sdk';
 declare function store(transactionId: string, receipt: Receipt | null | undefined): Promise<void>;
 
 // [start setup]
-import { readFileSync } from 'node:fs';
 import { ReceiptEnrichmentClient } from '@smartbills/receipt-enrichment-sdk';
 
 const smartbills = new ReceiptEnrichmentClient({
@@ -11,7 +10,7 @@ const smartbills = new ReceiptEnrichmentClient({
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
     keyId: process.env.SMARTBILLS_KEY_ID!,
-    privateKey: readFileSync('keys/smartbills-private-key.pem', 'utf8'),
+    privateKey: process.env.SMARTBILLS_PRIVATE_KEY!,
   },
 });
 // [end setup]

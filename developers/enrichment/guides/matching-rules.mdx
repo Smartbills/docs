@@ -199,7 +199,7 @@ The helpers stand for your own code. A later evidence rule that finds none of th
 | Dates | Compare the sale's time with `transaction.transactedAt`, which carries its offset. |
 | Amount fits | An amount fits when the transaction's total, or one of its `authorizations[].amount`, equals what the payment charged, its amount before tip, or what was `authorized` for it. |
 | Total equal | For `CARD_FIRST6_LAST4` and `AMOUNT_DATE_LAST4`, the sale's total equals `amounts.total`. Cash back is already in `amounts.total`. |
-| Last four | The card's last four match `card.last4` or `card.wallet.last4`. Wallet payments show the token's digits to the provider and the card's digits to the issuer. |
+| Last four | The card's last four match `card.last4` or `card.wallet.last4`. Wallet payments show the token's digits to the provider and the card's digits to the issuer, so rule 6 does not find them. |
 | Choosing the store | Use `merchant.acceptor.terminalId`, `acceptor.id` or `location` to pick the store when the merchant has several. |
 
 ## Special cases

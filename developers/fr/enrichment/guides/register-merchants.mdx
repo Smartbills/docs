@@ -54,7 +54,21 @@ Smartbills compare le `merchant.acceptor` de la transaction à vos accepteurs et
 | `DESCRIPTOR_LOCATION` | Libellé avec emplacement. |
 | `DESCRIPTOR` | Libellé seul, seulement si un seul marchand inscrit correspond. |
 
-Quand deux fournisseurs correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux, et un seul `FOUND` l’emporte.
+### Quand deux fournisseurs servent le même marchand
+
+C’est rare : un marchand qui change de point de vente, ou qui utilise un système pour ses chambres et un autre pour son restaurant. Smartbills cherche alors dans les deux.
+
+| Réponses | Résultat |
+| --- | --- |
+| Un seul a la vente | Son reçu est livré. |
+| Les deux répondent `FOUND` | `MULTIPLE_FOUND`, sans reçu. Personne ne devine. |
+| L’un répond `FOUND`, l’autre ne répond pas | Tout dépend de l’appariement, ci-dessous. |
+
+- **Identifiant de transaction du réseau, numéro de référence de l’acquéreur ou numéro de référence de récupération :** le reçu est livré aussitôt. Aucune autre vente ne peut avoir le même.
+- **Référence du marchand ou code d’autorisation :** Smartbills attend l’autre fournisseur jusqu’à une heure, puis livre. Deux systèmes peuvent chacun avoir une facture 1042.
+- **Chiffres de la carte, ou montant bancaire :** le reçu n’est pas livré tant que l’autre fournisseur n’a pas répondu.
+
+Si l’autre fournisseur répond `NOT_READY`, seul le premier cas est livré sans l’attendre. Retirez les marchands que vous ne servez plus, pour que personne ne vous attende.
 
 | `routing.status` | Signification |
 | --- | --- |
@@ -68,7 +82,7 @@ Quand deux fournisseurs correspondent au même niveau (un marchand sur deux syst
 | --- | --- | --- |
 | [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant) | Un marchand à la fois, depuis votre parcours d’adhésion. | Un marchand. |
 | [Ajouter, modifier ou retirer jusqu’à 1 000 marchands](/fr/enrichment/reference/batch-merchants) | Les changements courants. Synchrone, avec une réponse par marchand. | 1 000 opérations et 5 Mo par appel. |
-| [Importation de marchands](/fr/enrichment/reference/create-merchant-import) | Un premier chargement, ou une synchronisation complète chaque nuit. Nécessaire au-delà d’environ 10 000 marchands. | 2 Go et 5 000 000 lignes par fichier. |
+| [Importation de marchands](/fr/enrichment/reference/create-merchant-import) | Un premier chargement, ou une grande mise à jour. Nécessaire au-delà d’environ 10 000 marchands. | 2 Go et 5 000 000 lignes par fichier. |
 
 ### Le lot
 
@@ -102,28 +116,22 @@ sequenceDiagram
     autonumber
     participant RS as Fournisseur de reçus
     participant SB as Smartbills
-    RS->>SB: POST /v1/merchant-imports, mode REPLACE
+    RS->>SB: POST /v1/merchant-imports
     SB-->>RS: 201, AWAITING_UPLOAD avec upload.url
     RS->>SB: PUT upload.url, le fichier
     SB-->>RS: 202, PROCESSING
-    Note over SB: Retirerait plus de 5 % des marchands
     RS->>SB: GET /v1/merchant-imports/importId
-    SB-->>RS: AWAITING_CONFIRMATION, pendingDeletions 1240
-    RS->>SB: POST /v1/merchant-imports/importId/confirm, 1240
-    SB-->>RS: 202, PROCESSING, puis COMPLETED
+    SB-->>RS: COMPLETED, counts
 ```
 
 <Steps>
   <Step title="Commencer l’importation">
-    [Commencez une importation](/fr/enrichment/reference/create-merchant-import) avec `mode` `UPSERT` (ajouts et modifications seulement) ou `REPLACE` (le fichier est la liste complète), et `compression` `NONE` ou `GZIP`.
+    [Commencez une importation](/fr/enrichment/reference/create-merchant-import) avec `compression` `NONE` ou `GZIP`.
   </Step>
   <Step title="Téléverser le fichier">
-    Téléversez-le vers `upload.url` avec la `upload.method` et les `upload.headers` reçus, tels quels, avant `upload.expiresAt`. Une importation `GZIP` envoie les octets du `.gz` avec `Content-Type` `application/gzip` et sans `Content-Encoding`. Le fichier contient une opération de marchand par ligne.
+    Téléversez-le vers `upload.url` avec la `upload.method` et les `upload.headers` reçus, tels quels, avant `upload.expiresAt`. Une importation `GZIP` envoie les octets du `.gz` avec `Content-Type` `application/gzip` et sans `Content-Encoding`. Le fichier contient une opération par ligne : `UPSERT` ajoute ou modifie un marchand, `DELETE` le retire. Un marchand absent du fichier reste tel quel : un fichier incomplet ne retire donc jamais personne. Votre jeton d’accès est vérifié au début du téléversement : un long téléversement n’est donc pas coupé quand le jeton expire. Un téléversement interrompu recommence du début.
 
     Le traitement démarre tout seul une fois le fichier reçu. L’importation passe de `AWAITING_UPLOAD` à `PROCESSING`, puis `COMPLETED`. Elle peut aussi finir `FAILED` (rien n’a été appliqué; `failure` dit pourquoi), `CANCELLED` ou `EXPIRED`.
-  </Step>
-  <Step title="Confirmer une suppression importante">
-    En mode `REPLACE`, les marchands absents du fichier sont retirés. Si cela retirait plus de 5 % de vos marchands (et au moins 100), l’importation attend en `AWAITING_CONFIRMATION`. [Confirmez](/fr/enrichment/reference/confirm-merchant-import) avec le `pendingDeletions` exact, ou [annulez](/fr/enrichment/reference/cancel-merchant-import).
   </Step>
   <Step title="Lire le résultat">
     [Obtenez l’importation](/fr/enrichment/reference/get-merchant-import) pour `counts`, et `errors` pour les 100 premières lignes en échec avec leur numéro de ligne dans votre fichier. Il n’y a pas de fichier d’erreurs : corrigez ces lignes et importez de nouveau.
@@ -139,20 +147,21 @@ sequenceDiagram
 
 ## Retraits et catégories sensibles
 
-- Un marchand peut se retirer dans vos paramètres ou sur demande. Appliquez-le dans les 24 heures en mettant `status` à `OPTED_OUT`. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
-- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans les 24 heures aussi : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui retire le marchand de tous les usages.
-- Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`; Smartbills marque le marchand comme retiré.
+- Un marchand peut se retirer dans vos paramètres ou sur demande. Acceptez toujours sa demande, et mettez `status` à `OPTED_OUT` dès qu’il la fait, dans le délai prévu par votre entente. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
+- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans le même délai : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui arrête toutes les recherches pour ce marchand pendant une heure.
+- Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`. Smartbills cesse de chercher chez ce marchand pendant une heure. Vous seul changez son statut : inscrivez-le comme `OPTED_OUT`.
 - Les catégories sensibles sont exclues par défaut, sauf si le marchand y consent : soins médicaux et dentaires (MCC 8011 à 8099), pharmacies (5912), services de counselling et services sociaux (8351, 8398), services juridiques (8111), rencontres (7273), jeux de hasard (7995) et contenu pour adultes.
 - Les plateformes de cartes ne savent jamais qu’un marchand s’est retiré, de tout ou d’un usage, ou a été exclu. Elles voient `NOT_ROUTABLE`.
 
 ## Retirer un marchand
 
-[Retirez un marchand](/fr/enrichment/reference/delete-merchant) que vous ne servez plus. Le routage cesse aussitôt et Smartbills supprime ses valeurs de routage. Une recherche pour un marchand que vous ne servez plus répond `NOT_FOUND` avec `MERCHANT_UNKNOWN`, et Smartbills retire l’entrée de routage.
+[Retirez un marchand](/fr/enrichment/reference/delete-merchant) que vous ne servez plus. Le routage cesse aussitôt et Smartbills supprime ses valeurs de routage. Une recherche pour un marchand que vous ne servez plus répond `NOT_FOUND` avec `MERCHANT_UNKNOWN`. Smartbills cesse d’y chercher pendant une heure et ne le retire jamais à votre place : une erreur dans votre code ne peut donc pas vider votre liste. Inscrire de nouveau le marchand reprend aussitôt ses recherches.
 
 ## Rester synchronisé
 
-- Envoyez les changements au fil de l’eau avec le lot, et faites une importation `REPLACE` chaque nuit ou chaque semaine par précaution.
-- Lisez [Lister vos marchands](/fr/enrichment/reference/list-merchants) avec `updatedSince` pour comparer, et `routingStatus` pour trouver les accepteurs qui ne reçoivent jamais de recherche.
+- Envoyez les changements au fil de l’eau avec le lot.
+- Une fois par jour ou par semaine, lisez [Lister vos marchands](/fr/enrichment/reference/list-merchants) et comparez avec votre propre liste. Envoyez un `UPSERT` pour chaque marchand absent ou différent, et un `DELETE` pour chacun que vous ne servez plus. Rien n’est retiré sans que vous le nommiez.
+- Lisez la liste avec `routingStatus` pour trouver les accepteurs qui ne reçoivent jamais de recherche.
 - Utilisez `If-Match` avec l’`ETag` d’[Obtenir un marchand](/fr/enrichment/reference/get-merchant) quand deux systèmes peuvent écrire le même marchand.
 
 Les identifiants d’accepteur et les libellés identifient quand même les marchands : Smartbills les conserve chiffrés, ne s’en sert que pour acheminer les recherches, n’en tire jamais de listes de marchands ni de comparaisons, ne les revend jamais, et les supprime quand vous retirez un marchand.

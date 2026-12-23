@@ -11,7 +11,7 @@ class Provider {
                 .environment(SmartbillsEnvironment.SANDBOX)
                 .clientId(System.getenv("SMARTBILLS_CLIENT_ID"))
                 .keyId(System.getenv("SMARTBILLS_KEY_ID"))
-                .privateKey(ClientCredentials.loadPrivateKey(Files.readString(Path.of("keys/smartbills-private-key.pem"))))
+                .privateKey(ClientCredentials.loadPrivateKey(System.getenv("SMARTBILLS_PRIVATE_KEY")))
                 .build();
         // [end setup]
         return smartbills;
@@ -92,7 +92,7 @@ class Provider {
 
     static void createMerchantImport(ReceiptProviderClient smartbills) throws Exception {
         // [start createMerchantImport]
-        var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
+        var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), null, null);
         System.out.println(merchantImport.status());
         // [end createMerchantImport]
     }
@@ -106,15 +106,9 @@ class Provider {
 
     static void uploadMerchantImportFile(ReceiptProviderClient smartbills) throws Exception {
         // [start uploadMerchantImportFile]
-        var created = smartbills.merchantImports().create("UPSERT", "NONE");
+        var created = smartbills.merchantImports().create("NONE");
         smartbills.merchantImports().uploadFile(created, Files.readAllBytes(Path.of("merchants.ndjson")), "NONE");
         // [end uploadMerchantImportFile]
-    }
-
-    static void confirmMerchantImport(ReceiptProviderClient smartbills) throws Exception {
-        // [start confirmMerchantImport]
-        smartbills.merchantImports().confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
-        // [end confirmMerchantImport]
     }
 
     static void cancelMerchantImport(ReceiptProviderClient smartbills) throws Exception {

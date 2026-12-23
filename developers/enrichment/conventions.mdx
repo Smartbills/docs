@@ -7,13 +7,13 @@ The conventions every endpoint shares.
 
 ## Versioning
 
-The API version is a date, sent in the `Smartbills-Version` header, not in the path. The current version is `2027-01-15`.
+The API version is a date, sent in the `Smartbills-Version` header, not in the path. The current version is `2027-01-15`. The date names the contract: send it exactly as written, whatever today's date is.
 
 - Your client is pinned to a version at onboarding. Leave the header out to use it, or send it to be explicit.
 - Every response echoes the version that served it.
 - Within one version, Smartbills only adds: new optional fields, new enum values, new endpoints. Ignore what you do not know.
 - Breaking changes come in a new dated version. When a version is deprecated, you have 6 months to move.
-- Smartbills sends its version to the provider in the same header. A provider that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
+- Smartbills calls a provider with the `version` of its registered endpoint, in the same header. To change version, serve both, then [register the endpoint](/enrichment/reference/put-endpoint) again with the new one. A provider that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
 
 Some enums are open: `TransactionReason` says so. Fall back on `status` for a value you do not know.
 
@@ -46,7 +46,7 @@ A batch counts each of its transactions. Need more in production? Smartbills rai
 
 The sandbox is for building and certifying an integration, not for load tests.
 
-Smartbills sets how many searches a second it sends a provider, 50 to start. `maxRequestsPerSecond` in [your endpoint](/enrichment/reference/get-endpoint) shows it. When they are too many for you, answer `429` with `Retry-After`.
+Smartbills sends a provider at most 100 searches a second to start. The developer console shows your limit, and Smartbills changes it on request. When you get too many, answer `429` with `Retry-After`.
 
 ## Retries Smartbills makes
 
@@ -62,7 +62,9 @@ Smartbills sets how many searches a second it sends a provider, 50 to start. `ma
 Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an access token](/enrichment/reference/create-access-token). Use one key per operation you mean to do once, such as one key per transaction you send.
 
 - Smartbills keeps each key for 24 hours.
-- A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice. For [Find the receipt of a transaction](/enrichment/reference/find-receipt), it returns the transaction as it is now: use it when the connection drops.
+- A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice.
+- One exception: a retry of [Find the receipt of a transaction](/enrichment/reference/find-receipt) returns the transaction as it is now, not the first answer. If the connection drops, retry to get the result.
+- `clientReference` is a different protection. It is your own ID for the transaction and does not expire with the key: sending it again returns the transaction you already sent.
 - The same key with a different body answers `409` with `IDEMPOTENCY_KEY_REUSED`.
 - A retry while the first request still runs answers `409` with `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Wait and retry with the same key.
 - A missing key answers `400` with `IDEMPOTENCY_KEY_REQUIRED`.
@@ -70,6 +72,24 @@ Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an acc
 `clientReference` protects the transaction itself, for as long as Smartbills keeps it. Send the same transaction again with it, under any key, and you get the first one, even if it failed. When the transaction has new details, or to search again, [update it](/enrichment/reference/update-transaction): its ID and `clientReference` stay the same. Another transaction under a `clientReference` you already used answers `409` with `CLIENT_REFERENCE_REUSED`.
 
 `PUT` and `DELETE` are idempotent by nature. The provider answers searches the same way: a retry carries the same `searchId` and must get the same answer, except after `NOT_READY`, when Smartbills asks again because the sale may be final by now.
+
+## Caching
+
+Keep receipts in your own database, not in a cache. Smartbills tells you by webhook when one changes, so you never have to check.
+
+| What | How long you may keep it |
+| --- | --- |
+| Transactions and receipts | In your database, as your copy. Replace a receipt on `receipt.updated`, and delete it on `receipt.revoked`. Do not poll for changes. |
+| `receipt.hostedUrl` | 30 days. Get the receipt again for a new link. |
+| `receipt.attachment` links | Do not keep them: they work for 1 hour. Keep the file instead. |
+| `product.id` | As long as you like. |
+| Access token | It lasts 10 minutes. Use the same one for every call until a minute before it expires. |
+| [Smartbills' public signing keys](/enrichment/reference/get-jwks) | Up to 24 hours. Get them again when you see an unknown `kid`. |
+| Your own answers to searches, for receipt providers | By `searchId`, until the transaction's deadline. Never keep `NOT_READY`. |
+
+Every answer except the public keys is `Cache-Control: private, no-store`, because it can carry a receipt: no proxy or content delivery network on the way may keep it. Receipt providers must turn caching off in front of their own endpoint too.
+
+The `ETag` on endpoints and merchants is for safe updates with `If-Match`, not for caching.
 
 ## Pagination
 
