@@ -209,7 +209,7 @@ Marquez la vente comme partagée. Vous saurez ainsi plus tard s’il faut signal
 | Aucune vente | `NOT_FOUND`, `NO_MATCHING_SALE` | Arrête |
 | L’addition est encore ouverte, ou le magasin est hors ligne | `NOT_FOUND`, `NOT_READY` | Redemande |
 | La vente a été annulée | `NOT_FOUND`, `VOIDED` | Arrête |
-| Un marchand que vous ne servez pas | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Retire le marchand |
+| Un marchand que vous ne servez pas | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Cesse de chercher chez ce marchand pendant une heure |
 | Vous êtes surchargé, ou votre système a échoué | HTTP `429`, `500` ou `503` | Redemande |
 
 <Warning>
@@ -346,7 +346,7 @@ Le reçu est allé à la mauvaise transaction, ou la vente a été annulée apr�
 
 <SdkWithdrawReceipt />
 
-Gardez la vente, marquée comme retirée : vous répondez désormais `410` quand Smartbills demande ce reçu.
+Gardez la vente, marquée comme retirée : si Smartbills demande ce reçu, répondez `410`.
 
 ### Un marchand qui se retire
 

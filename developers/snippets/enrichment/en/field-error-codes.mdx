@@ -17,7 +17,7 @@
 | `PAN_DETECTED` | A value looks like a full card number. | Never send a full card number. Send first6 and last4. |
 | `FORBIDDEN_CONTENT` | The receipt contains data it must never carry (customer contact, addresses, cryptograms). | Remove customer contact details, addresses, loyalty numbers, card fingerprints and cryptograms. |
 | `CURRENCY_MISMATCH` | An amount isn't in the currency of the total. | Express every amount in the currency of total. |
-| `TOTALS_MISMATCH` | The receipt's totals don't add up, by more than 0.02. | Make subTotal, discounts, taxes, tip and fees add up to total, within 0.02. |
+| `TOTALS_MISMATCH` | The receipt's totals don't add up, by more than 2 of the currency's smallest units (0.02 CAD, 2 JPY). | Make subTotal, discounts, taxes, tip and fees add up to total, within 2 of the currency's smallest units. |
 | `PAYMENT_MISMATCH` | The payment match.paymentId names, or its refund for a CREDIT, doesn't agree with the transaction. | Give in match.paymentId the ID of the payment that agrees with the transaction. |
 | `CONFLICTING_FIELDS` | Two fields contradict each other. | Make the two fields agree. The message names both. |
 | `DUPLICATE` | The same value appears twice where it must be unique. | Remove the repeated value. |

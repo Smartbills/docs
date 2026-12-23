@@ -32,7 +32,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
     Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
   </Step>
   <Step title="Dédoublonner">
-    Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois, et un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant. Les événements peuvent arriver dans le désordre : ignorez celui dont `data.updatedAt` est plus ancien que ce que vous avez enregistré. Une livraison tardive ne ramène ainsi jamais un ancien reçu.
+    Ignorez l’événement si vous avez déjà son `X-Smartbills-Event-Id` avec le même `data.updatedAt`. Les livraisons arrivent au moins une fois. Un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant, mais porte la transaction telle qu’elle est maintenant : comparez donc les deux. Les événements peuvent arriver dans le désordre : ignorez celui dont `data.updatedAt` est plus ancien que ce que vous avez enregistré. Une livraison tardive ne ramène ainsi jamais un ancien reçu.
   </Step>
   <Step title="Répondre vite">
     Conservez l’événement et répondez `2XX`. Faites le travail lent après la réponse.
@@ -58,12 +58,13 @@ app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: 
   const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
   if (!ok) return res.sendStatus(401);
 
-  const eventId = req.get('x-smartbills-event-id');
-  if (await events.seen(eventId)) return res.sendStatus(200); // livraison répétée
+  const event = JSON.parse(req.body.toString('utf8'));
+  const key = `${req.get('x-smartbills-event-id')}:${event.data.updatedAt}`;
+  if (await events.seen(key)) return res.sendStatus(200); // livraison répétée
 
-  await events.store(eventId, JSON.parse(req.body.toString('utf8')));
+  await events.store(key, event);
   res.sendStatus(200);
-  queue.push(eventId); // traitement après la réponse
+  queue.push(key); // traitement après la réponse
 });
 ```
 
@@ -85,8 +86,9 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
         return Results.Unauthorized();
 
-    var eventId = req.Headers["X-Smartbills-Event-Id"].ToString();
-    if (await events.TryStoreAsync(eventId, body)) await events.EnqueueAsync(eventId);
+    var updatedAt = JsonDocument.Parse(body).RootElement.GetProperty("data").GetProperty("updatedAt").GetString();
+    var key = $"{req.Headers["X-Smartbills-Event-Id"]}:{updatedAt}";
+    if (await events.TryStoreAsync(key, body)) await events.EnqueueAsync(key);
     return Results.Ok();
 });
 ```

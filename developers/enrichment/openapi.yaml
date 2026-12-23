@@ -2797,9 +2797,9 @@ paths:
           description: Your registered baseUrl
       security: [{ smartbillsToken: [] }]
       description: |
-        Smartbills can ask again for a receipt you returned. Rare. Return the current version. Answer `410` when
-        the receipt was withdrawn: Smartbills then tells every card platform that has it. Same authentication as the
-        search.
+        Smartbills can ask again for a receipt you returned. Rare. Return the current version, or `404`
+        or `410` when you no longer have it. Neither withdraws the receipt: to do that, call
+        `DELETE /v1/merchants/{merchantId}/receipts/{receiptId}`. Same authentication as the search.
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: receiptId, in: path, required: true, schema: { type: string } }
@@ -3137,7 +3137,7 @@ components:
             withdrawn: { summary: "The provider withdrew it", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "The receipt provider withdrew this receipt.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
             unavailable: { summary: "It can no longer be asked for", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "This receipt is no longer available.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     HostedReceiptGone:
-      description: The receipt was withdrawn. Smartbills revokes it for the card platforms that have it.
+      description: You no longer have the receipt. This does not withdraw it for the card platforms that have it.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -3829,6 +3829,9 @@ components:
       enum: [FOUND, NOT_FOUND, MULTIPLE_FOUND]
     SearchReason:
       type: string
+      description: |
+        Why there is no receipt. After `MERCHANT_OPTED_OUT` or `MERCHANT_UNKNOWN`, Smartbills sends you no search for
+        that merchant for an hour, or until you register it again. It never changes the merchants you registered.
       enum: [NO_MATCHING_SALE, NOT_READY, VOIDED, TOO_OLD, MERCHANT_OPTED_OUT, MERCHANT_UNKNOWN]
     SearchResponse:
       title: SearchResponse
@@ -4028,7 +4031,8 @@ components:
         total:
           $ref: '#/components/schemas/Money'
           description: |
-            What the sale came to: `subTotal` - `totalDiscounts` + `totalTaxes` + `totalTip` + `totalFees`, within 0.02.
+            What the sale came to: `subTotal` - `totalDiscounts` + `totalTaxes` + `totalTip` + `totalFees`, within 2 of
+            the currency's smallest units: 0.02 CAD, 2 JPY.
             With `taxesIncluded`, the taxes are already in the prices and are not added.
         taxesIncluded: { type: boolean, description: "Whether prices include tax, as with VAT in Europe. `totalTaxes` then says how much of `total` is tax." }
         note: { type: string, maxLength: 2000 }
@@ -4887,7 +4891,7 @@ x-smartbills-field-error-codes:
   - { code: PAN_DETECTED, when: "A value looks like a full card number." }
   - { code: FORBIDDEN_CONTENT, when: "The receipt contains data it must never carry (customer contact, addresses, cryptograms)." }
   - { code: CURRENCY_MISMATCH, when: "An amount isn't in the currency of the total." }
-  - { code: TOTALS_MISMATCH, when: "The receipt's totals don't add up, by more than 0.02." }
+  - { code: TOTALS_MISMATCH, when: "The receipt's totals don't add up, by more than 2 of the currency's smallest units (0.02 CAD, 2 JPY)." }
   - { code: PAYMENT_MISMATCH, when: "The payment match.paymentId names, or its refund for a CREDIT, doesn't agree with the transaction." }
   - { code: CONFLICTING_FIELDS, when: "Two fields contradict each other." }
   - { code: DUPLICATE, when: "The same value appears twice where it must be unique." }

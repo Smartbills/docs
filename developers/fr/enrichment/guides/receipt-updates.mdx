@@ -92,4 +92,4 @@ Smartbills avertit chaque plateforme de cartes qui détient le reçu. Un retrait
 
 Smartbills peut vous redemander un reçu que vous avez renvoyé. Il appelle [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt)`?merchantId=` suivi de l’identifiant du marchand. Répondez avec le reçu tel qu’il est maintenant, dans le même format que le `PUT` ci-dessus.
 
-Répondez `404` si vous ne connaissez pas le reçu. Répondez `410` si vous l’avez retiré : Smartbills le traite alors comme retiré pour tous ceux qui le détiennent. Vérifiez le jeton comme pour les recherches; c’est un `GET`, donc le jeton n’a pas de `body_sha256`, et `htu` comprend la requête `merchantId`.
+Répondez `404` si vous ne connaissez pas le reçu. Répondez `410` si vous l’avez retiré. Aucune de ces réponses ne retire le reçu : une erreur de votre côté ne peut donc l’enlever à personne. Seul [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt) le fait. Vérifiez le jeton comme pour les recherches; c’est un `GET`, donc le jeton n’a pas de `body_sha256`, et `htu` comprend la requête `merchantId`.

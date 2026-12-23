@@ -32,7 +32,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
   </Step>
   <Step title="Deduplicate">
-    Skip the event if you already processed its `X-Smartbills-Event-Id`. Deliveries are at least once, and a [redelivered](/enrichment/reference/redeliver-event) event keeps its ID. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
+    Skip the event if you already have its `X-Smartbills-Event-Id` with the same `data.updatedAt`. Deliveries are at least once. A [redelivered](/enrichment/reference/redeliver-event) event keeps its ID but carries the transaction as it is now, so compare both. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
   </Step>
   <Step title="Answer quickly">
     Store the event and answer `2XX`. Do the slow work after you answer.
@@ -58,12 +58,13 @@ app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: 
   const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
   if (!ok) return res.sendStatus(401);
 
-  const eventId = req.get('x-smartbills-event-id');
-  if (await events.seen(eventId)) return res.sendStatus(200); // a repeat delivery
+  const event = JSON.parse(req.body.toString('utf8'));
+  const key = `${req.get('x-smartbills-event-id')}:${event.data.updatedAt}`;
+  if (await events.seen(key)) return res.sendStatus(200); // a repeat delivery
 
-  await events.store(eventId, JSON.parse(req.body.toString('utf8')));
+  await events.store(key, event);
   res.sendStatus(200);
-  queue.push(eventId); // process after answering
+  queue.push(key); // process after answering
 });
 ```
 
@@ -85,8 +86,9 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
         return Results.Unauthorized();
 
-    var eventId = req.Headers["X-Smartbills-Event-Id"].ToString();
-    if (await events.TryStoreAsync(eventId, body)) await events.EnqueueAsync(eventId);
+    var updatedAt = JsonDocument.Parse(body).RootElement.GetProperty("data").GetProperty("updatedAt").GetString();
+    var key = $"{req.Headers["X-Smartbills-Event-Id"]}:{updatedAt}";
+    if (await events.TryStoreAsync(key, body)) await events.EnqueueAsync(key);
     return Results.Ok();
 });
 ```

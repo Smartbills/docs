@@ -62,7 +62,9 @@ Smartbills envoie à un fournisseur 100 recherches par seconde au plus au dépar
 Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Utilisez une clé par opération à faire une seule fois, par exemple une clé par transaction envoyée.
 
 - Smartbills garde chaque clé 24 heures.
-- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois. Pour [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt), elle renvoie la transaction telle qu’elle est maintenant : utile quand la connexion tombe.
+- Une nouvelle tentative avec la même clé et le même corps renvoie la première réponse, avec `Idempotent-Replayed: true`. Rien n’est fait deux fois.
+- Une exception : une nouvelle tentative de [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) renvoie la transaction telle qu’elle est maintenant, et non la première réponse. Si la connexion tombe, réessayez pour obtenir le résultat.
+- `clientReference` est une autre protection. C’est votre propre identifiant de la transaction, et il n’expire pas avec la clé : l’envoyer de nouveau renvoie la transaction déjà envoyée.
 - La même clé avec un autre corps répond `409` avec `IDEMPOTENCY_KEY_REUSED`.
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.

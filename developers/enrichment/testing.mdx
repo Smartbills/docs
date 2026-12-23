@@ -111,7 +111,7 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 | Rate limit | Receipt provider | 20 requests a second, bursts of 40; receipt updates 100 a second, bursts of 200 |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |
 
-After 5 failed searches in a row, Smartbills pauses searches to that provider for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. The health check is for monitoring only and never takes a provider out of routing.
+After 5 failed searches in a row, Smartbills pauses searches to that provider for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. Once a provider is registered, its health check only informs and never stops its searches.
 
 ## Logs that help
 

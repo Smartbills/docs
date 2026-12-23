@@ -70,7 +70,7 @@ Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu
 
 - **Les rabais d’abord.** Envoyez chaque taxe telle que le magasin l’a facturée, sur le prix après rabais. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes.
 - **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
-- **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter de `0.02` au plus. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
+- **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
 
 ### Quel montant est lequel
 
@@ -203,8 +203,8 @@ Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive
 | --- | --- |
 | Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
 | Au moins une ligne, et la liste des taxes. | `REQUIRED_FIELD` |
-| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, à 0,02 près. | `TOTALS_MISMATCH` |
-| Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, à 0,02 près. | `TOTALS_MISMATCH` |
+| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
+| Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
 | Une taxe d’article est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
 | Le paiement que nomme `match.paymentId` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
 | Aucune donnée interdite. | `FORBIDDEN_CONTENT` |

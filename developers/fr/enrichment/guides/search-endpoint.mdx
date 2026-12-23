@@ -12,7 +12,7 @@ Pour les fournisseurs de reçus. Vous hébergez trois points de terminaison sous
 | Point de terminaison | Exigence | Rôle | Délai |
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/fr/enrichment/reference/hosted-receipt-search) | Obligatoire | Smartbills demande le reçu d’une transaction, déjà acheminée vers un de vos marchands. | 2,5 s |
-| [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Pour la surveillance seulement. | 1 s |
+| [`GET {baseUrl}/health`](/fr/enrichment/reference/hosted-health) | Obligatoire | Répond `UP`, `DEGRADED` ou `DOWN` avec votre heure. Doit être `UP` à l’inscription. | 1 s |
 | [`GET {baseUrl}/receipts/{receiptId}`](/fr/enrichment/reference/hosted-get-receipt) | Obligatoire | Smartbills récupère un reçu que vous avez renvoyé, tel qu’il est maintenant. | 2,5 s |
 
 Les recherches et les récupérations de reçus portent un jeton à [vérifier](/fr/enrichment/guides/verify-smartbills-token). Les trois points de terminaison doivent ignorer les champs inconnus.
@@ -160,7 +160,7 @@ app.get('/smartbills/health', (_req, res) => res.json(health('UP')));
 
 `GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
 
-Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle sert seulement à la surveillance : elle ne vous retire jamais du routage. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
+Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle doit répondre `UP` pour que votre point de terminaison soit accepté. Ensuite, elle ne fait qu’informer : une mauvaise réponse n’arrête jamais vos recherches. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
 
 ## Inscrire le point de terminaison
 

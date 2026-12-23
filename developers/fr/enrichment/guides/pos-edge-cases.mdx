@@ -67,7 +67,7 @@ Comparez la transaction au paiement par carte, pas au total de la vente. Une ven
 
 ## Arrondi
 
-- **Lignes et taxes.** Envoyez les montants imprimés. Smartbills accepte un écart d’au plus 0,02 entre `total` et `subTotal`, moins `totalDiscounts`, plus `totalTaxes`, `totalTip` et `totalFees`. Au-delà, il refuse le reçu avec `TOTALS_MISMATCH`.
+- **Lignes et taxes.** Envoyez les montants imprimés. Smartbills accepte un écart d’au plus 2 fois la plus petite unité de la devise (0,02 CAD, 2 JPY) entre `total` et `subTotal`, moins `totalDiscounts`, plus `totalTaxes`, `totalTip` et `totalFees`. Au-delà, il refuse le reçu avec `TOTALS_MISMATCH`.
 - **Taxe par ligne ou par reçu.** Les deux conviennent. `taxes[]` contient ce que le magasin a facturé pour chaque taxe.
 - **Comptant.** Au Canada, c’est le paiement comptant qui est arrondi à 5 cents, pas la vente. Gardez un `total` de 23,02 et envoyez un paiement de 23,00.
 

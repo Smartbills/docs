@@ -46,7 +46,7 @@ Send identifiers exactly as you received them. A wrong identifier is worse than 
 - **Every authorization.** Send all of them in `authorizations[]`: the initial one, incremental ones for hotels and rentals, reauthorizations. The initial authorization usually holds the amount before tip.
 - **The final amount.** `amounts.total` is the settled amount when you have `settledDate`, otherwise the authorized total, in the merchant's currency (DE 4 and DE 49). If you sent the authorized total, [update the transaction](/enrichment/guides/card-lifecycle) once it settles. Put the cardholder's billing amount in `amounts.cardholder` only when it differs (DE 6 and DE 51).
 - **The time with its offset.** `transactedAt` is the first authorization for a card, or the posting time for a bank line.
-- **Wallet payments.** Put the card's last four in `card.last4` and the wallet token's last four in `card.wallet.last4`.
+- **Wallet payments.** Put the card's last four in `card.last4` and the wallet token's last four in `card.wallet.last4`. The store sees only the token's digits, so `card.first6` does not help here: send the authorization code or a reference.
 - **Cash back.** Put it in `amounts.cashback`. It is already included in `total`.
 - **Refund lines.** Send `direction` `CREDIT` with a positive amount. The provider matches the refund within the sale and returns the sale's receipt as it now stands.
 - **The descriptor as cleared.** Send `descriptor` exactly as the network cleared it, prefixes included.

@@ -111,7 +111,7 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Limite de débit | Fournisseur de reçus | 20 requêtes par seconde, pointes de 40; mises à jour de reçus : 100 par seconde, pointes de 200 |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
 
-Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce fournisseur pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais un fournisseur du routage.
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce fournisseur pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. Une fois le fournisseur inscrit, sa vérification d’état ne fait qu’informer et n’arrête jamais ses recherches.
 
 ## Journaux utiles
 

@@ -70,7 +70,7 @@ In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt
 
 - **Discounts come first.** Send each tax as the store charged it, on the price after discounts. Smartbills never works out a tax itself: it only checks the sums.
 - **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again.
-- **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to `0.02`. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).
+- **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to 2 of the currency's smallest units: 0.02 CAD, 2 JPY. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).
 
 ### Which amount is which
 
@@ -203,8 +203,8 @@ Smartbills validates every `FOUND` before it delivers it. A receipt that fails r
 | --- | --- |
 | Every amount is in the currency of `total`. | `CURRENCY_MISMATCH` |
 | At least one line item, and the list of taxes. | `REQUIRED_FIELD` |
-| `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 0.02. | `TOTALS_MISMATCH` |
-| `taxes` add up to `totalTaxes`, on the receipt and on each item that has both, within 0.02. | `TOTALS_MISMATCH` |
+| `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 2 of the currency's smallest units. | `TOTALS_MISMATCH` |
+| `taxes` add up to `totalTaxes`, on the receipt and on each item that has both, within 2 of the currency's smallest units. | `TOTALS_MISMATCH` |
 | A tax on an item is one of the receipt's `taxes`, with the same name and rate. | `CONFLICTING_FIELDS` |
 | The payment `match.paymentId` names agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
 | No forbidden data. | `FORBIDDEN_CONTENT` |

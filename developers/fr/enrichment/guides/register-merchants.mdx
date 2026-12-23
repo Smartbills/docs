@@ -54,7 +54,7 @@ Smartbills compare le `merchant.acceptor` de la transaction à vos accepteurs et
 | `DESCRIPTOR_LOCATION` | Libellé avec emplacement. |
 | `DESCRIPTOR` | Libellé seul, seulement si un seul marchand inscrit correspond. |
 
-Quand deux fournisseurs correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux, et un seul `FOUND` l’emporte.
+Quand deux fournisseurs correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux. Si un seul répond `FOUND`, ce reçu est livré. Si les deux le font, personne ne devine : le résultat est `MULTIPLE_FOUND`, sans reçu.
 
 | `routing.status` | Signification |
 | --- | --- |
@@ -134,14 +134,14 @@ sequenceDiagram
 ## Retraits et catégories sensibles
 
 - Un marchand peut se retirer dans vos paramètres ou sur demande. Acceptez toujours sa demande, et mettez `status` à `OPTED_OUT` dès qu’il la fait, dans le délai prévu par votre entente. Ne supprimez pas le marchand : un marchand supprimé revient à la prochaine synchronisation.
-- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans le même délai : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui retire le marchand de tous les usages.
-- Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`; Smartbills marque le marchand comme retiré.
+- Un marchand peut refuser seulement certains usages. Laissez-le `ACTIVE` et mettez-les dans `optedOutPurposes`, dans le même délai : un commerce qui refuse `DISPUTE` envoie toujours ses reçus pour les dépenses et les applications bancaires. Smartbills ne vous envoie alors aucune recherche pour cet usage. Tant que votre changement n’est pas inscrit, répondez à une telle recherche `NOT_FOUND` avec `NO_MATCHING_SALE`, et non `MERCHANT_OPTED_OUT`, qui arrête toutes les recherches pour ce marchand pendant une heure.
+- Une recherche pour un marchand retiré que vous n’avez pas encore mis à jour répond `NOT_FOUND` avec `MERCHANT_OPTED_OUT`. Smartbills cesse de chercher chez ce marchand pendant une heure. Vous seul changez son statut : inscrivez-le comme `OPTED_OUT`.
 - Les catégories sensibles sont exclues par défaut, sauf si le marchand y consent : soins médicaux et dentaires (MCC 8011 à 8099), pharmacies (5912), services de counselling et services sociaux (8351, 8398), services juridiques (8111), rencontres (7273), jeux de hasard (7995) et contenu pour adultes.
 - Les plateformes de cartes ne savent jamais qu’un marchand s’est retiré, de tout ou d’un usage, ou a été exclu. Elles voient `NOT_ROUTABLE`.
 
 ## Retirer un marchand
 
-[Retirez un marchand](/fr/enrichment/reference/delete-merchant) que vous ne servez plus. Le routage cesse aussitôt et Smartbills supprime ses valeurs de routage. Une recherche pour un marchand que vous ne servez plus répond `NOT_FOUND` avec `MERCHANT_UNKNOWN`, et Smartbills retire l’entrée de routage.
+[Retirez un marchand](/fr/enrichment/reference/delete-merchant) que vous ne servez plus. Le routage cesse aussitôt et Smartbills supprime ses valeurs de routage. Une recherche pour un marchand que vous ne servez plus répond `NOT_FOUND` avec `MERCHANT_UNKNOWN`. Smartbills cesse d’y chercher pendant une heure et ne le retire jamais à votre place : une erreur dans votre code ne peut donc pas vider votre liste. Inscrire de nouveau le marchand reprend aussitôt ses recherches.
 
 ## Rester synchronisé
 

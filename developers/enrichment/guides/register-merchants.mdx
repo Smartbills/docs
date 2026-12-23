@@ -54,7 +54,7 @@ Smartbills compares the transaction's `merchant.acceptor` with your acceptors an
 | `DESCRIPTOR_LOCATION` | Descriptor with location. |
 | `DESCRIPTOR` | Descriptor alone, only when one registered merchant matches. |
 
-When two receipt providers match at the same tier (a merchant on two systems, or migrating), Smartbills searches both, and exactly one `FOUND` wins.
+When two receipt providers match at the same tier (a merchant on two systems, or migrating), Smartbills searches both. If only one answers `FOUND`, that receipt is delivered. If both do, nobody guesses: the result is `MULTIPLE_FOUND`, with no receipt.
 
 | `routing.status` | Meaning |
 | --- | --- |
@@ -134,14 +134,14 @@ sequenceDiagram
 ## Opt-outs and sensitive categories
 
 - A merchant can opt out in your settings or on request. Always accept it, and set `status` to `OPTED_OUT` as soon as the merchant asks, within the time set in your agreement. Do not delete the merchant: a deleted merchant comes back on your next sync.
-- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within the same time: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which opts the merchant out of everything.
-- A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`; Smartbills marks the merchant opted out.
+- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within the same time: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which stops every search for the merchant for an hour.
+- A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`. Smartbills stops searching that merchant for an hour. Only you change its status, so register it as `OPTED_OUT`.
 - Sensitive categories are excluded by default unless the merchant opts in: medical and dental (MCC 8011 to 8099), pharmacies (5912), counselling and social services (8351, 8398), legal services (8111), dating (7273), gambling (7995) and adult content.
 - Card platforms never learn that a merchant opted out, of everything or of one use, or was excluded. They see `NOT_ROUTABLE`.
 
 ## Removing a merchant
 
-[Remove a merchant](/enrichment/reference/delete-merchant) when you no longer serve it. Routing stops at once and Smartbills deletes its routing values. A search for a merchant you no longer serve answers `NOT_FOUND` with `MERCHANT_UNKNOWN`, and Smartbills removes the routing entry.
+[Remove a merchant](/enrichment/reference/delete-merchant) when you no longer serve it. Routing stops at once and Smartbills deletes its routing values. A search for a merchant you no longer serve answers `NOT_FOUND` with `MERCHANT_UNKNOWN`. Smartbills stops searching it for an hour and never removes it for you, so a mistake in your code cannot empty your list. Registering the merchant again resumes its searches at once.
 
 ## Keeping in sync
 

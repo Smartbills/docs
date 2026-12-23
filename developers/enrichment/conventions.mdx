@@ -62,7 +62,9 @@ Smartbills sends a provider at most 100 searches a second to start. The develope
 Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an access token](/enrichment/reference/create-access-token). Use one key per operation you mean to do once, such as one key per transaction you send.
 
 - Smartbills keeps each key for 24 hours.
-- A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice. For [Find the receipt of a transaction](/enrichment/reference/find-receipt), it returns the transaction as it is now: use it when the connection drops.
+- A retry with the same key and the same body returns the first answer, with `Idempotent-Replayed: true`. Nothing is done twice.
+- One exception: a retry of [Find the receipt of a transaction](/enrichment/reference/find-receipt) returns the transaction as it is now, not the first answer. If the connection drops, retry to get the result.
+- `clientReference` is a different protection. It is your own ID for the transaction and does not expire with the key: sending it again returns the transaction you already sent.
 - The same key with a different body answers `409` with `IDEMPOTENCY_KEY_REUSED`.
 - A retry while the first request still runs answers `409` with `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Wait and retry with the same key.
 - A missing key answers `400` with `IDEMPOTENCY_KEY_REQUIRED`.

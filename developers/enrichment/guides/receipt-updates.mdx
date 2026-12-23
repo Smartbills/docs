@@ -92,4 +92,4 @@ Smartbills tells every card platform that has the receipt. A withdrawal is final
 
 Smartbills can ask you again for a receipt you returned. It calls [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt)`?merchantId=` with the merchant ID. Answer with the receipt as it now stands, in the same shape as the `PUT` above.
 
-Answer `404` if you do not know the receipt. Answer `410` if you withdrew it: Smartbills then treats it as withdrawn for everyone who has it. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.
+Answer `404` if you do not know the receipt. Answer `410` if you withdrew it. Neither answer withdraws the receipt, so an error on your side cannot take it away from anyone: only [Withdraw a receipt](/enrichment/reference/withdraw-receipt) does. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.

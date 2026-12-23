@@ -61,7 +61,7 @@ sequenceDiagram
 
 - **Le reçu arrive en temps réel quand c’est possible.** Quand la vente n’est pas finale ou que son fournisseur est lent, le résultat arrive plutôt par webhook signé. Vous le recevez d’une façon ou de l’autre, jamais des deux.
 - **L’envoi des transactions est automatique.** Les plateformes de cartes envoient les transactions à partir de leurs propres données, par exemple à la comptabilisation. Une requête ne contient jamais de texte libre ni d’autre saisie du titulaire, et n’est jamais envoyée parce qu’un titulaire a posé une question ou touché un bouton.
-- **Smartbills conserve le moins possible.** Toutes les données de vente restent chez le fournisseur. Smartbills détient les valeurs de routage inscrites par chaque fournisseur et les identifiants des produits qu’il vend, jamais qui les a achetés.
+- **Smartbills conserve le moins possible.** Les ventes d’un fournisseur restent dans son propre système : Smartbills reçoit un reçu à la fois, seulement pour une transaction envoyée par une plateforme de cartes. Il détient aussi les valeurs de routage inscrites par chaque fournisseur, et les identifiants des produits de ces reçus.
 - **Les fournisseurs ne signalent que l’utile.** Un fournisseur envoie les mises à jour des reçus qu’il a renvoyés, jamais celles de ses autres ventes, et ne sait jamais qui les détient.
 - **Personne ne devine.** Quand plus d’une vente correspond, la réponse est `MULTIPLE_FOUND`, avec un nombre et sans reçu. Un reçu erroné envoyé à la banque de quelqu’un d’autre est la seule défaillance sans remède.
 - **Les plateformes de cartes ne savent jamais quel fournisseur sert un marchand**, ni l’identifiant de marchand du fournisseur, ni qu’un marchand s’est retiré. Tous ces cas leur arrivent comme `NOT_ROUTABLE`.

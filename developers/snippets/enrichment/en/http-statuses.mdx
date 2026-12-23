@@ -12,7 +12,7 @@
 | **403** | Forbidden | The token lacks the scope, the client has the wrong role, production access is not approved, or the operation is sandbox only. | No |
 | **404** | Not found | No such resource for this client, or no such path. | No |
 | **409** | Conflict | The resource is not in a state that allows this, or the idempotency key clashes. | After reading the resource again |
-| **410** | Gone | You deleted the receipt, its provider withdrew it, or it can no longer be asked for. On the endpoints you host: the receipt no longer exists. | No |
+| **410** | Gone | The provider withdrew the receipt, or it can no longer be asked for. On the endpoints you host: you no longer have the receipt. | No |
 | **412** | Precondition failed | If-Match does not match the current ETag. | After reading the resource again |
 | **413** | Payload too large | Over a size or item-count limit. | No, split it |
 | **415** | Unsupported media type | Wrong Content-Type. | No |

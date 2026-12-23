@@ -209,7 +209,7 @@ Mark the sale as shared. It tells you later whether to report a refund.
 | No sale | `NOT_FOUND`, `NO_MATCHING_SALE` | Stops |
 | The tab is still open, or the store is offline | `NOT_FOUND`, `NOT_READY` | Asks again |
 | The sale was voided | `NOT_FOUND`, `VOIDED` | Stops |
-| A merchant you do not serve | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Removes the merchant |
+| A merchant you do not serve | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Stops searching this merchant for an hour |
 | You are overloaded, or your system failed | HTTP `429`, `500` or `503` | Asks again |
 
 <Warning>
@@ -346,7 +346,7 @@ The receipt went to the wrong transaction, or the sale was voided after you retu
 
 <SdkWithdrawReceipt />
 
-Keep the sale, marked as withdrawn: from now on you answer `410` when Smartbills asks for that receipt.
+Keep the sale, marked as withdrawn: if Smartbills asks for that receipt, answer `410`.
 
 ### An opt-out
 

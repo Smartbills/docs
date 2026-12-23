@@ -12,7 +12,7 @@ For receipt providers. You host three endpoints under one HTTPS base URL, regist
 | Endpoint | Required | Purpose | Timeout |
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/enrichment/reference/hosted-receipt-search) | Must | Smartbills asks for the receipt of one transaction, already routed to one of your merchants. | 2.5 s |
-| [`GET {baseUrl}/health`](/enrichment/reference/hosted-health) | Must | Answers `UP`, `DEGRADED` or `DOWN` with your clock. For monitoring only. | 1 s |
+| [`GET {baseUrl}/health`](/enrichment/reference/hosted-health) | Must | Answers `UP`, `DEGRADED` or `DOWN` with your clock. Must be `UP` to register. | 1 s |
 | [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt) | Must | Smartbills fetches a receipt you returned, as it now stands. | 2.5 s |
 
 Searches and receipt fetches carry a token to [verify](/enrichment/guides/verify-smartbills-token). All three endpoints must ignore fields they do not know.
@@ -160,7 +160,7 @@ app.get('/smartbills/health', (_req, res) => res.json(health('UP')));
 
 `GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of more than 30 seconds.
 
-Smartbills calls it every 30 minutes, when you register your endpoint, and when someone checks your endpoint in the console. It is for monitoring only: it never takes you out of routing. Only failed searches do, briefly. Your availability is measured from real searches.
+Smartbills calls it every 30 minutes, when you register your endpoint, and when someone checks your endpoint in the console. It must answer `UP` for your endpoint to be accepted. After that it only informs: a bad answer never stops your searches. Only failed searches do, briefly. Your availability is measured from real searches.
 
 ## Register the endpoint
 
