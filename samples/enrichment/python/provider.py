@@ -13,7 +13,7 @@ from smartbills_receipt_provider import API_VERSION, ReceiptProviderClient
 smartbills = ReceiptProviderClient(
     client_id=os.environ["SMARTBILLS_CLIENT_ID"],
     key_id=os.environ["SMARTBILLS_KEY_ID"],
-    private_key=open("keys/smartbills-private-key.pem", "rb").read(),
+    private_key=os.environ["SMARTBILLS_PRIVATE_KEY"].encode(),
     environment_name="sandbox",
 )
 # [end setup]

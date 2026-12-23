@@ -13,7 +13,7 @@ The API version is a date, sent in the `Smartbills-Version` header, not in the p
 - Every response echoes the version that served it.
 - Within one version, Smartbills only adds: new optional fields, new enum values, new endpoints. Ignore what you do not know.
 - Breaking changes come in a new dated version. When a version is deprecated, you have 6 months to move.
-- Smartbills sends its version to the provider in the same header. A provider that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
+- Smartbills calls a provider with the `version` of its registered endpoint, in the same header. To change version, serve both, then [register the endpoint](/enrichment/reference/put-endpoint) again with the new one. A provider that does not serve it answers `400` with `UNSUPPORTED_VERSION`.
 
 Some enums are open: `TransactionReason` says so. Fall back on `status` for a value you do not know.
 

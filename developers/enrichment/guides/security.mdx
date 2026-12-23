@@ -54,6 +54,10 @@ Only Smartbills can make a search your endpoint accepts, as long as you [check i
 2. Write to [support@smartbills.ca](mailto:support@smartbills.ca) within 1 hour.
 3. [Withdraw](/enrichment/reference/withdraw-receipt) the receipts that should not have been sent.
 
+## Addresses Smartbills calls
+
+Your endpoint, your webhook and the files you link to must be on public addresses, over HTTPS. Smartbills refuses a name that points to a private network, and never follows a redirect: give the final address.
+
 ## Before production
 
 - [ ] The private key is in a secrets manager or a hardware module, not in your code.

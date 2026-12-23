@@ -172,7 +172,7 @@ Pour vérifier une livraison :
 2. Refusez la livraison si `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
 3. Calculez le HMAC-SHA256 de l’horodatage, d’un point et du corps brut avec votre secret de signature, puis encodez-le en base64.
 4. Comparez-le à `X-Smartbills-Signature-V2` en temps constant. Refusez la livraison s’ils diffèrent.
-5. Ignorez l’événement si vous avez déjà traité son `X-Smartbills-Event-Id`.
+5. Ignorez l’événement si vous l’avez déjà. Utilisez l’`id` du corps, que la signature couvre; l’en-tête `X-Smartbills-Event-Id` n’est pas signé.
 
 ```js Node.js
 import crypto from 'node:crypto';
@@ -180,7 +180,7 @@ import crypto from 'node:crypto';
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
   const sig = headers['x-smartbills-signature-v2'] || '';
-  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);

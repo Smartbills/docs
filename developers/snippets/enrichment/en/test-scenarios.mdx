@@ -7,6 +7,6 @@
 | `NOT_READY` | The open tab TST002, 18.00 CAD, with the tip pending. | NOT_FOUND with reason NOT_READY. |
 | `MULTIPLE_FOUND` | TST003, 10.00 CAD, which two of your sales fit equally well. | MULTIPLE_FOUND with candidateCount of 2 or more, and no receipt. |
 | `MERCHANT_UNKNOWN` | The TST001 search, for a merchant ID you do not serve. | NOT_FOUND with reason MERCHANT_UNKNOWN. |
-| `INVALID_TOKEN` | The TST001 search with a bearer token that is not a valid Smartbills token. | 401, and no search runs. |
+| `INVALID_TOKEN` | The TST001 search nine times, each with one thing wrong in the token: not a token, another signing key, expired, another `iss`, `aud`, `htm`, `htu` or `body_sha256`, and a `jti` used before. | 401 each time, and no search runs. |
 | `SAME_SEARCH_ID_RETRY` | The TST001 search twice, with the same searchId. | The same answer both times. |
 | `UNKNOWN_FIELDS` | The TST001 search with fields your code does not know. | The fields are ignored and the answer is normal. |

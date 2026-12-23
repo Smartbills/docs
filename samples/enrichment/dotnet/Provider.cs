@@ -8,7 +8,7 @@ var smartbills = new ReceiptProviderClient(new ReceiptProviderClientOptions
     {
         ClientId = Environment.GetEnvironmentVariable("SMARTBILLS_CLIENT_ID")!,
         KeyId = Environment.GetEnvironmentVariable("SMARTBILLS_KEY_ID")!,
-        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(File.ReadAllText("keys/smartbills-private-key.pem")),
+        PrivateKey = ClientCredentialsOptions.LoadPrivateKey(Environment.GetEnvironmentVariable("SMARTBILLS_PRIVATE_KEY")!),
     },
 });
 // [end setup]

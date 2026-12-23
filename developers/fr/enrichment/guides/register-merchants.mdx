@@ -129,7 +129,7 @@ sequenceDiagram
     [Commencez une importation](/fr/enrichment/reference/create-merchant-import) avec `compression` `NONE` ou `GZIP`.
   </Step>
   <Step title="Téléverser le fichier">
-    Téléversez-le vers `upload.url` avec la `upload.method` et les `upload.headers` reçus, tels quels, avant `upload.expiresAt`. Une importation `GZIP` envoie les octets du `.gz` avec `Content-Type` `application/gzip` et sans `Content-Encoding`. Le fichier contient une opération par ligne : `UPSERT` ajoute ou modifie un marchand, `DELETE` le retire. Un marchand absent du fichier reste tel quel : un fichier incomplet ne retire donc jamais personne.
+    Téléversez-le vers `upload.url` avec la `upload.method` et les `upload.headers` reçus, tels quels, avant `upload.expiresAt`. Une importation `GZIP` envoie les octets du `.gz` avec `Content-Type` `application/gzip` et sans `Content-Encoding`. Le fichier contient une opération par ligne : `UPSERT` ajoute ou modifie un marchand, `DELETE` le retire. Un marchand absent du fichier reste tel quel : un fichier incomplet ne retire donc jamais personne. Votre jeton d’accès est vérifié au début du téléversement : un long téléversement n’est donc pas coupé quand le jeton expire. Un téléversement interrompu recommence du début.
 
     Le traitement démarre tout seul une fois le fichier reçu. L’importation passe de `AWAITING_UPLOAD` à `PROCESSING`, puis `COMPLETED`. Elle peut aussi finir `FAILED` (rien n’a été appliqué; `failure` dit pourquoi), `CANCELLED` ou `EXPIRED`.
   </Step>

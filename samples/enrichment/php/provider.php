@@ -7,7 +7,7 @@ use Smartbills\ReceiptProvider\ReceiptProviderClient;
 $smartbills = new ReceiptProviderClient(
     getenv('SMARTBILLS_CLIENT_ID'),
     getenv('SMARTBILLS_KEY_ID'),
-    file_get_contents('keys/smartbills-private-key.pem'),
+    getenv('SMARTBILLS_PRIVATE_KEY'),
     Environment::sandbox(),
 );
 // [end setup]

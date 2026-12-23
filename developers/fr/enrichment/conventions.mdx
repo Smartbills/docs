@@ -13,7 +13,7 @@ La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Versi
 - Chaque réponse renvoie la version qui l’a servie.
 - Dans une même version, Smartbills ne fait qu’ajouter : nouveaux champs facultatifs, nouvelles valeurs d’énumération, nouveaux points de terminaison. Ignorez ce que vous ne connaissez pas.
 - Les changements incompatibles arrivent dans une nouvelle version datée. Quand une version est dépréciée, vous avez 6 mois pour migrer.
-- Smartbills envoie sa version au fournisseur dans le même en-tête. Un fournisseur qui ne la sert pas répond `400` avec `UNSUPPORTED_VERSION`.
+- Smartbills appelle un fournisseur avec la `version` de son point de terminaison inscrit, dans le même en-tête. Pour en changer, servez les deux, puis [inscrivez de nouveau le point de terminaison](/fr/enrichment/reference/put-endpoint) avec la nouvelle. Un fournisseur qui ne la sert pas répond `400` avec `UNSUPPORTED_VERSION`.
 
 Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous sur `status` pour une valeur inconnue.
 

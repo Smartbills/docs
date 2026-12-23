@@ -35,7 +35,7 @@ sequenceDiagram
 
 <Steps>
   <Step title="Keep the raw body and the full URL">
-    `body_sha256` covers the bytes Smartbills sent: hash them before your framework parses or re-serializes the JSON. `htu` is the full URL Smartbills called, so rebuild it from your registered `baseUrl` plus the path and query you received, rather than from a `Host` header a proxy may rewrite. On a receipt fetch, `htu` ends with `?merchantId=` and the merchant ID. Smartbills also sends a token on `GET /health`, with no `body_sha256`: the same check passes it.
+    `body_sha256` covers the bytes Smartbills sent: hash them before your framework parses or re-serializes the JSON. `htu` is the full URL Smartbills called, so rebuild it from your registered `baseUrl` plus the path and query you received, rather than from a `Host` header a proxy may rewrite. Compare it before decoding anything: Smartbills encodes special characters in IDs with uppercase hexadecimal, such as `%2F`, so your proxy must pass the path and query on unchanged. On a receipt fetch, `htu` ends with `?merchantId=` and the merchant ID. Smartbills also sends a token on `GET /health`, with no `body_sha256`: the same check passes it.
   </Step>
   <Step title="Fetch and cache the keys">
     Fetch the JWKS of the environment. Cache it for up to 24 hours. When a token names a `kid` you do not have, fetch the set again once, then refuse the token if the `kid` is still missing. Keys can then rotate without any change on your side.
@@ -82,6 +82,7 @@ export async function verifySmartbillsCall({ authorization, method, pathAndQuery
     throw new Unauthorized(`Token refused: ${err.code || err.message}`);
   }
 
+  if (payload.exp - payload.iat > 60) throw new Unauthorized('The token lives longer than 60 seconds');
   if (payload.htm !== method) throw new Unauthorized('htm does not match');
   if (payload.htu !== BASE_URL + pathAndQuery) throw new Unauthorized('htu does not match');
 
@@ -93,7 +94,10 @@ export async function verifySmartbillsCall({ authorization, method, pathAndQuery
   }
 
   const now = Math.floor(Date.now() / 1000);
-  for (const [jti, exp] of seenJti) if (exp + 60 < now) seenJti.delete(jti);
+  for (const [jti, exp] of seenJti) {
+    if (exp + 60 >= now) break; // oldest first: the rest are newer
+    seenJti.delete(jti);
+  }
   if (seenJti.has(payload.jti)) throw new Unauthorized('jti replayed');
   seenJti.set(payload.jti, payload.exp);
   return payload;
@@ -146,6 +150,7 @@ public sealed class SmartbillsTokenVerifier(HttpClient http, string issuer, stri
         if (!result.IsValid) return $"Token refused: {result.Exception?.Message}";
 
         var jwt = (JsonWebToken)result.SecurityToken;
+        if (jwt.ValidTo - jwt.IssuedAt > TimeSpan.FromSeconds(60)) return "The token lives longer than 60 seconds";
         if (jwt.GetClaim("htm").Value != method) return "htm does not match";
         if (jwt.GetClaim("htu").Value != baseUrl + pathAndQuery) return "htu does not match";
         var hasHash = jwt.TryGetPayloadValue<string>("body_sha256", out var bodyHash);

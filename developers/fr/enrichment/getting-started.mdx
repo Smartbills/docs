@@ -47,7 +47,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] Appelez [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) depuis votre traitement des transactions, avec votre propre `clientReference` et une `Idempotency-Key` par transaction. Utilisez [Trouver les reçus de 100 transactions au plus](/fr/enrichment/reference/find-receipts) pour un rattrapage.
     - [ ] [Mettez la transaction à jour](/fr/enrichment/reference/update-transaction) quand elle change avant que son reçu soit trouvé : elle est réglée, un pourboire s’ajoute. Voir le [cycle de vie d’une transaction par carte](/fr/enrichment/guides/card-lifecycle).
     - [ ] Hébergez un point de terminaison de webhook et inscrivez son URL dans la [console développeur](https://developers.smartbills.io) (la page Webhooks de votre intégration) avant d’envoyer des transactions. Conservez le secret de signature, affiché une seule fois.
-    - [ ] Vérifiez `X-Smartbills-Signature-V2`, refusez les livraisons de plus de 5 minutes, dédoublonnez sur `X-Smartbills-Event-Id`. Voir [webhooks et événements](/fr/enrichment/guides/webhooks-and-events).
+    - [ ] Vérifiez `X-Smartbills-Signature-V2`, refusez les livraisons de plus de 5 minutes, dédoublonnez sur l’`id` du corps. Voir [webhooks et événements](/fr/enrichment/guides/webhooks-and-events).
     - [ ] Conservez le reçu. Servez-vous de `match.confidence` pour décider comment rattacher le reçu.
     - [ ] Traitez chaque statut final : `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` et `CANCELLED`, et chaque [raison](/fr/enrichment/codes-and-formats#raisons-des-transactions).
     - [ ] Traitez `receipt.updated`, qui remplace le reçu conservé, et `receipt.revoked`, qui le supprime.

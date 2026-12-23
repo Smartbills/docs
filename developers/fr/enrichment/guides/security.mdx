@@ -54,6 +54,10 @@ Seul Smartbills peut faire une recherche que votre point de terminaison accepte,
 2. Écrivez à [support@smartbills.ca](mailto:support@smartbills.ca) dans l’heure.
 3. [Retirez](/fr/enrichment/reference/withdraw-receipt) les reçus qui n’auraient pas dû être envoyés.
 
+## Les adresses que Smartbills appelle
+
+Votre point de terminaison, votre webhook et les fichiers que vous liez doivent être à des adresses publiques, en HTTPS. Smartbills refuse un nom qui mène à un réseau privé, et ne suit jamais une redirection : donnez l’adresse finale.
+
 ## Avant la production
 
 - [ ] La clé privée est dans un gestionnaire de secrets ou un module matériel, pas dans votre code.

@@ -32,7 +32,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
   </Step>
   <Step title="Deduplicate">
-    Skip the event if you already have its `X-Smartbills-Event-Id` with the same `data.updatedAt`. Deliveries are at least once. A [redelivered](/enrichment/reference/redeliver-event) event keeps its ID but carries the transaction as it is now, so compare both. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
+    Skip the event if you already have its `id` with the same `data.updatedAt`. Read both from the body: the signature covers it, not the `X-Smartbills-Event-Id` header. Deliveries are at least once. A [redelivered](/enrichment/reference/redeliver-event) event keeps its ID but carries the transaction as it is now, so compare both. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
   </Step>
   <Step title="Answer quickly">
     Store the event and answer `2XX`. Do the slow work after you answer.
@@ -52,19 +52,17 @@ const app = express();
 app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
   const ts = req.get('x-smartbills-timestamp');
   const sig = req.get('x-smartbills-signature-v2') || '';
-  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
+  if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
 
-  const expected = crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64');
-  const ok = sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-  if (!ok) return res.sendStatus(401);
+  const given = Buffer.from(sig);
+  const expected = Buffer.from(crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64'));
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.sendStatus(401);
 
   const event = JSON.parse(req.body.toString('utf8'));
-  const key = `${req.get('x-smartbills-event-id')}:${event.data.updatedAt}`;
-  if (await events.seen(key)) return res.sendStatus(200); // a repeat delivery
-
-  await events.store(key, event);
+  const key = `${event.id}:${event.data.updatedAt}`;
+  const isNew = await events.insertIfAbsent(key, event); // one atomic insert, on a unique key
   res.sendStatus(200);
-  queue.push(key); // process after answering
+  if (isNew) queue.push(key); // process after answering
 });
 ```
 
@@ -86,8 +84,8 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
         return Results.Unauthorized();
 
-    var updatedAt = JsonDocument.Parse(body).RootElement.GetProperty("data").GetProperty("updatedAt").GetString();
-    var key = $"{req.Headers["X-Smartbills-Event-Id"]}:{updatedAt}";
+    var root = JsonDocument.Parse(body).RootElement;
+    var key = $"{root.GetProperty("id").GetString()}:{root.GetProperty("data").GetProperty("updatedAt").GetString()}";
     if (await events.TryStoreAsync(key, body)) await events.EnqueueAsync(key);
     return Results.Ok();
 });
@@ -122,6 +120,17 @@ Every `FOUND` carries `match.rule` and `match.confidence`, which Smartbills sets
 | `LIKELY` | Card digits, or a bank amount, with the date. | Store it, and ask the cardholder to confirm it belongs to the transaction before you attach it or use it in an expense. |
 
 Asking the cardholder to confirm a `LIKELY` receipt is about a receipt you already hold. It never sends a transaction.
+
+## Show the receipt
+
+You do not have to build a page. `receipt.hostedUrl` opens one that Smartbills hosts, in English or French to match the `locale` you sent with the transaction.
+
+- It needs no sign-in, so anyone who has the link can open it. Show it only to the cardholder.
+- It works for 30 days. [Get the receipt again](/enrichment/reference/get-receipt) for a new link.
+- It always shows the receipt as it is now: a refund appears without a new link, and a withdrawn receipt closes at once.
+- It leaves out travellers' names and the original file, and loads nothing from the store.
+
+To build your own page instead, everything on it is in `receipt`.
 
 ## When a receipt changes
 

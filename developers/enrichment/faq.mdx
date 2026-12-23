@@ -29,6 +29,9 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
   <Accordion title="Where do we set our webhook URL?">
     In the [developer console](https://developers.smartbills.io), on the Webhooks page of each integration. The signing secret is shown once, when you first save the URL, and you can rotate it there.
   </Accordion>
+  <Accordion title="Do we have to build a page to show the receipt?">
+    No. `receipt.hostedUrl` opens a page Smartbills hosts, in English or French, for 30 days. See [show the receipt](/enrichment/guides/webhooks-and-events#show-the-receipt).
+  </Accordion>
   <Accordion title="Can we get the original receipt, such as the PDF?">
     Yes, when its provider has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour, so anyone who has it can open the file: save the file, and never store or share the link. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
   </Accordion>

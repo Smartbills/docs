@@ -29,6 +29,9 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
   <Accordion title="Où inscrire notre URL de webhook?">
     Dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de chaque intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL, et vous pouvez le renouveler au même endroit.
   </Accordion>
+  <Accordion title="Faut-il construire une page pour afficher le reçu?">
+    Non. `receipt.hostedUrl` ouvre une page hébergée par Smartbills, en français ou en anglais, pendant 30 jours. Voir [afficher le reçu](/fr/enrichment/guides/webhooks-and-events#afficher-le-reçu).
+  </Accordion>
   <Accordion title="Peut-on obtenir le reçu d’origine, comme le PDF?">
     Oui, quand son fournisseur l’a : `receipt.attachment` contient un lien vers le PDF ou l’image que le client a reçu. Le lien fonctionne sans jeton pendant 1 heure : toute personne qui l’a peut ouvrir le fichier. Enregistrez le fichier, et ne conservez ni ne partagez jamais le lien. [Obtenez le reçu de nouveau](/fr/enrichment/reference/get-receipt) pour en avoir un autre.
   </Accordion>

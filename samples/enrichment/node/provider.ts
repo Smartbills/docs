@@ -3,8 +3,8 @@ import type { Receipt } from '@smartbills/receipt-provider-sdk';
 declare const sale: unknown;
 declare function buildReceipt(sale: unknown): Receipt;
 
-// [start setup]
 import { readFileSync } from 'node:fs';
+// [start setup]
 import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider-sdk';
 
 const smartbills = new ReceiptProviderClient({
@@ -12,7 +12,7 @@ const smartbills = new ReceiptProviderClient({
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
     keyId: process.env.SMARTBILLS_KEY_ID!,
-    privateKey: readFileSync('keys/smartbills-private-key.pem', 'utf8'),
+    privateKey: process.env.SMARTBILLS_PRIVATE_KEY!,
   },
 });
 // [end setup]

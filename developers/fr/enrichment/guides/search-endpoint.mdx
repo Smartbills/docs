@@ -121,7 +121,7 @@ Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps 
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
+import { API_VERSION, health, problem, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // votre propre code
 
 const app = express();
@@ -130,6 +130,7 @@ const verifier = new SmartbillsTokenVerifier({ baseUrl: 'https://pos.example.com
 app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
   const call = await verifier.verify({ authorization: req.header('authorization'), method: 'POST', pathAndQuery: '/receipts/search', body: req.body });
   if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+  if (req.header('smartbills-version') !== API_VERSION) return res.status(400).type('application/problem+json').json(problem(400, 'UNSUPPORTED_VERSION', 'Unsupported version'));
 
   const request = JSON.parse(req.body.toString());
   const saved = await answers.find(request.searchId);
@@ -151,7 +152,18 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
 });
 
-app.get('/smartbills/health', (_req, res) => res.json(health('UP')));
+app.get('/smartbills/health', async (req, res) => {
+  const call = await verifier.verify({ authorization: req.header('authorization'), method: 'GET', pathAndQuery: '/health', body: null });
+  if (!call.ok) return res.status(401).type('application/problem+json').json(unauthorizedProblem());
+
+  const status = await sales.canSearch() ? 'UP' : 'DOWN';
+  res.status(status === 'UP' ? 200 : 503).json(health(status));
+});
+
+app.use((error, _req, res, _next) => { // Express 5 envoie les erreurs ici : répondez 500 aussitôt, et Smartbills redemande
+  console.error(error);
+  res.status(500).type('application/problem+json').json(problem(500, 'INTERNAL_SERVER_ERROR', 'Internal server error'));
+});
 ```
 
 `sales.js` est votre propre code : vos marchands, vos ventes et les réponses gardées. Les [projets de départ](/fr/enrichment/sdks) en contiennent un exemple complet dans six langages.

@@ -4012,6 +4012,16 @@ components:
         returns:
           $ref: '#/components/schemas/ReturnPolicy'
           description: Whether what was bought can be returned. An item with its own `returns` follows that instead.
+        hostedUrl:
+          type: string
+          readOnly: true
+          description: |
+            **When you get receipts**: a page Smartbills hosts, to show the receipt to the cardholder without building
+            one. It opens without a token, in English or French to match the transaction's `locale`, and works for 30
+            days; get the receipt again for a new one. It shows the receipt as it is when opened, and closes when the
+            receipt is withdrawn. Anyone who has the link can open it.
+
+            **When you provide receipts**: leave it out. Only Smartbills sets it.
         attachment:
           $ref: '#/components/schemas/Attachment'
           description: The original receipt, as the customer got it.
@@ -4202,7 +4212,8 @@ components:
             receipt again for a new one.
 
             **When you provide receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
-            signing in. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
+            signing in. The file follows the same rules as the receipt: no customer contact details, address or loyalty
+            number. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
             stop working 24 hours later: a signed, temporary one is best. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
@@ -4474,6 +4485,7 @@ components:
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
           returns: { type: FINAL_SALE }
+          hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
           attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
         deadlineAt: "2026-11-19T08:12:44Z"
         createdAt: "2026-11-16T08:12:44Z"
@@ -4501,6 +4513,7 @@ components:
         total: { amount: "27.61", currency: CAD }
         taxesIncluded: false
         returns: { type: FINAL_SALE }
+        hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
         attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
     TransactionCancelled:
       value:
@@ -4550,6 +4563,7 @@ components:
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
             returns: { type: FINAL_SALE }
+            hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
             attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
           deadlineAt: "2026-11-19T08:12:44Z"
           createdAt: "2026-11-16T08:12:44Z"
@@ -4607,6 +4621,7 @@ components:
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
             returns: { type: FINAL_SALE }
+            hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
             attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
             refunds:
               - id: rf_1

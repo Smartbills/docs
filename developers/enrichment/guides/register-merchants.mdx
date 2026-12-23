@@ -129,7 +129,7 @@ sequenceDiagram
     [Start a merchant import](/enrichment/reference/create-merchant-import) with `compression` `NONE` or `GZIP`.
   </Step>
   <Step title="Upload the file">
-    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one operation per line: `UPSERT` adds or updates a merchant, `DELETE` removes it. A merchant the file does not mention stays as it is, so an incomplete file never removes anyone.
+    Upload it to `upload.url` with the `upload.method` and `upload.headers` you received, as they are, before `upload.expiresAt`. A `GZIP` import sends the `.gz` bytes with `Content-Type` `application/gzip` and no `Content-Encoding`. The file holds one operation per line: `UPSERT` adds or updates a merchant, `DELETE` removes it. A merchant the file does not mention stays as it is, so an incomplete file never removes anyone. Your access token is checked when the upload starts, so a long upload is not cut off when the token expires. An interrupted upload starts over from the beginning.
 
     Processing starts by itself once the file is received. The import moves from `AWAITING_UPLOAD` to `PROCESSING`, then `COMPLETED`. It can also end `FAILED` (nothing was applied; `failure` says why), `CANCELLED` or `EXPIRED`.
   </Step>

@@ -195,9 +195,13 @@ Quand un panier a des articles de plusieurs vendeurs, mettez plutôt `seller` su
 
 Les plateformes de cartes ne voient jamais votre adresse : elles reçoivent un lien Smartbills vers la copie que Smartbills garde. Smartbills lit votre fichier juste après l’envoi du reçu : une adresse signée temporaire suffit. Laissez-la fonctionner 24 heures, au cas où Smartbills devrait réessayer.
 
+<Warning>
+Le fichier suit les mêmes règles que le reçu. Un reçu imprimé montre souvent le nom, l’adresse, le téléphone ou le numéro de fidélité du client : envoyez une version sans ces renseignements, ou omettez `attachment`.
+</Warning>
+
 ## Les règles vérifiées par Smartbills
 
-Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive à la plateforme de cartes comme `FAILED` avec `RECEIPT_INVALID`, et paraît dans votre [journal des recherches](/fr/enrichment/reference/list-searches) comme `REJECTED`, avec les raisons.
+Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive à la plateforme de cartes comme `FAILED` avec `RECEIPT_INVALID`, et paraît dans votre [journal des recherches](/fr/enrichment/reference/list-searches) comme `REJECTED`, avec les raisons. Smartbills ne le redemande pas : surveillez ce journal, car une erreur dans vos reçus se répète à chaque vente jusqu’à ce que vous la corrigiez.
 
 | Règle | Code d’erreur de champ |
 | --- | --- |
