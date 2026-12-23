@@ -45,7 +45,7 @@ Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la v
 La recherche porte `direction` `CREDIT` et un montant positif, `91.98`.
 
 - **Remboursé sur une autre carte.** Les quatre derniers chiffres du crédit ne sont pas ceux du paiement de la vente, et la carte appartient peut-être à quelqu’un d’autre. Répondez `NO_MATCHING_SALE`.
-- **Remboursé comptant ou en crédit en magasin.** Aucune carte n’est créditée, donc aucune recherche n’arrive. Envoyez quand même la nouvelle version du reçu de la vente, avec le remboursement dans `refunds[]` et sans `paymentId`.
+- **Remboursé comptant ou en crédit en magasin.** Aucune carte n’est créditée, donc aucune recherche n’arrive. Mettez quand même le reçu de la vente à jour, avec le remboursement dans `refunds[]` et sans `paymentId`.
 
 ## Cartes-cadeaux et autres modes de paiement
 
@@ -88,6 +88,6 @@ Mettez dans le `paymentId` de l’échange, et dans le `match.paymentId` de votr
 - **Avant la recherche.** Répondez `NOT_FOUND` avec `VOIDED`.
 - **Après avoir répondu `FOUND`.** Le client n’a jamais été débité, donc le reçu doit disparaître : [retirez-le](/fr/enrichment/reference/withdraw-receipt). Chaque plateforme de cartes qui le détient reçoit `receipt.revoked` et supprime sa copie.
 - **Un article annulé avant le paiement.** Omettez-le. Le reçu montre ce qui a été vendu.
-- **Annulée après le règlement du paiement.** C’est un remboursement, pas une annulation : envoyez une nouvelle version avec `refunds[]`.
+- **Annulée après le règlement du paiement.** C’est un remboursement, pas une annulation : mettez le reçu à jour avec `refunds[]`.
 
 Un retrait est définitif. Si vous ne savez pas encore si le débit sera réglé, attendez la réponse de votre processeur.

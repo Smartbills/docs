@@ -112,8 +112,8 @@ function addSamples() {
         if (id === 'setup') continue;
         // The client's setup is in the authentication guide (the sdk-setup snippets).
         // A hosted endpoint is your own code: the first sample sets up the verifier the others use.
-        const intro = file !== 'hosted' ? `${l.comment} smartbills is the SDK client: see Authentication.\n`
-          : id === 'hostedReceiptSearch' ? '' : `${l.comment} The setup is in the sample of Search for a receipt.\n`;
+        const intro = file !== 'hosted' ? ''
+          : id === 'hostedReceiptSearch' ? '' : '';
         (samples[id] ||= []).push({ ...l, source: intro + body, body });
       }
     }
@@ -174,8 +174,8 @@ for (const [name, item] of Object.entries(spec.webhooks || {})) {
   for (const m of METHODS) if (item[m]) ops.push({ kind: 'webhook', key: name, method: m, op: item[m] });
 }
 const HOSTED_TITLES = {
-  en: { hostedReceiptSearch: 'Search for a receipt', hostedGetReceipt: 'Get the current version of a receipt', hostedHealth: 'Report health' },
-  fr: { hostedReceiptSearch: 'Chercher un reçu', hostedGetReceipt: 'Obtenir la version actuelle d’un reçu', hostedHealth: 'Indiquer son état' },
+  en: { hostedReceiptSearch: 'Search for a receipt', hostedGetReceipt: 'Get a receipt again', hostedHealth: 'Report health' },
+  fr: { hostedReceiptSearch: 'Chercher un reçu', hostedGetReceipt: 'Obtenir de nouveau un reçu', hostedHealth: 'Indiquer son état' },
 };
 const FR_TITLES = {
   createAccessToken: 'Obtenir un jeton d’accès',
@@ -204,7 +204,7 @@ const FR_TITLES = {
   confirmMerchantImport: 'Confirmer une suppression importante',
   cancelMerchantImport: 'Annuler une importation en cours',
   listSearches: 'Lister les recherches qui vous ont été envoyées',
-  updateReceipt: 'Envoyer une nouvelle version d’un reçu',
+  updateReceipt: 'Mettre un reçu à jour',
   withdrawReceipt: 'Retirer un reçu',
   getJwks: 'Clés publiques de signature de Smartbills',
 };
@@ -582,7 +582,7 @@ const SCOPES_FR = {
   'receipts.merchants.write': 'Inscrire et retirer des marchands, faire des importations.',
   'receipts.merchants.read': 'Lire vos marchands et vos importations.',
   'receipts.searches.read': 'Lire le journal des recherches.',
-  'receipts.receipt_changes.write': 'Envoyer de nouvelles versions de reçus et en retirer.',
+  'receipts.receipt_changes.write': 'Mettre des reçus à jour et en retirer.',
 };
 const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',

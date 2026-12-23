@@ -9,7 +9,7 @@ For card platforms. [Sending a transaction](/enrichment/reference/find-receipt) 
 
 - the result of a transaction answered `202`, `PENDING`;
 - the result of every transaction in a batch, and of `CARDHOLDER_VIEW` and `DISPUTE` transactions unless Smartbills turned real time on for you;
-- the new versions of a receipt after a refund, an exchange or a correction, and its withdrawal.
+- a receipt that changed after a refund, an exchange or a correction, or its withdrawal.
 
 A result comes once: in the answer or by webhook. You need a webhook before you send anything: without one, the answer is `409` with `WEBHOOK_NOT_REGISTERED`.
 

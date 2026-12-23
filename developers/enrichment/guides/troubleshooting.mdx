@@ -79,7 +79,8 @@ Your searches log says which rule matched. Anything other than a reference, the 
 
 ## A refund does not show
 
-- Did you send the whole receipt with a higher `receiptVersion`? The same or a lower one is ignored, and still answers `204`.
+- Did you send the whole receipt, with the refund in `refunds[]`? The same receipt as before changes nothing, and still answers `204`.
+- Did an older receipt go out after it? The last one you send is the current one.
 - Did you send it before `watch.until`? After that date nobody is told.
 - Does the refund name its payment, with `paymentId`?
 - Did the call answer `422`? The reasons are in `errors`, and nothing was sent to anyone.

@@ -172,7 +172,7 @@ export async function findSales(merchantId, tx) {
 function found(rule, sale, tx) {
   if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
   if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
-  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx), version: sale.receiptVersion };
+  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx) };
 }
 ```
 

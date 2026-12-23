@@ -32,7 +32,7 @@ sequenceDiagram
     SB-->>EP: 202, PENDING
     Note over SB: Attend retryAfterSeconds, pourboire en attente
     SB->>RS: POST /receipts/search, tentative 2
-    RS-->>SB: FOUND, version 1 du reçu
+    RS-->>SB: FOUND, le reçu
     SB->>EP: receipt.found
     Note over EP: Conserve le reçu
 ```

@@ -116,7 +116,7 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 
 | Exigence | Champ | Comment le remplir |
 | --- | --- | --- |
-| Requis | `id` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous envoyez les nouvelles versions sous ce numéro. |
+| Requis | `id` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous mettez le reçu à jour sous ce numéro. |
 | Attendu | `orderNumber` | Le numéro de commande du magasin, tel qu’imprimé. Il peut resservir : seul `id` identifie un reçu. |
 | Requis | `date` | Le moment de la vente, avec décalage. |
 | Requis | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
@@ -258,7 +258,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
 
 - `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu.
 - `difference` est ce que le client a payé en plus, taxes comprises. Elle est négative quand de l’argent a été rendu, et `0.00` pour un échange sans écart de prix.
-- Envoyez la nouvelle version dès que la vente change : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+- Mettez le reçu à jour dès que la vente change : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
 
 ## Blocs sectoriels
 

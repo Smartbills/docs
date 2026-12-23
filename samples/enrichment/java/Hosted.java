@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 abstract class Hosted {
-    record Sale(int version, boolean withdrawn) {}
+    record Sale(boolean withdrawn) {}
 
     record Match(Sale sale, String rule, String paymentId) {}
 
@@ -21,7 +21,7 @@ abstract class Hosted {
 
     // [start hostedReceiptSearch]
     private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
-            "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+            "https://pos.example.com/smartbills",
             SmartbillsEnvironment.SANDBOX);
 
     private ResponseEntity<byte[]> json(int status, Object body) throws Exception {
@@ -36,14 +36,14 @@ abstract class Hosted {
         if (!call.ok()) return json(401, SearchAnswers.unauthorized());
 
         var request = SmartbillsJson.MAPPER.readValue(raw, SearchRequest.class);
-        var matches = findMatches(request.transaction()); // your sales, by the matching rules
+        var matches = findMatches(request.transaction());
 
         if (matches.isEmpty()) return json(200, SearchAnswers.notFound(request, SearchAnswers.NO_MATCHING_SALE));
-        if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size())); // never pick one
+        if (matches.size() > 1) return json(200, SearchAnswers.multipleFound(request, matches.size()));
 
         var match = matches.get(0);
-        saveWatch(match.sale(), request.watch().until()); // report its changes until then
-        return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId(), match.sale().version()));
+        saveWatch(match.sale(), request.watch().until());
+        return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
     }
     // [end hostedReceiptSearch]
 
@@ -51,7 +51,7 @@ abstract class Hosted {
     @GetMapping("/receipts/{receiptId}")
     public ResponseEntity<byte[]> getReceipt(@RequestHeader("Authorization") String authorization,
             @PathVariable String receiptId, @RequestParam String merchantId, HttpServletRequest http) throws Exception {
-        var path = http.getRequestURI() + "?" + http.getQueryString(); // relative to your baseUrl, query string included
+        var path = http.getRequestURI() + "?" + http.getQueryString();
         var call = verifier.verify(new SmartbillsTokenVerifier.IncomingCall(authorization, "GET", path, null));
         if (!call.ok()) return json(401, SearchAnswers.unauthorized());
 
@@ -59,14 +59,14 @@ abstract class Hosted {
         if (sale == null) return json(404, SearchAnswers.problem(404, "NOT_FOUND", "Not found", null));
         if (sale.withdrawn()) return json(410, SearchAnswers.problem(410, "RECEIPT_GONE", "Receipt gone", null));
 
-        return json(200, new ReceiptWrite(sale.version(), buildReceipt(sale)));
+        return json(200, new ReceiptFetchResponse(buildReceipt(sale)));
     }
     // [end hostedGetReceipt]
 
     // [start hostedHealth]
     @GetMapping("/health")
     public ResponseEntity<byte[]> health() throws Exception {
-        return json(200, SearchAnswers.health("UP", Instant.now())); // or DEGRADED; answer 503 with DOWN
+        return json(200, SearchAnswers.health("UP", Instant.now()));
     }
     // [end hostedHealth]
 }

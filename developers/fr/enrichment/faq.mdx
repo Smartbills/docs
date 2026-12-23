@@ -68,7 +68,7 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
     Les recherches attendent. Smartbills renvoie chacune jusqu’à l’échéance de sa transaction, 72 heures par défaut; après, elle se termine sans reçu. Quand vous répondez de nouveau, les nouvelles recherches reprennent en 5 minutes environ, et celles que vous avez manquées en une heure environ. Les changements que vous n’avez pas pu signaler, comme des remboursements, peuvent partir à votre retour : envoyez seulement la dernière version de chaque reçu.
   </Accordion>
   <Accordion title="Nos mises à jour peuvent arriver deux fois ou dans le désordre. Est-ce un problème?">
-    Non. Chaque version d’un reçu porte un `receiptVersion`, et Smartbills ignore celle qui n’est pas plus élevée que la dernière. Augmentez-le à chaque changement, et renvoyez la mise à jour jusqu’à recevoir `204`.
+    Non, si vous les envoyez dans l’ordre : le dernier reçu envoyé est le reçu actuel. Renvoyez-le jusqu’à recevoir `204`; le même reçu envoyé deux fois ne change rien.
   </Accordion>
   <Accordion title="Notre processeur ne nous donne pas les références du réseau ou de l’acquéreur. Peut-on quand même apparier?">
     Oui. Le code d’autorisation, les quatre derniers chiffres, la date et le montant suffisent pour un appariement `STRONG`; les six premiers et quatre derniers chiffres, avec la date et le total, pour un appariement `LIKELY`. Les références donnent des appariements `CERTAIN` : demandez-les à votre processeur. Pour voir ce que vous pouvez apparier aujourd’hui, [recherchez de vraies ventes de test](/fr/enrichment/testing#rechercher-une-de-vos-propres-ventes) dans le bac à sable.

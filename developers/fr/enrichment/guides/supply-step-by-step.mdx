@@ -49,7 +49,6 @@ create table sales (
   receipt_id    varchar(64)  not null,  -- ne change jamais
   sold_at       timestamptz  not null,  -- heure de la vente, pas du téléversement
   state         varchar(10)  not null,  -- OPEN, CLOSED, VOIDED
-  version       int          not null default 1,
   watched_until timestamptz,
   receipt       jsonb        not null,
   primary key (merchant_id, receipt_id)
@@ -177,7 +176,6 @@ Vous hébergez aussi une [vérification d’état](/fr/enrichment/reference/host
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
   "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentId": "pay_1" },
-  "receiptVersion": 1,
   "receipt": {
     "id": "rcpt_8f41c2",
     "orderNumber": "1042",
@@ -366,9 +364,9 @@ Relancez les scénarios avant `certifiedUntil`, et après chaque changement à v
 
 ### Un remboursement partiel
 
-Six jours plus tard, le bistro rembourse un des deux espressos, sur la même carte. La date que vous avez gardée n’est pas passée : augmentez la version et envoyez tout le reçu. Les articles, les paiements et le total restent tels quels; le remboursement s’y ajoute :
+Six jours plus tard, le bistro rembourse un des deux espressos, sur la même carte. La date que vous avez gardée n’est pas passée : renvoyez tout le reçu. Les articles, les paiements et le total restent tels quels; le remboursement s’y ajoute :
 
-```json Ce que la version 2 ajoute au reçu
+```json Ce que le remboursement ajoute au reçu
 {
   "refunds": [
     {
@@ -396,13 +394,13 @@ Six jours plus tard, le bistro rembourse un des deux espressos, sur la même car
 ```
 
 ```sql Ce qui change dans votre base
-update sales set version = 2, receipt = '...' -- le reçu complet, avec le remboursement
+update sales set receipt = '...' -- le reçu complet, avec le remboursement
 where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
 ```
 
 <SdkUpdateReceipt />
 
-La réponse est `204`. Envoyer la version 2 deux fois est sans risque, et une version 1 qui arrive en retard est ignorée. Voir [les mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+La réponse est `204`. Envoyer deux fois le même reçu est sans risque. Voir [les mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
 
 ### Le mauvais reçu
 

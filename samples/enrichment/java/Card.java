@@ -19,8 +19,6 @@ class Card {
 
     static void createAccessToken(TransactionEnrichmentClient smartbills) {
         // [start createAccessToken]
-        // The SDK gets tokens for you and reuses them.
-        // To get one yourself:
         String token = smartbills.oauth().getToken();
         // [end createAccessToken]
     }
@@ -35,10 +33,9 @@ class Card {
                 null);
         var transaction = smartbills.transactions().findReceipt(
                 new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card),
-                "card-8f2a41c0"); // the idempotency key
+                "card-8f2a41c0");
 
         if ("FOUND".equals(transaction.status())) store(transaction.id(), transaction.receipt());
-        // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
         // [end findReceipt]
     }
 
@@ -64,7 +61,7 @@ class Card {
                 new TransactionCard("VISA", null, "4242", null, null),
                 null);
         var batch = smartbills.transactions().findReceipts(
-                List.of(new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card)), // up to 100
+                List.of(new TransactionRequest("card-8f2a41c0", "EXPENSE", null, null, card)),
                 null);
         System.out.println(batch);
         // [end findReceipts]
@@ -74,7 +71,6 @@ class Card {
         // [start listTransactions]
         var page = smartbills.transactions().list(Map.of("status", "FOUND", "limit", "50"));
         for (var transaction : page.data()) System.out.println(transaction.id() + " " + transaction.clientReference());
-        // Next page: add "cursor", page.nextCursor(). For every page, use transactions().forEach.
         // [end listTransactions]
     }
 
@@ -87,15 +83,14 @@ class Card {
 
     static void updateTransaction(TransactionEnrichmentClient smartbills) throws Exception {
         // [start updateTransaction]
-        // The transaction settled, tip included: send it whole, as you know it now.
         var card = new Transaction("CARD", null,
                 new TransactionAmounts(new Money("27.61", "CAD"), null, null),
                 "2026-11-14T19:42:00-05:00", "2026-11-16", null,
                 new TransactionMerchant(new TransactionAcceptor("000441234567", null, "SQ *EXAMPLE BISTRO MTL", null, null, null)),
                 new TransactionCard("VISA", "424242", "4242", null, null),
                 null);
-        var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null); // null: the default deadline
-        System.out.println(transaction.status()); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+        var transaction = smartbills.transactions().update("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", card, null);
+        System.out.println(transaction.status());
         // [end updateTransaction]
     }
 
@@ -108,7 +103,6 @@ class Card {
 
     static void cancelTransaction(TransactionEnrichmentClient smartbills) throws Exception {
         // [start cancelTransaction]
-        // Stops the search, for example when the authorization was reversed.
         smartbills.transactions().cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", null);
         // [end cancelTransaction]
     }

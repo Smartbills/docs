@@ -26,7 +26,6 @@ class Provider {
 
     static void putEndpoint(ReceiptProviderClient smartbills) throws Exception {
         // [start putEndpoint]
-        // Replaces the whole endpoint: a field you leave out goes back to its default.
         smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
         // [end putEndpoint]
     }
@@ -49,7 +48,6 @@ class Provider {
         // [start listMerchants]
         var page = smartbills.merchants().list(Map.of("status", "ACTIVE", "limit", "50"));
         for (var merchant : page.data()) System.out.println(merchant.id());
-        // Next page: add "cursor", page.nextCursor(). For every page, use merchants().forEach.
         // [end listMerchants]
     }
 
@@ -94,12 +92,8 @@ class Provider {
 
     static void createMerchantImport(ReceiptProviderClient smartbills) throws Exception {
         // [start createMerchantImport]
-        // Creates the import, uploads the file and waits until it ends:
         var merchantImport = smartbills.merchantImports().run(Files.readAllBytes(Path.of("merchants.ndjson")), "UPSERT", null, null);
         System.out.println(merchantImport.status());
-
-        // Or only create it, and upload the file yourself:
-        var created = smartbills.merchantImports().create("UPSERT", "NONE");
         // [end createMerchantImport]
     }
 
@@ -119,7 +113,6 @@ class Provider {
 
     static void confirmMerchantImport(ReceiptProviderClient smartbills) throws Exception {
         // [start confirmMerchantImport]
-        // The number must equal the import's pendingDeletions.
         smartbills.merchantImports().confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240);
         // [end confirmMerchantImport]
     }
@@ -139,8 +132,7 @@ class Provider {
 
     static void updateReceipt(ReceiptProviderClient smartbills) throws Exception {
         // [start updateReceipt]
-        // The whole receipt as it now stands, with a higher version than the last one you sent.
-        smartbills.receipts().update("MLX0Z8K4QH", "rcpt_8f41c2", new ReceiptWrite(2, buildReceipt(sale)));
+        smartbills.receipts().update("MLX0Z8K4QH", "rcpt_8f41c2", buildReceipt(sale));
         // [end updateReceipt]
     }
 
@@ -179,7 +171,6 @@ class Provider {
 
     static void getJwks(ReceiptProviderClient smartbills) throws Exception {
         // [start getJwks]
-        // SmartbillsTokenVerifier fetches and caches these keys for you.
         var jwks = smartbills.signingKeys().get();
         System.out.println(jwks);
         // [end getJwks]

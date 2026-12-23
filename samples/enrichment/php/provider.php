@@ -25,7 +25,6 @@ echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
 // [end getEndpoint]
 
 // [start putEndpoint]
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 $smartbills->endpoint->update([
     'baseUrl' => 'https://pos.example.com/smartbills',
     'version' => Environment::API_VERSION,
@@ -48,7 +47,6 @@ $page = $smartbills->merchants->list(['status' => 'ACTIVE', 'limit' => 50]);
 foreach ($page['data'] as $merchant) {
     echo $merchant['id'], PHP_EOL;
 }
-// Next page: add 'cursor' => $page['nextCursor']. For every page, use merchants->each.
 // [end listMerchants]
 
 // [start getMerchant]
@@ -94,12 +92,8 @@ foreach ($page['data'] as $import) {
 // [end listMerchantImports]
 
 // [start createMerchantImport]
-// Creates the import, uploads the file and waits until it ends:
 $import = $smartbills->merchantImports->run(file_get_contents('merchants.ndjson'), 'UPSERT');
 echo $import['status'], PHP_EOL;
-
-// Or only create it, and upload the file yourself:
-$created = $smartbills->merchantImports->create('UPSERT');
 // [end createMerchantImport]
 
 // [start getMerchantImport]
@@ -113,7 +107,6 @@ $smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.
 // [end uploadMerchantImportFile]
 
 // [start confirmMerchantImport]
-// The number must equal the import's pendingDeletions.
 $smartbills->merchantImports->confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
 // [end confirmMerchantImport]
 
@@ -129,8 +122,7 @@ foreach ($page['data'] as $search) {
 // [end listSearches]
 
 // [start updateReceipt]
-// The whole receipt as it now stands, with a higher version than the last one you sent.
-$smartbills->receipts->update('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 2, 'receipt' => buildReceipt($sale)]);
+$smartbills->receipts->update('MLX0Z8K4QH', 'rcpt_8f41c2', buildReceipt($sale));
 // [end updateReceipt]
 
 // [start withdrawReceipt]
@@ -167,7 +159,6 @@ $smartbills->receipts->withdraw('sbtest-conformance', 'rcpt_test_001');
 // [end guideWithdrawTest]
 
 // [start getJwks]
-// SmartbillsTokenVerifier fetches and caches these keys for you.
 $jwks = $smartbills->signingKeys->get();
 print_r($jwks['keys']);
 // [end getJwks]

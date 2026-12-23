@@ -24,7 +24,6 @@ print(endpoint["baseUrl"], endpoint["status"])
 # [end getEndpoint]
 
 # [start putEndpoint]
-# Replaces the whole endpoint: a field you leave out goes back to its default.
 smartbills.endpoint.update({
     "baseUrl": "https://pos.example.com/smartbills",
     "version": API_VERSION,
@@ -46,7 +45,6 @@ print(certification["certified"])
 page = smartbills.merchants.list(status="ACTIVE", limit=50)
 for merchant in page["data"]:
     print(merchant["id"])
-# Next page: pass cursor=page["nextCursor"]. For every page, use merchants.iterate.
 # [end listMerchants]
 
 # [start getMerchant]
@@ -91,12 +89,8 @@ for merchant_import in page["data"]:
 # [end listMerchantImports]
 
 # [start createMerchantImport]
-# Creates the import, uploads the file and waits until it ends:
 merchant_import = smartbills.merchant_imports.run(open("merchants.ndjson", "rb").read(), "UPSERT")
 print(merchant_import["status"])
-
-# Or only create it, and upload the file yourself:
-created = smartbills.merchant_imports.create("UPSERT")
 # [end createMerchantImport]
 
 # [start getMerchantImport]
@@ -110,7 +104,6 @@ smartbills.merchant_imports.upload_file(created, open("merchants.ndjson", "rb").
 # [end uploadMerchantImportFile]
 
 # [start confirmMerchantImport]
-# The number must equal the import's pendingDeletions.
 smartbills.merchant_imports.confirm("imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240)
 # [end confirmMerchantImport]
 
@@ -122,12 +115,10 @@ smartbills.merchant_imports.cancel("imp_01JF40A2B3C4D5E6F7G8H9J0K1")
 page = smartbills.searches.list(status="REJECTED", limit=50)
 for search in page["data"]:
     print(search["searchId"], search["errors"])
-# Next page: pass cursor=page["nextCursor"]. For every page, use searches.iterate.
 # [end listSearches]
 
 # [start updateReceipt]
-# The whole receipt as it now stands, with a higher version than the last one you sent.
-smartbills.receipts.update("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "receipt": build_receipt(sale)})
+smartbills.receipts.update("MLX0Z8K4QH", "rcpt_8f41c2", build_receipt(sale))
 # [end updateReceipt]
 
 # [start withdrawReceipt]
@@ -164,7 +155,6 @@ smartbills.receipts.withdraw("sbtest-conformance", "rcpt_test_001")
 # [end guideWithdrawTest]
 
 # [start getJwks]
-# SmartbillsTokenVerifier fetches and caches these keys for you.
 jwks = smartbills.signing_keys.get()
 print(jwks["keys"])
 # [end getJwks]

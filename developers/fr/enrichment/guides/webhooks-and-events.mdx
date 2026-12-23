@@ -9,7 +9,7 @@ Pour les plateformes de cartes. [Trouver le reçu d’une transaction](/fr/enric
 
 - le résultat d’une transaction dont la réponse était `202`, `PENDING`;
 - le résultat de chaque transaction d’un lot, et des transactions `CARDHOLDER_VIEW` et `DISPUTE`, sauf si Smartbills a activé le temps réel pour vous;
-- les nouvelles versions d’un reçu après un remboursement, un échange ou une correction, et son retrait.
+- un reçu qui a changé après un remboursement, un échange ou une correction, ou son retrait.
 
 Un résultat arrive une seule fois : dans la réponse ou par webhook. Il vous faut un webhook avant tout envoi : sans webhook, la réponse est `409` avec `WEBHOOK_NOT_REGISTERED`.
 

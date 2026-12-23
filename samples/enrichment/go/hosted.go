@@ -12,7 +12,6 @@ import (
 )
 
 type sale struct {
-	version   int
 	withdrawn bool
 }
 
@@ -32,7 +31,7 @@ func buildReceipt(s *sale) *rp.Receipt { return nil }
 
 // [start hostedReceiptSearch]
 var verifier = rp.NewVerifier(rp.VerifierOptions{
-	BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
+	BaseURL:     "https://pos.example.com/smartbills",
 	Environment: rp.Sandbox,
 })
 
@@ -58,17 +57,17 @@ func search(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, rp.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
 		return
 	}
-	matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
+	matches := findMatches(r.Context(), request.Transaction)
 
 	switch len(matches) {
 	case 0:
 		writeJSON(w, http.StatusOK, rp.AnswerNotFound(&request, rp.ReasonNoMatchingSale))
 	case 1:
 		m := matches[0]
-		saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-		writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID, m.sale.version))
+		saveWatch(r.Context(), m.sale, request.Watch.Until)
+		writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
 	default:
-		writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches))) // never pick one
+		writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
 	}
 }
 
@@ -77,7 +76,7 @@ func search(w http.ResponseWriter, r *http.Request) {
 
 // [start hostedGetReceipt]
 func getReceipt(w http.ResponseWriter, r *http.Request) {
-	path := r.URL.RequestURI() // relative to your baseUrl, query string included
+	path := r.URL.RequestURI()
 	call := verifier.Verify(r.Context(), rp.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
 	if !call.OK {
 		writeJSON(w, http.StatusUnauthorized, rp.UnauthorizedProblem())
@@ -91,7 +90,7 @@ func getReceipt(w http.ResponseWriter, r *http.Request) {
 	case sale.withdrawn:
 		writeJSON(w, http.StatusGone, rp.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
 	default:
-		writeJSON(w, http.StatusOK, rp.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
+		writeJSON(w, http.StatusOK, rp.ReceiptFetchResponse{Receipt: buildReceipt(sale)})
 	}
 }
 
@@ -100,7 +99,7 @@ func getReceipt(w http.ResponseWriter, r *http.Request) {
 
 // [start hostedHealth]
 func health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, rp.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
+	writeJSON(w, http.StatusOK, rp.HealthNow("UP", time.Now()))
 }
 
 // http.HandleFunc("GET /health", health)

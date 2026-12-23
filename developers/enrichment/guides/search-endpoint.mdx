@@ -13,7 +13,7 @@ For receipt providers. You host three endpoints under one HTTPS base URL, regist
 | --- | --- | --- | --- |
 | [`POST {baseUrl}/receipts/search`](/enrichment/reference/hosted-receipt-search) | Must | Smartbills asks for the receipt of one transaction, already routed to one of your merchants. | 2.5 s |
 | [`GET {baseUrl}/health`](/enrichment/reference/hosted-health) | Must | Answers `UP`, `DEGRADED` or `DOWN` with your clock. For monitoring only. | 1 s |
-| [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt) | Must | Smartbills fetches the current version of a receipt you returned. | 2.5 s |
+| [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt) | Must | Smartbills fetches a receipt you returned, as it now stands. | 2.5 s |
 
 Searches and receipt fetches carry a token to [verify](/enrichment/guides/verify-smartbills-token). All three endpoints must ignore fields they do not know.
 
@@ -100,7 +100,6 @@ Answer every search you could evaluate with HTTP `200`, a `status` and the `sear
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
   "match": { "rule": "AUTHORIZATION_CODE", "paymentId": "pay_1" },
-  "receiptVersion": 1,
   "receipt": { "id": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
 }
 ```
@@ -161,7 +160,7 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   if (sale.state === 'VOIDED') return res.json(await answers.save(SearchAnswers.notFound(request, 'VOIDED')));
 
   await sales.watch(sale, request.watch.until); // report this sale's changes until then
-  return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId }, sale.version)));
+  return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
 });
 
 app.get('/smartbills/health', (_req, res) => res.json(health('UP')));

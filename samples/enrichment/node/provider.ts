@@ -25,7 +25,6 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start putEndpoint]
-  // Replaces the whole endpoint: a field you leave out goes back to its default.
   await smartbills.endpoint.update({
     baseUrl: 'https://pos.example.com/smartbills',
     version: API_VERSION,
@@ -49,7 +48,6 @@ const smartbills = new ReceiptProviderClient({
   // [start listMerchants]
   const page = await smartbills.merchants.list({ status: 'ACTIVE', limit: 50 });
   for (const merchant of page.data) console.log(merchant.id);
-  // Next page: pass cursor: page.nextCursor. For every page, use merchants.iterate.
   // [end listMerchants]
 }
 {
@@ -101,14 +99,9 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start createMerchantImport]
-  // Creates the import, uploads the file and waits until it ends:
   const merchantImport = await smartbills.merchantImports.run(readFileSync('merchants.ndjson'), { mode: 'UPSERT' });
   console.log(merchantImport.status);
-
-  // Or only create it, and upload the file yourself:
-  const created = await smartbills.merchantImports.create('UPSERT');
   // [end createMerchantImport]
-  console.log(created);
 }
 {
   // [start getMerchantImport]
@@ -124,7 +117,6 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start confirmMerchantImport]
-  // The number must equal the import's pendingDeletions.
   await smartbills.merchantImports.confirm('imp_01JF40A2B3C4D5E6F7G8H9J0K1', 1240);
   // [end confirmMerchantImport]
 }
@@ -137,13 +129,11 @@ const smartbills = new ReceiptProviderClient({
   // [start listSearches]
   const page = await smartbills.searches.list({ status: 'REJECTED', limit: 50 });
   for (const search of page.data) console.log(search.searchId, search.errors);
-  // Next page: pass cursor: page.nextCursor. For every page, use searches.iterate.
   // [end listSearches]
 }
 {
   // [start updateReceipt]
-  // The whole receipt as it now stands, with a higher version than the last one you sent.
-  await smartbills.receipts.update('MLX0Z8K4QH', 'rcpt_8f41c2', { receiptVersion: 2, receipt: buildReceipt(sale) });
+  await smartbills.receipts.update('MLX0Z8K4QH', 'rcpt_8f41c2', buildReceipt(sale));
   // [end updateReceipt]
 }
 {
@@ -180,7 +170,6 @@ const smartbills = new ReceiptProviderClient({
 }
 {
   // [start getJwks]
-  // SmartbillsTokenVerifier fetches and caches these keys for you.
   const jwks = await smartbills.signingKeys.get();
   console.log(jwks.keys);
   // [end getJwks]

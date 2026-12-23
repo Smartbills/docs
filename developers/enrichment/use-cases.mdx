@@ -32,7 +32,7 @@ sequenceDiagram
     SB-->>EP: 202, PENDING
     Note over SB: Waits retryAfterSeconds, tip still open
     SB->>RS: POST /receipts/search, attempt 2
-    RS-->>SB: FOUND, receipt version 1
+    RS-->>SB: FOUND, the receipt
     SB->>EP: receipt.found
     Note over EP: Store the receipt
 ```

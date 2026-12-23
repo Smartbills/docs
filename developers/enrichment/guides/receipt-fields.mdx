@@ -116,7 +116,7 @@ Send `authorized` when it is not the same as `total`: a tip, a hotel or rental h
 
 | Required | Field | How to fill it |
 | --- | --- | --- |
-| Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
+| Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you update the receipt under it. |
 | Expected | `orderNumber` | The store's own order number, as printed. It may be used again: only `id` identifies a receipt. |
 | Required | `date` | When the sale was made, with its offset. |
 | Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
@@ -258,7 +258,7 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
 
 - `lineItemId` is the `id` of the line that came back. Leave `items` out when only money was given back.
 - `difference` is what the customer paid on top, taxes included. It is negative when money was given back and `0.00` for an even exchange.
-- Send the new version as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).
+- Update the receipt as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).
 
 ## Industry blocks
 

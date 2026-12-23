@@ -2,7 +2,6 @@
 
 <CodeGroup>
 ```typescript Node.js
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 await smartbills.endpoint.update({
   baseUrl: 'https://pos.example.com/smartbills',
   version: API_VERSION,
@@ -11,7 +10,6 @@ await smartbills.endpoint.update({
 ```
 
 ```python Python
-# Replaces the whole endpoint: a field you leave out goes back to its default.
 smartbills.endpoint.update({
     "baseUrl": "https://pos.example.com/smartbills",
     "version": API_VERSION,
@@ -20,7 +18,6 @@ smartbills.endpoint.update({
 ```
 
 ```csharp .NET
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 await smartbills.Endpoint.UpdateAsync(new EndpointWrite
 {
     BaseUrl = "https://pos.example.com/smartbills",
@@ -30,12 +27,10 @@ await smartbills.Endpoint.UpdateAsync(new EndpointWrite
 ```
 
 ```java Java
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
 ```
 
 ```go Go
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 _, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
     BaseURL:              "https://pos.example.com/smartbills",
     Version:              rp.APIVersion,
@@ -47,7 +42,6 @@ if err != nil {
 ```
 
 ```php PHP
-// Replaces the whole endpoint: a field you leave out goes back to its default.
 $smartbills->endpoint->update([
     'baseUrl' => 'https://pos.example.com/smartbills',
     'version' => Environment::API_VERSION,

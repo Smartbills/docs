@@ -45,7 +45,7 @@ When you do not, the return is its own receipt. The customer had no receipt, or 
 The search for it has `direction` `CREDIT` and a positive amount, `91.98`.
 
 - **Refunded to another card.** The last four of the credit are not those of the sale's payment, and the card may belong to someone else. Answer `NO_MATCHING_SALE`.
-- **Refunded in cash or store credit.** No card is credited, so no search comes. Still send the new version of the sale's receipt, with the refund in `refunds[]` and no `paymentId`.
+- **Refunded in cash or store credit.** No card is credited, so no search comes. Still update the sale's receipt, with the refund in `refunds[]` and no `paymentId`.
 
 ## Gift cards and other tenders
 
@@ -88,6 +88,6 @@ Set `paymentId` in the exchange, and `match.paymentId` in your answer, to the or
 - **Before the search.** Answer `NOT_FOUND` with `VOIDED`.
 - **After you answered `FOUND`.** The customer was never charged, so the receipt must go: [withdraw it](/enrichment/reference/withdraw-receipt). Each card platform that has it gets `receipt.revoked` and deletes its copy.
 - **One item voided before payment.** Leave it out. The receipt shows what was sold.
-- **Cancelled after the payment settled.** That is a refund, not a void: send a new version with `refunds[]`.
+- **Cancelled after the payment settled.** That is a refund, not a void: update the receipt with `refunds[]`.
 
 A withdrawal is final. If you are not sure whether the charge will settle, wait for your processor's answer.

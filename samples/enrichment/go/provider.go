@@ -43,7 +43,6 @@ func getEndpoint(ctx context.Context, smartbills *rp.Client) error {
 
 func putEndpoint(ctx context.Context, smartbills *rp.Client) error {
 	// [start putEndpoint]
-	// Replaces the whole endpoint: a field you leave out goes back to its default.
 	_, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
 		BaseURL:              "https://pos.example.com/smartbills",
 		Version:              rp.APIVersion,
@@ -87,7 +86,6 @@ func listMerchants(ctx context.Context, smartbills *rp.Client) error {
 	for _, merchant := range page.Data {
 		fmt.Println(merchant.ID)
 	}
-	// Next page: set Cursor to *page.NextCursor. For every page, use Merchants.Each.
 	// [end listMerchants]
 	return nil
 }
@@ -171,19 +169,11 @@ func createMerchantImport(ctx context.Context, smartbills *rp.Client) error {
 		return err
 	}
 
-	// Creates the import, uploads the file and waits until it ends:
 	merchantImport, err := smartbills.MerchantImports.Run(ctx, file, "UPSERT", 0)
 	if err != nil {
 		return err
 	}
 	fmt.Println(merchantImport.Status)
-
-	// Or only create it, and upload the file yourself:
-	created, err := smartbills.MerchantImports.Create(ctx, "UPSERT", "NONE", nil)
-	if err != nil {
-		return err
-	}
-	fmt.Println(created.ID)
 	// [end createMerchantImport]
 	return nil
 }
@@ -219,7 +209,6 @@ func uploadMerchantImportFile(ctx context.Context, smartbills *rp.Client) error 
 
 func confirmMerchantImport(ctx context.Context, smartbills *rp.Client) error {
 	// [start confirmMerchantImport]
-	// The number must equal the import's pendingDeletions.
 	_, err := smartbills.MerchantImports.Confirm(ctx, "imp_01JF40A2B3C4D5E6F7G8H9J0K1", 1240, nil)
 	if err != nil {
 		return err
@@ -253,8 +242,7 @@ func listSearches(ctx context.Context, smartbills *rp.Client) error {
 
 func updateReceipt(ctx context.Context, smartbills *rp.Client) error {
 	// [start updateReceipt]
-	// The whole receipt as it now stands, with a higher version than the last one you sent.
-	err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rp.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
+	err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", buildReceipt(sale))
 	if err != nil {
 		return err
 	}
@@ -321,7 +309,6 @@ func guideWithdrawTest(ctx context.Context, smartbills *rp.Client) error {
 
 func getJwks(ctx context.Context, smartbills *rp.Client) error {
 	// [start getJwks]
-	// The SDK's Verifier fetches and caches these keys for you.
 	jwks, err := smartbills.SigningKeys.Get(ctx)
 	if err != nil {
 		return err

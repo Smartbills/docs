@@ -49,7 +49,6 @@ create table sales (
   receipt_id    varchar(64)  not null,  -- never changes
   sold_at       timestamptz  not null,  -- when it was made, not uploaded
   state         varchar(10)  not null,  -- OPEN, CLOSED, VOIDED
-  version       int          not null default 1,
   watched_until timestamptz,
   receipt       jsonb        not null,
   primary key (merchant_id, receipt_id)
@@ -177,7 +176,6 @@ You also host a [health check](/enrichment/reference/hosted-health) and [the rec
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
   "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentId": "pay_1" },
-  "receiptVersion": 1,
   "receipt": {
     "id": "rcpt_8f41c2",
     "orderNumber": "1042",
@@ -366,9 +364,9 @@ Run the scenarios again before `certifiedUntil`, and after every change to your 
 
 ### A partial refund
 
-Six days later the bistro refunds one of the two espressos, on the same card. The date you kept has not passed, so raise the version and send the whole receipt. The items, payments and total stay as they were; the refund is added to them:
+Six days later the bistro refunds one of the two espressos, on the same card. The date you kept has not passed, so send the whole receipt again. The items, payments and total stay as they were; the refund is added to them:
 
-```json What version 2 adds to the receipt
+```json What the refund adds to the receipt
 {
   "refunds": [
     {
@@ -396,13 +394,13 @@ Six days later the bistro refunds one of the two espressos, on the same card. Th
 ```
 
 ```sql What changes in your database
-update sales set version = 2, receipt = '...' -- the whole receipt, with the refund
+update sales set receipt = '...' -- the whole receipt, with the refund
 where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
 ```
 
 <SdkUpdateReceipt />
 
-The answer is `204`. Sending version 2 twice is safe, and a version 1 that arrives late is ignored. See [receipt updates](/enrichment/guides/receipt-updates).
+The answer is `204`. Sending the same receipt twice is safe. See [receipt updates](/enrichment/guides/receipt-updates).
 
 ### The wrong receipt
 

@@ -68,7 +68,7 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     The searches wait. Smartbills sends each one again until its transaction's deadline, 72 hours by default; past that, it ends without a receipt. Once you answer again, new searches resume within about 5 minutes, and the ones you missed within about an hour. Changes you could not report, such as refunds, can go out once you are back: send only the latest version of each receipt.
   </Accordion>
   <Accordion title="Our updates may arrive twice or in the wrong order. Is that a problem?">
-    No. Each version of a receipt has a `receiptVersion`, and Smartbills ignores one that is not higher than the last. Raise it at every change, and send again until you get `204`.
+    No, as long as you send them in order: the last receipt you send is the current one. Send it again until you get `204`; the same receipt twice changes nothing.
   </Accordion>
   <Accordion title="Our processor does not give us network or acquirer references. Can we still match?">
     Yes. The authorization code, the last four digits, the date and the amount are enough for a `STRONG` match, and the first six and last four digits with the date and total for a `LIKELY` one. References make matches `CERTAIN`, so ask your processor for them. To see what you can match today, [search for real test sales](/enrichment/testing#search-for-one-of-your-own-sales) in the sandbox.

@@ -64,7 +64,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
     - [ ] [Register your endpoint](/enrichment/reference/put-endpoint). Smartbills verifies it before accepting it.
     - [ ] Register your merchants with [Create or replace a merchant](/enrichment/reference/put-merchant), the [batch](/enrichment/reference/batch-merchants) or an [import](/enrichment/reference/create-merchant-import). Apply opt-outs within 24 hours.
     - [ ] Decide how you answer for offline sales, returns without a receipt, gift cards and voids. See [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).
-    - [ ] When a watched sale changes, [send the new version](/enrichment/reference/update-receipt); when its receipt is wrong, [withdraw it](/enrichment/reference/withdraw-receipt). See [receipt updates](/enrichment/guides/receipt-updates).
+    - [ ] When a watched sale changes, [update its receipt](/enrichment/reference/update-receipt); when that receipt is wrong, [withdraw it](/enrichment/reference/withdraw-receipt). See [receipt updates](/enrichment/guides/receipt-updates).
     - [ ] Stay under the rate limits: 100 receipt updates a second, bursts of 200, and 20 requests a second, bursts of 40, on the other endpoints.
   </Tab>
 </Tabs>
