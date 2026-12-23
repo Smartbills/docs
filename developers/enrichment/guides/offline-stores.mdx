@@ -1,0 +1,56 @@
+---
+title: 'Offline stores'
+description: 'How a store that lost its connection still answers for its sales: IDs, times, late payment references and what to answer meanwhile.'
+---
+
+For receipt providers. A store can lose its connection and keep selling. Its sales, and sometimes its card payments, reach your servers hours later. A search for one of them may come first.
+
+## While the store is offline
+
+Answer from what you know about the store, not only from the sales you have.
+
+| Situation | Answer |
+| --- | --- |
+| The store, or the terminal in `merchant.acceptor.terminalId`, has not synced since `transactedAt` | `NOT_READY`, with `retryAfterSeconds` |
+| The store has synced since then, and no sale fits | `NO_MATCHING_SALE` |
+| You cannot tell whether the store is offline | `NO_MATCHING_SALE` |
+| A sale fits, but its receipt is not complete yet | `NOT_READY` |
+
+So keep one more thing for each terminal: the time of its last full sync.
+
+```json The store has been offline since noon
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 3600 }
+```
+
+`NO_MATCHING_SALE` ends the search, while `NOT_READY` keeps it open. Smartbills asks again after `retryAfterSeconds`, from 60 to 86,400. Pick a wait close to when you expect the store back.
+
+## When the store syncs
+
+1. **Save each sale under the ID the register gave it.** Make that ID at the register, offline, for example from the store, the register and a counter: `PLT-02-000871`. A sale uploaded twice then replaces itself, and there is no second receipt.
+2. **Keep the time of the sale.** `date` is when the customer paid, with the store's offset. The time of the upload is yours only.
+3. **Make it searchable within 60 seconds**, by sale time, like any other.
+4. **Then move the time of the last sync.** In the other order, a search in between gets `NO_MATCHING_SALE` for a sale you are still saving.
+
+Nothing has to be sent to Smartbills. The next search finds the sale.
+
+## Payments approved later
+
+A terminal can also store a card payment and send it to the bank once it is back online. The authorization code and the references then arrive after the sale.
+
+- Add them to the payment you already have, under the same `payments[].id`. Do not make a new payment or a new receipt.
+- Until they arrive, the sale can match only on the card's digits, the date and the total.
+- Dates are compared with the time of the **sale**, within 2 days. When the bank approves the payment later than that, only the acquirer's reference (ARN) can still match it.
+- If the bank refuses the payment, the sale was not paid by card: do not return it for that card.
+
+If you already returned the receipt, a new reference is not a reason to send it again. Send a new version only when the receipt itself changes.
+
+## After the search has ended
+
+A search stays open until its transaction's `deadlineAt`. You cannot reopen one, and there is no way to send a receipt nobody asked for. The card platform can [update its transaction](/enrichment/guides/card-lifecycle), for example when it settles. You then get a new search, with a new `searchId`, and can answer it.
+
+## Try it
+
+- [ ] Cut a test register's connection, make a sale, and search for it: you answer `NOT_READY`.
+- [ ] Reconnect it. The next attempt answers `FOUND`, with the time of the sale in `date`.
+- [ ] Upload the same sale twice: there is still one receipt.
+- [ ] Search for a sale that never happened, once the store has synced: you answer `NO_MATCHING_SALE`.

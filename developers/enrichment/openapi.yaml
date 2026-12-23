@@ -5,18 +5,18 @@ info:
   summary: Itemized receipts for card and bank transactions, straight from the point of sale.
   description: |
     The Enrichment API has two sides. **Card platforms** (issuers, processors and expense platforms) send card
-    or bank transactions and get their itemized receipts. **Receipt sources** (POS systems, hotels, car rentals,
+    or bank transactions and get their itemized receipts. **Receipt providers** (POS systems, hotels, car rentals,
     ride apps, airlines and online shops) supply those receipts.
 
     1. A card platform sends a transaction to `POST /v1/transactions`.
-    2. Smartbills finds the merchant among those the receipt sources registered, and calls that source's own
+    2. Smartbills finds the merchant among those the receipt providers registered, and calls that provider's own
        `POST /receipts/search`.
-    3. The source matches the sale with the published rules and returns the full itemized receipt.
+    3. The provider matches the sale with the published rules and returns the full itemized receipt.
     4. Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds
        or less. Otherwise the answer is `202` with the transaction `PENDING`, and the result arrives in a signed
        webhook: `receipt.found`, or `receipt.not_found` when there is none. `GET /v1/transactions/{transactionId}`
        returns the same transaction.
-    5. When the sale changes later (a refund, an exchange, a correction), the source sends the receipt again, or
+    5. When the sale changes later (a refund, an exchange, a correction), the provider sends the receipt again, or
        withdraws it, and the card platform gets a `receipt.updated` or `receipt.revoked` webhook.
 
     When a transaction changes before its receipt is found (it clears, a tip is added), the card platform updates it
@@ -43,10 +43,10 @@ info:
     merchant's `/receipts`, where a batch counts each of its transactions; 20 a second with bursts of 40 on every other endpoint. The sandbox
     allows 10 a second with bursts of 20 on all of them. Over the limit: `429 RATE_LIMITED`; wait for the seconds
     in `Retry-After`. Need more? Smartbills raises the transaction limit for your application on request.
-    In the other direction, Smartbills never sends a receipt source more than its `maxRequestsPerSecond`.
+    In the other direction, Smartbills never sends a receipt provider more than its `maxRequestsPerSecond`.
 
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
-    a receipt source answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
+    a receipt provider answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
     receipt) is at most 1 MB.
 
     **Retries Smartbills makes**:
@@ -55,7 +55,7 @@ info:
     - Searches that fail (timeout, connection failure, `429`, `5xx` or an answer that breaks the contract)
       are asked again after 30 seconds, 2 minutes, 10 minutes, 30 minutes, then every hour, until the
       transaction's `deadlineAt` (72 hours by default). Every retry reuses the `searchId`.
-    - A receipt source with 5 failed searches in a row is paused for 30 seconds; one probe search then
+    - A receipt provider with 5 failed searches in a row is paused for 30 seconds; one probe search then
       decides: an answer resumes it, another failure doubles the pause, up to 5 minutes. Paused searches
       wait without spending an attempt.
     - Webhooks are retried for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours,
@@ -69,10 +69,10 @@ info:
     name: Smartbills support
     email: support@smartbills.ca
 servers:
-  - url: https://api.smartbills.io/enrichment
-    description: Production
   - url: https://sandbox-api.smartbills.io/enrichment
     description: Sandbox (separate credentials and keys; test scenarios enabled)
+  - url: https://api.smartbills.io/enrichment
+    description: Production
 security:
   - oauth2: []
 tags:
@@ -81,19 +81,19 @@ tags:
   - name: Transactions
     description: Card platforms send transactions and get their itemized receipts.
   - name: Endpoint
-    description: The receipt source registers where Smartbills sends searches.
+    description: The receipt provider registers where Smartbills sends searches.
   - name: Merchants
-    description: The receipt source registers its merchants' routing values.
+    description: The receipt provider registers its merchants' routing values.
   - name: Merchant imports
     description: Asynchronous bulk loads and full reconciliation of merchants.
   - name: Searches
-    description: The log of searches Smartbills sent to the receipt source.
+    description: The log of searches Smartbills sent to the receipt provider.
   - name: Receipts
-    description: The receipt source sends a new version of a receipt it returned, or withdraws it.
+    description: The receipt provider sends a new version of a receipt it returned, or withdraws it.
   - name: Keys
     description: Smartbills' public signing keys.
   - name: Endpoints you host
-    description: Endpoints a receipt source hosts and Smartbills calls.
+    description: Endpoints a receipt provider hosts and Smartbills calls.
   - name: Events
     description: Webhooks Smartbills sends, their delivery log and redelivery.
 x-tagGroups:
@@ -184,6 +184,7 @@ paths:
           description: An access token.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/AccessToken' } }
               schema: { $ref: '#/components/schemas/AccessToken' }
         '400':
           description: No token. `error` says why.
@@ -340,7 +341,7 @@ paths:
 
         - `200`: the transaction reached a final status within about 4 seconds. When `FOUND`, the full receipt
           is in `receipt`, and what it cost you in `cost`. No webhook follows.
-        - `202`: it is still `PENDING`, because the sale isn't final yet or its source is slow. The result
+        - `202`: it is still `PENDING`, because the sale isn't final yet or its provider is slow. The result
           arrives in a `receipt.found` or `receipt.not_found` webhook.
 
         Register a webhook first: without one the answer is `409 WEBHOOK_NOT_REGISTERED`. `EXPENSE`
@@ -462,9 +463,10 @@ paths:
         - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: A page of transactions, newest first. One that ended without a receipt is kept 30 days, the others 13 months.
+          description: A page of transactions, newest first. One that ended without a receipt is kept 30 days.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/TransactionList' } }
               schema:
                 type: object
                 required: [data, nextCursor]
@@ -613,6 +615,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/TransactionBatch' } }
             schema:
               type: object
               required: [transactions]
@@ -627,6 +630,7 @@ paths:
           description: One result per item.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/TransactionBatchResult' } }
               schema:
                 type: object
                 required: [results, counts]
@@ -829,7 +833,7 @@ paths:
         - `PENDING`: the search starts over with the new details.
         - `NOT_FOUND`, `MULTIPLE_FOUND` or `FAILED`: Smartbills searches again. Send the same details to simply try
           again.
-        - `FOUND`: nothing changes, and the answer is the transaction as it is. Its source sends the changes of the
+        - `FOUND`: nothing changes, and the answer is the transaction as it is. Its provider sends the changes of the
           sale. You can send every clearing without checking first.
         - `CANCELLED`: `409 TRANSACTION_CANCELLED`. You stopped the search.
 
@@ -925,8 +929,8 @@ paths:
         The itemized receipt, the same object as the transaction's `receipt`. Use it to get a receipt again, or new
         links to its `attachment`, not each time someone opens a purchase.
 
-        Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when the source
-        withdrew the receipt or can no longer be asked for it; `503` when the source can't answer right now.
+        Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when the provider
+        withdrew the receipt or can no longer be asked for it; `503` when the provider can't answer right now.
       security: [{ oauth2: [receipts.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
@@ -1086,6 +1090,7 @@ paths:
           description: A page of events.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/EventList' } }
               schema:
                 type: object
                 required: [data, nextCursor]
@@ -1150,6 +1155,7 @@ paths:
           description: The event, queued for delivery.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/EventRedelivered' } }
               schema: { $ref: '#/components/schemas/EventSummary' }
         '404': { $ref: '#/components/responses/EventNotFound' }
         '409': { $ref: '#/components/responses/IdempotencyConflict' }
@@ -1215,6 +1221,7 @@ paths:
             ETag: { schema: { type: string } }
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/EndpointRead' } }
               schema: { $ref: '#/components/schemas/Endpoint' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1268,9 +1275,9 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // Replaces the whole endpoint: a field you leave out goes back to its default.
-            _, err := smartbills.Endpoint.Update(ctx, rs.EndpointWrite{
+            _, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
                 BaseURL:              "https://pos.example.com/smartbills",
-                Version:              rs.APIVersion,
+                Version:              rp.APIVersion,
                 MaxRequestsPerSecond: 50,
             }, nil)
             if err != nil {
@@ -1299,6 +1306,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/EndpointWrite' } }
             schema: { $ref: '#/components/schemas/EndpointWrite' }
       responses:
         '200':
@@ -1307,6 +1315,7 @@ paths:
             ETag: { schema: { type: string } }
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/EndpointRead' } }
               schema: { $ref: '#/components/schemas/Endpoint' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1390,6 +1399,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/TestSearch' } }
             schema:
               type: object
               properties:
@@ -1407,6 +1417,7 @@ paths:
           description: What your endpoint answered and whether it passed.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/TestSearchPassed' } }
               schema: { $ref: '#/components/schemas/TestSearchResult' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/SandboxOnly' }
@@ -1464,7 +1475,7 @@ paths:
       description: |
         The latest run of each conformance scenario in the last 30 days, and your latest sandbox withdrawal
         (`RECEIPT_WITHDRAWN`, passed by `DELETE /v1/merchants/{merchantId}/receipts/{receiptId}`). Certified when all nine passed;
-        production access is approved only for a certified source. Run them with
+        production access is approved only for a certified provider. Run them with
         `POST /v1/endpoint/test-searches`.
       security: [{ oauth2: [receipts.endpoint.read] }]
       parameters:
@@ -1474,6 +1485,7 @@ paths:
           description: The certification status.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/CertificationPassed' } }
               schema: { $ref: '#/components/schemas/Certification' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1519,7 +1531,7 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            page, err := smartbills.Merchants.List(ctx, rs.MerchantQuery{Status: "ACTIVE", Limit: 50})
+            page, err := smartbills.Merchants.List(ctx, rp.MerchantQuery{Status: "ACTIVE", Limit: 50})
             if err != nil {
                 return err
             }
@@ -1550,6 +1562,7 @@ paths:
           description: A page of merchants.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantList' } }
               schema:
                 type: object
                 required: [data, nextCursor]
@@ -1619,6 +1632,7 @@ paths:
             ETag: { schema: { type: string } }
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantRead' } }
               schema: { $ref: '#/components/schemas/Merchant' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1637,7 +1651,15 @@ paths:
             await smartbills.merchants.upsert('MLX0Z8K4QH', {
               status: 'ACTIVE',
               countryCode: 'CA',
-              acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
+              acceptors: [
+                {
+                  id: '000441234567',
+                  terminalIds: ['T0012'],
+                  descriptors: ['SQ *EXAMPLE BISTRO MTL'],
+                  location: { city: 'Montreal', region: 'QC', postalCode: 'H2X', countryCode: 'CA' },
+                  categoryCode: '5812',
+                },
+              ],
             });
         - lang: python
           label: Python
@@ -1650,6 +1672,7 @@ paths:
                     "id": "000441234567",
                     "terminalIds": ["T0012"],
                     "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+                    "location": {"city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA"},
                     "categoryCode": "5812",
                 }],
             })
@@ -1661,25 +1684,37 @@ paths:
             {
                 Status = "ACTIVE",
                 CountryCode = "CA",
-                Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+                Acceptors =
+                [
+                    new Acceptor
+                    {
+                        Id = "000441234567",
+                        TerminalIds = ["T0012"],
+                        Descriptors = ["SQ *EXAMPLE BISTRO MTL"],
+                        Location = new NetworkLocation { City = "Montreal", Region = "QC", PostalCode = "H2X", CountryCode = "CA" },
+                        CategoryCode = "5812",
+                    },
+                ],
             });
         - lang: java
           label: Java
           source: |
             // smartbills is the SDK client: see Authentication.
             smartbills.merchants().upsert("MLX0Z8K4QH", new MerchantWrite("ACTIVE", "CA", List.of(
-                    new Acceptor("000441234567", List.of("T0012"), List.of("SQ *EXAMPLE BISTRO MTL"), null, "5812", null, null, null))));
+                    new Acceptor("000441234567", List.of("T0012"), List.of("SQ *EXAMPLE BISTRO MTL"),
+                            new NetworkLocation("Montreal", "QC", "H2X", "CA"), "5812", null, null, null))));
         - lang: go
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            _, err := smartbills.Merchants.Upsert(ctx, "MLX0Z8K4QH", rs.MerchantWrite{
+            _, err := smartbills.Merchants.Upsert(ctx, "MLX0Z8K4QH", rp.MerchantWrite{
                 Status:      "ACTIVE",
                 CountryCode: "CA",
-                Acceptors: []rs.Acceptor{{
+                Acceptors: []rp.Acceptor{{
                     ID:           "000441234567",
                     TerminalIDs:  []string{"T0012"},
                     Descriptors:  []string{"SQ *EXAMPLE BISTRO MTL"},
+                    Location:     &rp.NetworkLocation{City: "Montreal", Region: "QC", PostalCode: "H2X", CountryCode: "CA"},
                     CategoryCode: "5812",
                 }},
             }, nil)
@@ -1697,6 +1732,7 @@ paths:
                     'id' => '000441234567',
                     'terminalIds' => ['T0012'],
                     'descriptors' => ['SQ *EXAMPLE BISTRO MTL'],
+                    'location' => ['city' => 'Montreal', 'region' => 'QC', 'postalCode' => 'H2X', 'countryCode' => 'CA'],
                     'categoryCode' => '5812',
                 ]],
             ]);
@@ -1720,6 +1756,7 @@ paths:
             ETag: { schema: { type: string } }
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantRead' } }
               schema: { $ref: '#/components/schemas/Merchant' }
         '201':
           description: Created.
@@ -1727,6 +1764,7 @@ paths:
             ETag: { schema: { type: string } }
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantCreated' } }
               schema: { $ref: '#/components/schemas/Merchant' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1848,11 +1886,11 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            batch, err := smartbills.Merchants.BatchUpdate(ctx, []rs.MerchantOperation{
+            batch, err := smartbills.Merchants.BatchUpdate(ctx, []rp.MerchantOperation{
                 {
                     Operation: "UPSERT",
                     ID:        "MLX0Z8K4QH",
-                    Merchant:  &rs.MerchantWrite{Status: "ACTIVE", CountryCode: "CA", Acceptors: []rs.Acceptor{{ID: "000441234567"}}},
+                    Merchant:  &rp.MerchantWrite{Status: "ACTIVE", CountryCode: "CA", Acceptors: []rp.Acceptor{{ID: "000441234567"}}},
                 },
                 {Operation: "DELETE", ID: "MLX0OLD001"},
             }, nil)
@@ -1883,6 +1921,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/MerchantBatch' } }
             schema:
               type: object
               required: [operations]
@@ -1897,6 +1936,7 @@ paths:
           description: One result per operation.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantBatchDone' } }
               schema: { $ref: '#/components/schemas/MerchantBatchResult' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1997,6 +2037,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/MerchantImportCreate' } }
             schema:
               type: object
               required: [mode]
@@ -2008,6 +2049,7 @@ paths:
           description: The import, awaiting its file.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportCreated' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2075,6 +2117,7 @@ paths:
           description: A page of imports, newest first.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportList' } }
               schema:
                 type: object
                 required: [data, nextCursor]
@@ -2140,6 +2183,7 @@ paths:
           description: The import.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportWaiting' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2214,6 +2258,7 @@ paths:
           description: The import, now `PROCESSING`.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportProcessing' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2278,6 +2323,7 @@ paths:
         required: true
         content:
           application/json:
+            examples: { example: { $ref: '#/components/examples/MerchantImportConfirm' } }
             schema:
               type: object
               required: [pendingDeletions]
@@ -2288,6 +2334,7 @@ paths:
           description: Processing resumes.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportProcessing' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2346,6 +2393,7 @@ paths:
           description: Cancelled.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/MerchantImportCancelled' } }
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2391,7 +2439,7 @@ paths:
           label: Go
           source: |
             // smartbills is the SDK client: see Authentication.
-            page, err := smartbills.Searches.List(ctx, rs.SearchQuery{Status: "REJECTED", Limit: 50})
+            page, err := smartbills.Searches.List(ctx, rp.SearchQuery{Status: "REJECTED", Limit: 50})
             if err != nil {
                 return err
             }
@@ -2422,6 +2470,7 @@ paths:
           description: A page of searches, newest first.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/SearchList' } }
               schema:
                 type: object
                 required: [data, nextCursor]
@@ -2469,7 +2518,7 @@ paths:
           source: |
             // smartbills is the SDK client: see Authentication.
             // The whole receipt as it now stands, with a higher version than the last one you sent.
-            err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rs.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
+            err := smartbills.Receipts.Update(ctx, "MLX0Z8K4QH", "rcpt_8f41c2", rp.ReceiptWrite{ReceiptVersion: 2, Receipt: buildReceipt(sale)})
             if err != nil {
                 return err
             }
@@ -2557,7 +2606,7 @@ paths:
         withdrawal: send a new version instead. A sale voided after you returned its receipt is one: the customer was
         never charged.
 
-        Final: later versions of the receipt are ignored. Required of every source, for the receipts it returned as
+        Final: later versions of the receipt are ignored. Required of every provider, for the receipts it returned as
         `FOUND`, until `watch.until`. Always `204`, whether or not a card platform has the receipt. In the sandbox,
         one withdrawal passes the `RECEIPT_WITHDRAWN` scenario of your certification.
       security: [{ oauth2: [receipts.receipt_changes.write] }]
@@ -2631,6 +2680,7 @@ paths:
           description: A JSON Web Key Set.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/Jwks' } }
               schema:
                 type: object
                 required: [keys]
@@ -2649,7 +2699,7 @@ paths:
           label: Node.js
           source: |
             import express from 'express';
-            import { SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem, type SearchRequest } from '@smartbills/receipt-source';
+            import { SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem, type SearchRequest } from '@smartbills/receipt-provider';
 
             const app = express();
             const verifier = new SmartbillsTokenVerifier({
@@ -2677,7 +2727,7 @@ paths:
             import json
             from fastapi import FastAPI, Request
             from fastapi.responses import JSONResponse
-            from smartbills_receipt_source import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
+            from smartbills_receipt_provider import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
 
             app = FastAPI()
             verifier = SmartbillsTokenVerifier(
@@ -2708,7 +2758,7 @@ paths:
           label: .NET
           source: |
             using System.Text.Json;
-            using Smartbills.ReceiptSource;
+            using Smartbills.ReceiptProvider;
 
             var app = WebApplication.Create();
             var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions
@@ -2768,9 +2818,9 @@ paths:
         - lang: go
           label: Go
           source: |
-            var verifier = rs.NewVerifier(rs.VerifierOptions{
+            var verifier = rp.NewVerifier(rp.VerifierOptions{
                 BaseURL:     "https://pos.example.com/smartbills", // the baseUrl you registered, exactly
-                Environment: rs.Sandbox,
+                Environment: rp.Sandbox,
             })
 
             func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -2784,28 +2834,28 @@ paths:
 
             func search(w http.ResponseWriter, r *http.Request) {
                 raw, _ := io.ReadAll(r.Body) // the raw bytes, before any JSON parsing
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
+                call := verifier.Verify(r.Context(), rp.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "POST", PathAndQuery: "/receipts/search", Body: raw})
                 if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    writeJSON(w, http.StatusUnauthorized, rp.UnauthorizedProblem())
                     return
                 }
 
-                var request rs.SearchRequest
+                var request rp.SearchRequest
                 if err := json.Unmarshal(raw, &request); err != nil {
-                    writeJSON(w, http.StatusBadRequest, rs.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
+                    writeJSON(w, http.StatusBadRequest, rp.NewProblem(400, "BAD_REQUEST", "Bad request", ""))
                     return
                 }
                 matches := findMatches(r.Context(), request.Transaction) // your sales, by the matching rules
 
                 switch len(matches) {
                 case 0:
-                    writeJSON(w, http.StatusOK, rs.AnswerNotFound(&request, rs.ReasonNoMatchingSale))
+                    writeJSON(w, http.StatusOK, rp.AnswerNotFound(&request, rp.ReasonNoMatchingSale))
                 case 1:
                     m := matches[0]
                     saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID, m.sale.version))
+                    writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID, m.sale.version))
                 default:
-                    writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
+                    writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches))) // never pick one
                 }
             }
 
@@ -2813,10 +2863,10 @@ paths:
         - lang: php
           label: PHP
           source: |
-            use Smartbills\ReceiptSource\Environment;
-            use Smartbills\ReceiptSource\RemoteKeySource;
-            use Smartbills\ReceiptSource\SearchAnswers;
-            use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+            use Smartbills\ReceiptProvider\Environment;
+            use Smartbills\ReceiptProvider\RemoteKeySource;
+            use Smartbills\ReceiptProvider\SearchAnswers;
+            use Smartbills\ReceiptProvider\SmartbillsTokenVerifier;
 
             $verifier = new SmartbillsTokenVerifier(
                 'https://pos.example.com/smartbills', // the baseUrl you registered, exactly
@@ -2934,7 +2984,7 @@ paths:
           label: Node.js
           source: |
             // The setup is in the sample of Search for a receipt.
-            import { problem } from '@smartbills/receipt-source';
+            import { problem } from '@smartbills/receipt-provider';
 
             app.get('/receipts/:receiptId', async (req, res) => {
               const pathAndQuery = req.url; // relative to your baseUrl, query string included
@@ -2951,7 +3001,7 @@ paths:
           label: Python
           source: |
             # The setup is in the sample of Search for a receipt.
-            from smartbills_receipt_source import problem
+            from smartbills_receipt_provider import problem
 
 
             @app.get("/receipts/{receipt_id}")
@@ -3007,20 +3057,20 @@ paths:
             // The setup is in the sample of Search for a receipt.
             func getReceipt(w http.ResponseWriter, r *http.Request) {
                 path := r.URL.RequestURI() // relative to your baseUrl, query string included
-                call := verifier.Verify(r.Context(), rs.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
+                call := verifier.Verify(r.Context(), rp.IncomingCall{Authorization: r.Header.Get("Authorization"), Method: "GET", PathAndQuery: path})
                 if !call.OK {
-                    writeJSON(w, http.StatusUnauthorized, rs.UnauthorizedProblem())
+                    writeJSON(w, http.StatusUnauthorized, rp.UnauthorizedProblem())
                     return
                 }
 
                 sale := getSale(r.Context(), r.URL.Query().Get("merchantId"), r.PathValue("receiptId"))
                 switch {
                 case sale == nil:
-                    writeJSON(w, http.StatusNotFound, rs.NewProblem(404, "NOT_FOUND", "Not found", ""))
+                    writeJSON(w, http.StatusNotFound, rp.NewProblem(404, "NOT_FOUND", "Not found", ""))
                 case sale.withdrawn:
-                    writeJSON(w, http.StatusGone, rs.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
+                    writeJSON(w, http.StatusGone, rp.NewProblem(410, "RECEIPT_GONE", "Receipt gone", ""))
                 default:
-                    writeJSON(w, http.StatusOK, rs.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
+                    writeJSON(w, http.StatusOK, rp.ReceiptWrite{ReceiptVersion: sale.version, Receipt: buildReceipt(sale)})
                 }
             }
 
@@ -3064,6 +3114,7 @@ paths:
           description: The receipt as it now stands.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/ReceiptCurrent' } }
               schema: { $ref: '#/components/schemas/ReceiptWrite' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -3080,7 +3131,7 @@ paths:
           label: Node.js
           source: |
             // The setup is in the sample of Search for a receipt.
-            import { health } from '@smartbills/receipt-source';
+            import { health } from '@smartbills/receipt-provider';
 
             app.get('/health', (_req, res) => {
               res.json(health('UP')); // or DEGRADED; answer 503 with DOWN
@@ -3089,7 +3140,7 @@ paths:
           label: Python
           source: |
             # The setup is in the sample of Search for a receipt.
-            from smartbills_receipt_source import health
+            from smartbills_receipt_provider import health
 
 
             @app.get("/health")
@@ -3113,7 +3164,7 @@ paths:
           source: |
             // The setup is in the sample of Search for a receipt.
             func health(w http.ResponseWriter, r *http.Request) {
-                writeJSON(w, http.StatusOK, rs.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
+                writeJSON(w, http.StatusOK, rp.HealthNow("UP", time.Now())) // or DEGRADED; answer 503 with DOWN
             }
 
             // http.HandleFunc("GET /health", health)
@@ -3141,6 +3192,7 @@ paths:
           description: Up or degraded.
           content:
             application/json:
+              examples: { example: { $ref: '#/components/examples/HealthUp' } }
               schema: { $ref: '#/components/schemas/Health' }
         '503':
           description: Down.
@@ -3211,7 +3263,7 @@ webhooks:
       summary: receipt.revoked
       security: []
       description: |
-        The source withdrew a receipt you got: it was a wrong match, or the merchant took it back. The transaction is
+        The provider withdrew a receipt you got: it was a wrong match, or the merchant took it back. The transaction is
         `REVOKED` and has no receipt any more. Stop using yours.
       parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
@@ -3388,12 +3440,12 @@ components:
           examples:
             importState: { summary: "The import is in another state", value: { type: 'https://api.smartbills.io/problems/import-state-conflict', title: Conflict, status: 409, code: IMPORT_STATE_CONFLICT, detail: "The import is COMPLETED; files are accepted only while AWAITING_UPLOAD.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     ReceiptGone:
-      description: The source withdrew the receipt, or can no longer be asked for it.
+      description: The provider withdrew the receipt, or can no longer be asked for it.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
-            withdrawn: { summary: "The source withdrew it", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "The receipt source withdrew this receipt.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            withdrawn: { summary: "The provider withdrew it", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "The receipt provider withdrew this receipt.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
             unavailable: { summary: "It can no longer be asked for", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "This receipt is no longer available.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     HostedReceiptGone:
       description: The receipt was withdrawn. Smartbills revokes it for the card platforms that have it.
@@ -3648,7 +3700,7 @@ components:
         subMerchantId: { type: string, maxLength: 64, description: "The merchant's ID at the facilitator." }
     Transaction:
       type: object
-      description: The same object card platforms send and receipt sources receive. `merchant.id` is absent from card platforms and always present for the source.
+      description: The same object card platforms send and receipt providers receive. `merchant.id` is absent from card platforms and always present for the provider.
       required: [type, amounts, transactedAt, merchant]
       properties:
         type: { type: string, enum: [CARD, BANK] }
@@ -3676,7 +3728,7 @@ components:
         merchant:
           type: object
           properties:
-            id: { type: string, maxLength: 128, description: "The source's merchant ID. Set by Smartbills after routing; forbidden from card platforms." }
+            id: { type: string, maxLength: 128, description: "The provider's merchant ID. Set by Smartbills after routing; forbidden from card platforms." }
             acceptor:
               type: object
               description: How the card network identifies the merchant. Mirrors an entry of `acceptors[]`.
@@ -3735,7 +3787,7 @@ components:
     TransactionStatus:
       type: string
       enum: [PENDING, FOUND, NOT_FOUND, MULTIPLE_FOUND, CANCELLED, FAILED, REVOKED]
-      description: "`REVOKED`: the receipt was found, then its source withdrew it. Stop using it."
+      description: "`REVOKED`: the receipt was found, then its provider withdrew it. Stop using it."
     TransactionReason:
       type: string
       description: |
@@ -3747,8 +3799,9 @@ components:
       type: string
       description: |
         Smartbills' matching rules, most certain first. Dates compare the sale's time with
-        `transaction.transactedAt`; an amount fits when it equals the sale's total, its total before tip, or one
-        of `authorizations[].amount`.
+        `transaction.transactedAt`. An amount fits when the transaction's total, or one of its
+        `authorizations[].amount`, equals what the sale's payment charged, its amount before tip, or what was
+        authorized for it (`payments[].authorized`).
         Identifier rules, confidence `CERTAIN`:
         - `NETWORK_TRANSACTION_ID`: `references.networkTransactionId` equal, date within 2 days. Set by the card
           network, unique worldwide.
@@ -3819,17 +3872,19 @@ components:
         createdAt: { type: string, format: date-time }
         data: { $ref: '#/components/schemas/TransactionResult' }
 
-    EndpointWrite:
+    EndpointFields:
       type: object
       required: [baseUrl, version]
-      additionalProperties: false
       properties:
         baseUrl: { type: string, format: uri, pattern: '^https://', description: "Smartbills calls `{baseUrl}/receipts/search`, `{baseUrl}/receipts/{receiptId}` and `{baseUrl}/health`. Also the `aud` of every token." }
         version: { type: string, examples: ["2027-01-15"] }
         maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50, description: "The most searches Smartbills sends you in a second. Those over it wait their turn." }
+    EndpointWrite:
+      allOf: [ { $ref: '#/components/schemas/EndpointFields' } ]
+      unevaluatedProperties: false
     Endpoint:
       allOf:
-        - $ref: '#/components/schemas/EndpointWrite'
+        - $ref: '#/components/schemas/EndpointFields'
         - type: object
           properties:
             status: { type: string, enum: [ACTIVE, SUSPENDED] }
@@ -3853,7 +3908,7 @@ components:
         checkedAt: { type: string, format: date-time, description: "Your clock, used to detect skew." }
     TestScenario:
       type: string
-      description: The eight conformance scenarios Smartbills can run. All eight, and one withdrawal of your own, within 30 days certify a source (`GET /v1/endpoint/certification`).
+      description: The eight conformance scenarios Smartbills can run. All eight, and one withdrawal of your own, within 30 days certify a provider (`GET /v1/endpoint/certification`).
       enum: [FOUND, NO_MATCHING_SALE, NOT_READY, MULTIPLE_FOUND, MERCHANT_UNKNOWN, INVALID_TOKEN, SAME_SEARCH_ID_RETRY, UNKNOWN_FIELDS]
     TestSearchResult:
       type: object
@@ -3939,10 +3994,9 @@ components:
             status: { $ref: '#/components/schemas/RoutingStatus' }
             tier: { $ref: '#/components/schemas/RoutingTier' }
             lastSearchAt: { type: [string, 'null'], format: date-time }
-    MerchantWrite:
+    MerchantFields:
       type: object
       required: [status, countryCode, acceptors]
-      additionalProperties: false
       properties:
         status: { $ref: '#/components/schemas/MerchantStatus' }
         countryCode: { type: string, pattern: '^[A-Z]{2}$' }
@@ -3953,6 +4007,9 @@ components:
           items: { $ref: '#/components/schemas/Purpose' }
           description: "The uses an `ACTIVE` merchant refuses, such as `DISPUTE`. Smartbills sends you no search for them. Leave it out, or empty, when it refuses none."
         acceptors: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/Acceptor' } }
+    MerchantWrite:
+      allOf: [ { $ref: '#/components/schemas/MerchantFields' } ]
+      unevaluatedProperties: false
     Merchant:
       allOf:
         - type: object
@@ -3961,7 +4018,7 @@ components:
             id: { type: string }
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
-        - $ref: '#/components/schemas/MerchantWrite'
+        - $ref: '#/components/schemas/MerchantFields'
     MerchantOperation:
       type: object
       required: [operation, id]
@@ -4119,7 +4176,7 @@ components:
         Always itemized: at least one line item, and every tax. A receipt without them is refused.
       required: [id, date, merchant, lineItems, taxes, payments, total]
       properties:
-        id: { type: string, maxLength: 64, description: "The receipt source's own ID for the receipt, unique within the merchant and the same each time the receipt is sent." }
+        id: { type: string, maxLength: 64, description: "The receipt provider's own ID for the receipt, unique within the merchant and the same each time the receipt is sent." }
         orderNumber: { type: string, maxLength: 64, description: "The order number as printed. A store may use it again: recognize a receipt by its `id`." }
         date: { type: string, format: date-time, description: "When the sale was made, with the store's offset. When the card was authorized or settled is on the transaction, not here." }
         merchant:
@@ -4184,13 +4241,14 @@ components:
             type: object
             required: [id, type, total]
             properties:
-              id: { type: string, maxLength: 64, description: "The receipt source's own ID for the payment, different for each payment of the receipt and the same in every version." }
+              id: { type: string, maxLength: 64, description: "The receipt provider's own ID for the payment, different for each payment of the receipt and the same in every version." }
               type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL], description: "`EXTERNAL`: a gift card, store credit, loyalty points or any other tender." }
-              amount: { $ref: '#/components/schemas/Money', description: "The part of the sale this payment covers, taxes included, before tip, cashback and surcharge. When absent, `total` minus those. What was authorized is on the transaction." }
+              amount: { $ref: '#/components/schemas/Money', description: "The part of the sale this payment covers, taxes included, before tip, cashback and surcharge. When absent, `total` minus those." }
               tip: { $ref: '#/components/schemas/Money' }
               cashback: { $ref: '#/components/schemas/Money' }
               surcharge: { $ref: '#/components/schemas/Money' }
-              total: { $ref: '#/components/schemas/Money', description: "What was finally charged: `amount` plus tip, cashback and surcharge. A later refund does not change it; it is in `refunds[]`." }
+              total: { $ref: '#/components/schemas/Money', description: "What was charged, which is the amount captured: `amount` plus tip, cashback and surcharge. A later refund does not change it; it is in `refunds[]`." }
+              authorized: { $ref: '#/components/schemas/Money', description: "What the card issuer approved for this payment, every increment included, when it is not `total`: before the tip, or a hold at a hotel, a rental or a fuel pump. A transaction for this amount matches the payment." }
               statementDescriptor: { type: string }
               currencyConversion:
                 type: object
@@ -4321,7 +4379,7 @@ components:
           type: array
           description: |
             How much of each of the receipt's `taxes` is on this item, after its discounts. An empty list when it is
-            not taxed; absent when the source does not split its taxes by item.
+            not taxed; absent when the provider does not split its taxes by item.
           items: { $ref: '#/components/schemas/LineItemTax' }
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
         total: { $ref: '#/components/schemas/Money', description: "`subTotal` - `totalDiscounts` + `totalTaxes`. With `taxesIncluded`, the taxes are already in it." }
@@ -4346,7 +4404,7 @@ components:
           maxLength: 128
           description: |
             **When you get receipts**: Smartbills' ID for the product (`prod_`). A product with a barcode has the same
-            ID at every store. One without has an ID of its own at each merchant. Absent when the source named neither.
+            ID at every store. One without has an ID of its own at each merchant. Absent when the provider named neither.
 
             **When you supply receipts**: your own ID for the exact product sold, down to its size and color. It never
             changes and is never reused. Card platforms don't see it: they get Smartbills' ID instead.
@@ -4539,6 +4597,33 @@ components:
       enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, TRANSACTION_ENDED, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
+    AccessToken: { value: { access_token: "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2FwaS5zbWFydGJpbGxzLmlvL2F1dGgifQ.c2lnbmF0dXJl", token_type: "Bearer", expires_in: 600, scope: "receipts.endpoint.write receipts.merchants.write" } }
+    TransactionList: { value: { data: [ { id: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", clientReference: "card-8f2a41c0", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:02Z", deadlineAt: "2026-11-19T09:00:00Z", status: "FOUND", match: { rule: "AUTHORIZATION_CODE", confidence: "STRONG", paymentId: "pay_1", routingTier: "TERMINAL" }, cost: { amount: "1.00", currency: "CAD" }, completedAt: "2026-11-16T09:00:02Z" }, { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } ], nextCursor: null } }
+    TransactionBatchResult: { value: { results: [ { index: 0, result: "CREATED", transaction: { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } } ], counts: { total: 1, created: 1, existing: 0, failed: 0 } } }
+    TransactionBatch: { value: { transactions: [ { clientReference: "card-8f2a41c0", purpose: "EXPENSE", locale: "fr-CA", transaction: { type: "CARD", direction: "DEBIT", amounts: { total: { amount: "27.61", currency: "CAD" } }, transactedAt: "2026-11-14T19:42:00-05:00", settledDate: "2026-11-16", authorizations: [ { type: "INITIAL", code: "A1B2C3", amount: { amount: "23.00", currency: "CAD" }, authorizedAt: "2026-11-14T19:42:00-05:00" } ], merchant: { acceptor: { id: "000441234567", terminalId: "T0012", descriptor: "SQ *EXAMPLE BISTRO MTL", location: { city: "MONTREAL", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } }, card: { brand: "VISA", "first6": "424242", "last4": "4242", entryMode: "CONTACTLESS", wallet: null }, references: { retrievalReferenceNumber: "631812345678" } } } ] } }
+    EventList: { value: { data: [ { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "DELIVERED", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", deliveredAt: "2026-11-16T09:00:03Z" } ], nextCursor: null } }
+    EventRedelivered: { value: { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "PENDING", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", nextAttemptAt: "2026-11-16T10:00:00Z" } }
+    EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", maxRequestsPerSecond: 50, status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
+    EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", maxRequestsPerSecond: 50 } }
+    TestSearch: { value: { scenario: "FOUND" } }
+    TestSearchPassed: { value: { scenario: "FOUND", passed: true, durationMs: 412, httpStatus: 200, response: { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", status: "FOUND" }, errors: [] } }
+    CertificationPassed: { value: { certified: true, certifiedUntil: "2027-01-16T14:20:00Z", scenarios: [ { scenario: "FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NO_MATCHING_SALE", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NOT_READY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MULTIPLE_FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MERCHANT_UNKNOWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "INVALID_TOKEN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "SAME_SEARCH_ID_RETRY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "UNKNOWN_FIELDS", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "RECEIPT_WITHDRAWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] } ] } }
+    MerchantList: { value: { data: [ { id: "MLX0Z8K4QH", createdAt: "2026-12-17T14:00:00Z", updatedAt: "2026-12-17T14:00:00Z", status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812", routing: { status: "SEEN", tier: "TERMINAL", lastSearchAt: "2026-12-18T08:12:45Z" } } ] } ], nextCursor: null } }
+    MerchantRead: { value: { id: "MLX0Z8K4QH", createdAt: "2026-12-17T14:00:00Z", updatedAt: "2026-12-17T14:00:00Z", status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812", routing: { status: "SEEN", tier: "TERMINAL", lastSearchAt: "2026-12-18T08:12:45Z" } } ] } }
+    MerchantCreated: { value: { id: "MLX0Z8K4QH", createdAt: "2026-12-17T14:00:00Z", updatedAt: "2026-12-17T14:00:00Z", status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812", routing: { status: "PENDING" } } ] } }
+    MerchantBatch: { value: { operations: [ { operation: "UPSERT", id: "MLX0Z8K4QH", merchant: { status: "ACTIVE", countryCode: "CA", acceptors: [ { id: "000441234567", terminalIds: [ "T0012" ], descriptors: [ "SQ *EXAMPLE BISTRO MTL" ], location: { city: "Montreal", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } ] } }, { operation: "DELETE", id: "MLX0OLD1" } ] } }
+    MerchantBatchDone: { value: { results: [ { index: 0, id: "MLX0Z8K4QH", result: "UPDATED" }, { index: 1, id: "MLX0OLD1", result: "FAILED", error: { type: "https://api.smartbills.io/problems/merchant-not-found", title: "Not found", status: 404, code: "MERCHANT_NOT_FOUND", detail: "You have no merchant with this ID." } } ], counts: { total: 2, created: 0, updated: 1, unchanged: 0, deleted: 0, failed: 1 } } }
+    MerchantImportCreate: { value: { mode: "REPLACE", compression: "NONE" } }
+    MerchantImportCreated: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "AWAITING_UPLOAD", createdAt: "2026-12-17T02:00:00Z", upload: { method: "PUT", url: "https://sandbox-api.smartbills.io/enrichment/v1/merchant-imports/imp_01JF40A2B3C4D5E6F7G8H9J0K1/file", headers: { "Content-Type": "application/x-ndjson" }, expiresAt: "2026-12-17T03:00:00Z" } } }
+    MerchantImportList: { value: { data: [ { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "COMPLETED", createdAt: "2026-12-17T02:00:00Z", counts: { total: 12000, created: 40, updated: 310, unchanged: 11640, deleted: 10, failed: 0 } } ], nextCursor: null } }
+    MerchantImportWaiting: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "AWAITING_CONFIRMATION", createdAt: "2026-12-17T02:00:00Z", counts: { total: 10760, created: 0, updated: 0, unchanged: 10760, deleted: 0, failed: 0 }, pendingDeletions: 1240 } }
+    MerchantImportProcessing: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "PROCESSING", createdAt: "2026-12-17T02:00:00Z" } }
+    MerchantImportConfirm: { value: { pendingDeletions: 1240 } }
+    MerchantImportCancelled: { value: { id: "imp_01JF40A2B3C4D5E6F7G8H9J0K1", mode: "REPLACE", status: "CANCELLED", createdAt: "2026-12-17T02:00:00Z" } }
+    SearchList: { value: { data: [ { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", merchantId: "MLX0Z8K4QH", purpose: "EXPENSE", requester: { id: "cpt_8f2a41c09b", type: "EXPENSE_PLATFORM" }, status: "FOUND", reason: null, match: { rule: "RETRIEVAL_REFERENCE_NUMBER", confidence: "CERTAIN", routingTier: "TERMINAL" }, attempts: 1, durationMs: 212, httpStatus: 200, errors: [], createdAt: "2026-11-16T09:00:01Z" } ], nextCursor: null } }
+    Jwks: { value: { keys: [ { kty: "EC", crv: "P-256", use: "sig", alg: "ES256", kid: "2026-12", x: "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU", y: "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0" } ] } }
+    ReceiptCurrent: { value: { receiptVersion: 1, receipt: { id: "rcpt_8f41c2", orderNumber: "1042", date: "2026-11-14T19:41:37-05:00", merchant: { name: "Example Bistro", logo: "https://cdn.examplepos.com/m/MLX0Z8K4QH/logo.png", website: "https://examplebistro.ca", phoneNumber: "+15145550142", support: { phoneNumber: "+15145550142", website: "https://examplebistro.ca/contact" }, policies: { returns: { summary: "Food and drink can't be returned." } } }, location: { name: "Example Bistro Plateau", address: { "line1": "1200 Rue Example", "line2": null, city: "Montréal", state: "QC", postalCode: "H2X 1Y4", countryCode: "CA" }, phoneNumber: "+15145550142", businessCategoryCode: "5812", timezone: "America/Toronto" }, lineItems: [ { id: "li_1", name: "Margherita pizza", type: "PRODUCT", product: { id: "menu-118", sku: "PIZZA-MARG" }, quantity: "1", price: { amount: "16.00", currency: "CAD" }, subTotal: { amount: "16.00", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.80", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "1.60", currency: "CAD" } } ], totalTaxes: { amount: "2.40", currency: "CAD" }, total: { amount: "18.40", currency: "CAD" } }, { id: "li_2", name: "Espresso", type: "PRODUCT", product: { id: "menu-204" }, quantity: "2", price: { amount: "2.25", currency: "CAD" }, subTotal: { amount: "4.50", currency: "CAD" }, discounts: [ { name: "Happy hour", total: { amount: "0.50", currency: "CAD" } } ], totalDiscounts: { amount: "0.50", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.20", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "0.40", currency: "CAD" } } ], totalTaxes: { amount: "0.60", currency: "CAD" }, total: { amount: "4.60", currency: "CAD" } } ], taxes: [ { name: "GST", rate: "5", total: { amount: "1.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "123456789 RT0001" }, { name: "QST", rate: "9.975", total: { amount: "2.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "1234567890 TQ0001" } ], payments: [ { id: "pay_1", type: "CARD", amount: { amount: "23.00", currency: "CAD" }, tip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, authorized: { amount: "23.00", currency: "CAD" }, statementDescriptor: "SQ *EXAMPLE BISTRO MTL", card: { authorizationCode: "A1B2C3", method: "CONTACTLESS", paymentMethod: { brand: "VISA", "last4": "4242" }, emv: { applicationId: "A0000000031010", applicationName: "VISA CREDIT" } } } ], subTotal: { amount: "20.50", currency: "CAD" }, totalDiscounts: { amount: "0.50", currency: "CAD" }, totalTaxes: { amount: "3.00", currency: "CAD" }, totalTip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, taxesIncluded: false, returns: { type: "FINAL_SALE" }, attachment: { fileName: "receipt-1042.pdf", contentType: "application/pdf", url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" } } } }
+    HealthUp: { value: { status: "UP", version: "2027-01-15", checkedAt: "2026-12-17T14:03:11Z" } }
     CardTransaction:
       value:
         clientReference: card-8f2a41c0
@@ -4617,7 +4702,7 @@ components:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
           payments:
-            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, authorized: { amount: "23.00", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
           subTotal: { amount: "20.50", currency: CAD }
           totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
@@ -4644,7 +4729,7 @@ components:
           - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
           - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
         payments:
-          - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+          - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, authorized: { amount: "23.00", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
         subTotal: { amount: "20.50", currency: CAD }
         totalDiscounts: { amount: "0.50", currency: CAD }
         totalTaxes: { amount: "3.00", currency: CAD }
@@ -4693,7 +4778,7 @@ components:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
             payments:
-              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, authorized: { amount: "23.00", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
             subTotal: { amount: "20.50", currency: CAD }
             totalDiscounts: { amount: "0.50", currency: CAD }
             totalTaxes: { amount: "3.00", currency: CAD }
@@ -4750,7 +4835,7 @@ components:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
             payments:
-              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, authorized: { amount: "23.00", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
             subTotal: { amount: "20.50", currency: CAD }
             totalDiscounts: { amount: "0.50", currency: CAD }
             totalTaxes: { amount: "3.00", currency: CAD }
@@ -4845,7 +4930,7 @@ components:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
           payments:
-            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, authorized: { amount: "23.00", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
           subTotal: { amount: "20.50", currency: CAD }
           totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
@@ -4888,6 +4973,7 @@ components:
             amount: { amount: "23.00", currency: CAD }
             tip: { amount: "4.61", currency: CAD }
             total: { amount: "27.61", currency: CAD }
+            authorized: { amount: "23.00", currency: CAD }
             statementDescriptor: SQ *EXAMPLE BISTRO MTL
             card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
         subTotal: { amount: "20.50", currency: CAD }
@@ -4930,6 +5016,7 @@ components:
               amount: { amount: "23.00", currency: CAD }
               tip: { amount: "4.61", currency: CAD }
               total: { amount: "27.61", currency: CAD }
+              authorized: { amount: "23.00", currency: CAD }
               statementDescriptor: SQ *EXAMPLE BISTRO MTL
               card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
           subTotal: { amount: "20.50", currency: CAD }
@@ -4979,6 +5066,7 @@ components:
               amount: { amount: "23.00", currency: CAD }
               tip: { amount: "4.61", currency: CAD }
               total: { amount: "27.61", currency: CAD }
+              authorized: { amount: "23.00", currency: CAD }
               statementDescriptor: SQ *EXAMPLE BISTRO MTL
               card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" }, emv: { applicationId: A0000000031010, applicationName: VISA CREDIT } }
           subTotal: { amount: "20.50", currency: CAD }
@@ -4998,18 +5086,18 @@ components:
 
 x-smartbills-error-codes:
   - { code: BAD_REQUEST, status: 400, when: "The body is not valid JSON, or a header is malformed." }
-  - { code: UNSUPPORTED_VERSION, status: 400, when: "The Smartbills-Version is unknown, or the receipt source doesn't serve it." }
+  - { code: UNSUPPORTED_VERSION, status: 400, when: "The Smartbills-Version is unknown, or the receipt provider doesn't serve it." }
   - { code: IDEMPOTENCY_KEY_REQUIRED, status: 400, when: "A POST without an Idempotency-Key." }
-  - { code: UNAUTHORIZED, status: 401, when: "The token is missing, expired or invalid; or Smartbills' token was refused by the receipt source." }
+  - { code: UNAUTHORIZED, status: 401, when: "The token is missing, expired or invalid; or Smartbills' token was refused by the receipt provider." }
   - { code: BILLING_SUSPENDED, status: 402, when: "The card platform's developer team is on hold: an unpaid balance, no payment method, or suspended." }
   - { code: FORBIDDEN, status: 403, when: "The token lacks the scope, or the client has the wrong role." }
   - { code: ACCESS_NOT_APPROVED, status: 403, when: "Production access isn't approved for this client." }
   - { code: SANDBOX_ONLY, status: 403, when: "The operation exists only in the sandbox." }
   - { code: NOT_FOUND, status: 404, when: "The path doesn't exist." }
   - { code: TRANSACTION_NOT_FOUND, status: 404, when: "No such transaction for this client." }
-  - { code: MERCHANT_NOT_FOUND, status: 404, when: "No such merchant for this receipt source." }
-  - { code: IMPORT_NOT_FOUND, status: 404, when: "No such import for this receipt source." }
-  - { code: ENDPOINT_NOT_REGISTERED, status: 404, when: "The receipt source has no endpoint yet." }
+  - { code: MERCHANT_NOT_FOUND, status: 404, when: "No such merchant for this receipt provider." }
+  - { code: IMPORT_NOT_FOUND, status: 404, when: "No such import for this receipt provider." }
+  - { code: ENDPOINT_NOT_REGISTERED, status: 404, when: "The receipt provider has no endpoint yet." }
   - { code: IDEMPOTENCY_KEY_REUSED, status: 409, when: "The key was used with a different body." }
   - { code: IDEMPOTENCY_REQUEST_IN_PROGRESS, status: 409, when: "The first request with this key is still running." }
   - { code: CLIENT_REFERENCE_REUSED, status: 409, when: "This clientReference belongs to another transaction you sent." }
@@ -5018,7 +5106,7 @@ x-smartbills-error-codes:
   - { code: RECEIPT_NOT_AVAILABLE, status: 409, when: "The transaction has no receipt: it is still pending, or ended without one." }
   - { code: TRANSACTION_ENDED, status: 409, when: "Cancelling a transaction whose search already ended." }
   - { code: IMPORT_STATE_CONFLICT, status: 409, when: "Upload, confirm or cancel in the wrong import state." }
-  - { code: RECEIPT_GONE, status: 410, when: "The source withdrew the receipt, or can no longer be asked for it." }
+  - { code: RECEIPT_GONE, status: 410, when: "The provider withdrew the receipt, or can no longer be asked for it." }
   - { code: PRECONDITION_FAILED, status: 412, when: "If-Match doesn't match the ETag." }
   - { code: PAYLOAD_TOO_LARGE, status: 413, when: "Over a size or item-count limit." }
   - { code: UNSUPPORTED_MEDIA_TYPE, status: 415, when: "Wrong Content-Type for the endpoint." }

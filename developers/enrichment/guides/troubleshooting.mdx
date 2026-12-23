@@ -1,0 +1,89 @@
+---
+title: 'Troubleshooting for receipt providers'
+description: 'A receipt is not found, is refused or is wrong: where to look first and what to change.'
+---
+
+For receipt providers. Start with your [searches log](/enrichment/reference/list-searches). It keeps 30 days and tells you most of the time which section below you need.
+
+| What the log shows | Go to |
+| --- | --- |
+| No search at all for that sale | [The search never came](#the-search-never-came) |
+| `NOT_FOUND` | [The sale was not found](#the-sale-was-not-found) |
+| `MULTIPLE_FOUND` | [Several sales fit](#several-sales-fit) |
+| `REJECTED` | [Smartbills refused the receipt](#smartbills-refused-the-receipt) |
+| `ERROR` | [The search timed out or failed](#the-search-timed-out-or-failed) |
+| `FOUND`, but the receipt is wrong or old | [The wrong receipt](#the-wrong-receipt), or [a refund that does not show](#a-refund-does-not-show) |
+
+To follow one search through your own logs, look for its `searchId`. It is also in the `Smartbills-Request-Id` header.
+
+## The search never came
+
+Smartbills did not link the payment to your merchant.
+
+- [Get the merchant](/enrichment/reference/get-merchant) and read `acceptors[].routing.status`. `PENDING`: nothing has matched it yet. `EXCLUDED`: it opted out, or its category is sensitive.
+- Compare the acceptor and terminal IDs with a real card slip. The usual cause is zeros lost at the front: `441234567` is not `000441234567`.
+- Add the exact text of the card statement to `descriptors`, delivery and online variants included.
+- A `404` means the merchant is not registered. [Register it](/enrichment/reference/put-merchant), and check why your sync left it out.
+
+The card platform sees `NOT_ROUTABLE`. Once the merchant is fixed, new transactions reach you. The old one does not come back unless the platform updates it.
+
+## The sale was not found
+
+- **Is the sale searchable?** It must be within 60 seconds of the payment. If its store was [offline](/enrichment/guides/offline-stores), answer `NOT_READY`.
+- **Is it under that merchant?** You search only `transaction.merchant.id`.
+- **Do you keep the numbers as text?** Compare the search with your sale, field by field, with [which number is which](/enrichment/guides/matching-rules#which-number-is-which).
+- **Is the amount before the tip?** Compare with the total, the amount before tip and the authorized amount.
+- **Did the customer pay with a phone?** Compare with `card.wallet.last4` too.
+
+Send the same transaction to your sandbox endpoint with [a test search](/enrichment/testing#search-for-one-of-your-own-sales) to see your answer again.
+
+## Several sales fit
+
+Do not add a rule that picks one. Find out why there are two:
+
+- The same sale saved twice, after an upload that was repeated. Save sales under the ID the register gave them.
+- One reference on two sales. Most often, a default value such as `000000000000`: do not store those.
+- Two real sales, same card, day and amount. `MULTIPLE_FOUND` is then the right answer. Keep more references to tell them apart.
+
+## Smartbills refused the receipt
+
+The entry has `errors`, with the field and the reason. The transaction ended `FAILED` for the card platform, so fix the cause, not only this receipt.
+
+| Code | Usual cause |
+| --- | --- |
+| `TOTALS_MISMATCH` | A tip, a discount or a fee is missing from the totals, or the taxes do not add up to `totalTaxes`. See [how the amounts add up](/enrichment/guides/receipt-fields#how-the-amounts-add-up). |
+| `PAYMENT_MISMATCH` | `match.paymentId` names the wrong payment of a split sale, or a hold is missing its `authorized` amount. |
+| `CONFLICTING_FIELDS` | A `paymentId`, a `lineItemId` or an item's tax is not on the receipt. |
+| `REQUIRED_FIELD` | Most often `taxes`: send an empty list when there is no tax. |
+| `INVALID_AMOUNT` | A number instead of a string, or `"27.6"` instead of `"27.60"`. |
+| `CURRENCY_MISMATCH` | An amount in another currency than `total`. |
+| `FORBIDDEN_CONTENT`, `PAN_DETECTED` | Customer details, or a full card number, often in an item's name or the note. |
+
+## The search timed out or failed
+
+- You have 2.5 seconds, network included. Look for a missing index, or a call to the store itself: [search a central copy](/enrichment/guides/search-endpoint#search-a-central-copy-never-the-store).
+- Too busy? Answer `429` with `Retry-After`. It costs you less than a timeout.
+- Smartbills tries again with the same `searchId`: after 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour until the deadline.
+- `401` on every search: see [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
+
+## The same search comes twice
+
+- **Same `searchId`:** a retry. Send the same answer again, except after `NOT_READY`.
+- **New `searchId` for a sale you already returned:** another platform asked, or the first one updated its transaction. Search and answer as if it were the first time.
+
+## The wrong receipt
+
+[Withdraw it](/enrichment/reference/withdraw-receipt) first, then look for the cause. Each platform that has it is told to delete it.
+
+Your searches log says which rule matched. Anything other than a reference, the authorization code or the card's digits means your code has a rule of its own: remove it. Smartbills suspends a provider that returns wrong receipts until the cause is fixed.
+
+## A refund does not show
+
+- Did you send the whole receipt with a higher `receiptVersion`? The same or a lower one is ignored, and still answers `204`.
+- Did you send it before `watch.until`? After that date nobody is told.
+- Does the refund name its payment, with `paymentId`?
+- Did the call answer `422`? The reasons are in `errors`, and nothing was sent to anyone.
+
+## Still stuck?
+
+Write to [support@smartbills.ca](mailto:support@smartbills.ca) with the `searchId`, or the `Smartbills-Request-Id` of a call you made. Never send card numbers or receipts.

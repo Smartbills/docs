@@ -1,33 +1,19 @@
 ---
 title: 'Point-of-sale edge cases'
-description: 'How a receipt source answers for offline sales, returns without a receipt, gift cards, rounding, exchanges and voids.'
+description: 'How a receipt provider answers for offline sales, returns without a receipt, gift cards, rounding, exchanges and voids.'
 ---
 
-For receipt sources. Most sales are simple. This page covers the others. The general rules are in [matching rules](/enrichment/guides/matching-rules) and the [receipt fields guide](/enrichment/guides/receipt-fields).
+For receipt providers. Most sales are simple. This page covers the others. The general rules are in [matching rules](/enrichment/guides/matching-rules) and the [receipt fields guide](/enrichment/guides/receipt-fields).
 
 | Case | What to do |
 | --- | --- |
 | The bill is still open | Answer `NOT_READY`. |
-| The store or terminal was offline | Answer `NOT_READY` until it has synced. |
+| The store or terminal was offline | Answer `NOT_READY` until it has synced. See [offline stores](/enrichment/guides/offline-stores). |
 | Return without the original receipt | Return the return's own receipt, with negative amounts. |
 | Paid in part by gift card | List both payments. The gift card is `EXTERNAL`. |
 | Cash rounded to 5 cents | Keep `total` exact. Round only the cash payment. |
 | Voided before the search | Answer `VOIDED`. |
 | Voided after you returned the receipt | [Withdraw the receipt](/enrichment/reference/withdraw-receipt). |
-
-## Offline sales
-
-A terminal that lost its connection uploads its sales later. A search can arrive first.
-
-`NO_MATCHING_SALE` ends the search, so do not use it while sales may be missing. When the store, or the terminal in `merchant.acceptor.terminalId`, has not synced since `transactedAt`, answer:
-
-```json
-{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 3600 }
-```
-
-Smartbills asks again after `retryAfterSeconds`, until the transaction's deadline, 72 hours by default. Once everything is uploaded, answer as usual. If you cannot tell whether a store is offline, answer `NO_MATCHING_SALE`: the card platform can update its transaction when it clears, and you then get a new search.
-
-Use the time of the sale in `date`, not the time of the upload.
 
 ## Returns without the original receipt
 

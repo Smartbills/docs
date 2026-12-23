@@ -8,9 +8,9 @@ def build_receipt(sale: Any) -> Any: ...
 
 # [start setup]
 import os
-from smartbills_receipt_source import API_VERSION, ReceiptSourceClient
+from smartbills_receipt_provider import API_VERSION, ReceiptProviderClient
 
-smartbills = ReceiptSourceClient(
+smartbills = ReceiptProviderClient(
     client_id=os.environ["SMARTBILLS_CLIENT_ID"],
     key_id=os.environ["SMARTBILLS_KEY_ID"],
     private_key=open("keys/smartbills-private-key.pem", "rb").read(),
@@ -62,6 +62,7 @@ smartbills.merchants.upsert("MLX0Z8K4QH", {
         "id": "000441234567",
         "terminalIds": ["T0012"],
         "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+        "location": {"city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA"},
         "categoryCode": "5812",
     }],
 })
@@ -132,6 +133,35 @@ smartbills.receipts.update("MLX0Z8K4QH", "rcpt_8f41c2", {"receiptVersion": 2, "r
 # [start withdrawReceipt]
 smartbills.receipts.withdraw("MLX0Z8K4QH", "rcpt_8f41c2")
 # [end withdrawReceipt]
+
+# [start guideOptOut]
+smartbills.merchants.upsert("MLX0Z8K4QH", {
+    "status": "OPTED_OUT",
+    "countryCode": "CA",
+    "acceptors": [{
+        "id": "000441234567",
+        "terminalIds": ["T0012"],
+        "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+        "categoryCode": "5812",
+    }],
+})
+# [end guideOptOut]
+
+# [start guideTestTransaction]
+result = smartbills.endpoint.test_transaction("MLX0Z8K4QH", {
+    "type": "CARD",
+    "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+    "transactedAt": "2026-11-14T19:42:00-05:00",
+    "authorizations": [{"type": "INITIAL", "code": "A1B2C3", "amount": {"amount": "23.00", "currency": "CAD"}}],
+    "merchant": {"acceptor": {"descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812"}},
+    "card": {"brand": "VISA", "last4": "4242"},
+})
+print(result)
+# [end guideTestTransaction]
+
+# [start guideWithdrawTest]
+smartbills.receipts.withdraw("sbtest-conformance", "rcpt_test_001")
+# [end guideWithdrawTest]
 
 # [start getJwks]
 # SmartbillsTokenVerifier fetches and caches these keys for you.

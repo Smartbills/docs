@@ -1,12 +1,16 @@
 ---
 title: 'Testing and certification'
-description: 'Sandbox descriptors for card platforms, conformance scenarios and certification for receipt sources, and the targets.'
+description: 'Sandbox descriptors for card platforms, conformance scenarios and certification for receipt providers, and the targets.'
 ---
 
+import SdkGuideTestFound from '/snippets/enrichment/en/sdk-guide-test-found.mdx';
+import SdkRunTestSearch from '/snippets/enrichment/en/sdk-run-test-search.mdx';
+import SdkGuideWithdrawTest from '/snippets/enrichment/en/sdk-guide-withdraw-test.mdx';
+import SdkGuideTestTransaction from '/snippets/enrichment/en/sdk-guide-test-transaction.mdx';
 import SandboxScenarios from '/snippets/enrichment/en/sandbox-scenarios.mdx';
 import TestScenarios from '/snippets/enrichment/en/test-scenarios.mdx';
 
-Everything is tested in the sandbox, with its own credentials, keys and webhook secret. Card platforms drive outcomes with test descriptors; receipt sources run eight conformance test searches against their own endpoint and withdraw one receipt, which certifies them.
+Everything is tested in the sandbox, with its own credentials, keys and webhook secret. Card platforms drive outcomes with test descriptors; receipt providers run eight conformance test searches against their own endpoint and withdraw one receipt, which certifies them.
 
 ## Sandbox for card platforms
 
@@ -14,25 +18,7 @@ You do not need a real sale to test. Send a transaction whose `transaction.merch
 
 <SandboxScenarios />
 
-```bash A FOUND transaction in the sandbox
-curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: test-found-0001" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "clientReference": "test-found-0001",
-    "purpose": "EXPENSE",
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "authorizations": [ { "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
-      "merchant": { "acceptor": { "descriptor": "SBTEST *FOUND" } },
-      "card": { "last4": "4242" }
-    }
-  }'
-```
+<SdkGuideTestFound />
 
 What to check:
 
@@ -43,7 +29,7 @@ What to check:
 - [ ] `SBTEST *HOTEL` and `SBTEST *RIDE` show their industry blocks correctly.
 - [ ] [Cancelling](/enrichment/reference/cancel-transaction) a `PENDING` transaction leaves it `CANCELLED`.
 
-## Conformance scenarios for receipt sources
+## Conformance scenarios for receipt providers
 
 [Run a conformance scenario](/enrichment/reference/run-test-search) makes Smartbills send one scenario to your registered sandbox endpoint and tells you whether your answer passed, with the answer it got, the time it took and any validation errors. Scenarios search the merchant `sbtest-conformance`, which needs no registering, unless you pass another `merchantId`. In production this call answers `403` with `SANDBOX_ONLY`.
 
@@ -72,30 +58,17 @@ For `FOUND`, the receipt must pass the same validation as a real one: its totals
 
 <TestScenarios />
 
-<CodeGroup>
-```bash Request
-curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: conformance-found-0001" \
-  -H "Content-Type: application/json" \
-  -d '{ "scenario": "FOUND" }'
-```
+<SdkRunTestSearch />
 
 ```json Response
 { "scenario": "FOUND", "passed": true, "durationMs": 412, "httpStatus": 200, "response": { "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" }, "errors": [] }
 ```
-</CodeGroup>
 
 ### Withdraw a receipt
 
 The ninth scenario, `RECEIPT_WITHDRAWN`, is a call you make: withdraw any receipt you returned in the sandbox, such as the one of `TST001`. It passes when Smartbills accepts it.
 
-```bash
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/sbtest-conformance/receipts/rcpt_test_001" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+<SdkGuideWithdrawTest />
 
 Smartbills checks it because a receipt sent to the wrong person must be withdrawn quickly, and the code that does it is rarely used.
 
@@ -105,34 +78,15 @@ Leave `scenario` out and send `transaction` instead to see what your endpoint an
 
 Smartbills checks the answer against the contract only: its status and reason, the receipt's validation against your transaction, and the time it took. `passed` says whether the answer followed the contract, whatever it found, and the result has `scenario` `TRANSACTION`. It doesn't count toward certification. The developer console sends the same search from its test tools.
 
-<CodeGroup>
-```bash Request
-curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: my-sale-0001" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "merchantId": "MLX0Z8K4QH",
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "authorizations": [{ "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } }],
-      "merchant": { "acceptor": { "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" } },
-      "card": { "brand": "VISA", "last4": "4242" }
-    }
-  }'
-```
+<SdkGuideTestTransaction />
 
 ```json Response
 { "scenario": "TRANSACTION", "passed": true, "durationMs": 388, "httpStatus": 200, "response": { "searchId": "srch_01JCM9A2D4F6H8K0M2P4R6T8V0", "status": "FOUND" }, "errors": [] }
 ```
-</CodeGroup>
 
 ## Certification
 
-A source is certified when all nine conformance scenarios passed within the last 30 days: the eight test searches and `RECEIPT_WITHDRAWN`. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each scenario, `PASSED`, `FAILED` or `NOT_RUN`, whether you are `certified`, and `certifiedUntil`, when the oldest passing run ages out. Production access is approved only for a certified source.
+A provider is certified when all nine conformance scenarios passed within the last 30 days: the eight test searches and `RECEIPT_WITHDRAWN`. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each scenario, `PASSED`, `FAILED` or `NOT_RUN`, whether you are `certified`, and `certifiedUntil`, when the oldest passing run ages out. Production access is approved only for a certified provider.
 
 Run the scenarios again before `certifiedUntil` to stay certified, and keep your sandbox endpoint running after go-live, with test data only, for regression testing.
 
@@ -140,26 +94,26 @@ Run the scenarios again before `certifiedUntil` to stay certified, and keep your
 
 | Target | Who | Value |
 | --- | --- | --- |
-| Conformance scenarios | Receipt source | All nine passed within 30 days |
-| Wrong receipts | Receipt source | Zero. A wrong or forbidden receipt suspends the source until the cause is fixed. |
-| Search latency | Receipt source | p95 under 1 second at full volume; timeout at 2.5 seconds |
-| Search answer size | Receipt source | At most 1 MB, receipt included |
-| Health check latency | Receipt source | Under 1 second |
-| Availability | Receipt source | 99.9% per month, measured from real searches |
-| Freshness | Receipt source | A sale is searchable within 60 seconds of payment, or of its upload when it was made offline |
-| History | Receipt source | 13 months of sales searchable |
-| Opt-outs applied | Receipt source | Within 24 hours |
-| Clock skew | Receipt source | Under 30 seconds, as reported by `/health` |
-| Planned downtime notice | Receipt source | 72 hours ahead |
-| Incident report to support@smartbills.ca | Receipt source | Within 1 hour |
+| Conformance scenarios | Receipt provider | All nine passed within 30 days |
+| Wrong receipts | Receipt provider | Zero. A wrong or forbidden receipt suspends the provider until the cause is fixed. |
+| Search latency | Receipt provider | p95 under 1 second at full volume; timeout at 2.5 seconds |
+| Search answer size | Receipt provider | At most 1 MB, receipt included |
+| Health check latency | Receipt provider | Under 1 second |
+| Availability | Receipt provider | 99.9% per month, measured from real searches |
+| Freshness | Receipt provider | A sale is searchable within 60 seconds of payment, or of its upload when it was made offline |
+| History | Receipt provider | 13 months of sales searchable |
+| Opt-outs applied | Receipt provider | Within 24 hours |
+| Clock skew | Receipt provider | Under 30 seconds, as reported by `/health` |
+| Planned downtime notice | Receipt provider | 72 hours ahead |
+| Incident report to support@smartbills.ca | Receipt provider | Within 1 hour |
 | Webhook answered with `2XX` | Card platform | Before the last retry, 72 hours after the first attempt |
 | Rate limit | Card platform | 100 requests a second, bursts of 200 |
-| Rate limit | Receipt source | 20 requests a second, bursts of 40; receipt updates 100 a second, bursts of 200 |
+| Rate limit | Receipt provider | 20 requests a second, bursts of 40; receipt updates 100 a second, bursts of 200 |
 | Move to a new API version | Both | Within 6 months of a deprecation notice |
 
-After 5 failed searches in a row, Smartbills pauses searches to that source for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. The health check is for monitoring only and never takes a source out of routing.
+After 5 failed searches in a row, Smartbills pauses searches to that provider for 30 seconds, doubling up to 5 minutes while its probe search keeps failing. Transactions wait instead of failing. The health check is for monitoring only and never takes a provider out of routing.
 
 ## Logs that help
 
-- Receipt sources read [List searches sent to you](/enrichment/reference/list-searches): the last 30 days, with status, reason, match rule and confidence, routing tier, attempts, duration and HTTP status. `REJECTED` entries list why Smartbills refused your receipt. No transaction or card data is kept in this log.
+- Receipt providers read [List searches sent to you](/enrichment/reference/list-searches): the last 30 days, with status, reason, match rule and confidence, routing tier, attempts, duration and HTTP status. `REJECTED` entries list why Smartbills refused your receipt. No transaction or card data is kept in this log.
 - Card platforms read [List transactions](/enrichment/reference/list-transactions), filtered by `status` or `clientReference`, and [List webhook events](/enrichment/reference/list-events) for each delivery, its attempts and the last status code your endpoint answered.

@@ -1,13 +1,13 @@
-import type { Receipt } from '@smartbills/receipt-source';
+import type { Receipt } from '@smartbills/receipt-provider';
 
 declare const sale: unknown;
 declare function buildReceipt(sale: unknown): Receipt;
 
 // [start setup]
 import { readFileSync } from 'node:fs';
-import { API_VERSION, ReceiptSourceClient } from '@smartbills/receipt-source';
+import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider';
 
-const smartbills = new ReceiptSourceClient({
+const smartbills = new ReceiptProviderClient({
   environment: 'sandbox',
   credentials: {
     clientId: process.env.SMARTBILLS_CLIENT_ID!,
@@ -63,7 +63,15 @@ const smartbills = new ReceiptSourceClient({
   await smartbills.merchants.upsert('MLX0Z8K4QH', {
     status: 'ACTIVE',
     countryCode: 'CA',
-    acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
+    acceptors: [
+      {
+        id: '000441234567',
+        terminalIds: ['T0012'],
+        descriptors: ['SQ *EXAMPLE BISTRO MTL'],
+        location: { city: 'Montreal', region: 'QC', postalCode: 'H2X', countryCode: 'CA' },
+        categoryCode: '5812',
+      },
+    ],
   });
   // [end putMerchant]
 }
@@ -142,6 +150,33 @@ const smartbills = new ReceiptSourceClient({
   // [start withdrawReceipt]
   await smartbills.receipts.withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
   // [end withdrawReceipt]
+}
+{
+  // [start guideOptOut]
+  await smartbills.merchants.upsert('MLX0Z8K4QH', {
+    status: 'OPTED_OUT',
+    countryCode: 'CA',
+    acceptors: [{ id: '000441234567', terminalIds: ['T0012'], descriptors: ['SQ *EXAMPLE BISTRO MTL'], categoryCode: '5812' }],
+  });
+  // [end guideOptOut]
+}
+{
+  // [start guideTestTransaction]
+  const result = await smartbills.endpoint.testTransaction('MLX0Z8K4QH', {
+    type: 'CARD',
+    amounts: { total: { amount: '27.61', currency: 'CAD' } },
+    transactedAt: '2026-11-14T19:42:00-05:00',
+    authorizations: [{ type: 'INITIAL', code: 'A1B2C3', amount: { amount: '23.00', currency: 'CAD' } }],
+    merchant: { acceptor: { descriptor: 'SQ *EXAMPLE BISTRO MTL', categoryCode: '5812' } },
+    card: { brand: 'VISA', last4: '4242' },
+  });
+  console.log(result);
+  // [end guideTestTransaction]
+}
+{
+  // [start guideWithdrawTest]
+  await smartbills.receipts.withdraw('sbtest-conformance', 'rcpt_test_001');
+  // [end guideWithdrawTest]
 }
 {
   // [start getJwks]

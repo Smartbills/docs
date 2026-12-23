@@ -1,16 +1,19 @@
 ---
 title: 'Receipt updates'
-description: 'How a source sends refunds, exchanges and corrections of the receipts it returned, or withdraws one.'
+description: 'How a provider sends refunds, exchanges and corrections of the receipts it returned, or withdraws one.'
 ---
 
-Receipts change after the sale: a refund, an exchange, a corrected line, a shipment delivered, a flight rebooked. Sometimes a receipt must be withdrawn. The source sends the new version of the whole receipt, and Smartbills passes it to the card platforms that have it.
+import SdkUpdateReceipt from '/snippets/enrichment/en/sdk-update-receipt.mdx';
+import SdkWithdrawReceipt from '/snippets/enrichment/en/sdk-withdraw-receipt.mdx';
+
+Receipts change after the sale: a refund, an exchange, a corrected line, a shipment delivered, a flight rebooked. Sometimes a receipt must be withdrawn. The provider sends the new version of the whole receipt, and Smartbills passes it to the card platforms that have it.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant CP as Card platform
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     SB->>RS: POST /receipts/search, with watch.until
     RS-->>SB: FOUND, version 1
     Note over RS: Save watch.until on the sale
@@ -21,7 +24,7 @@ sequenceDiagram
     SB->>CP: receipt.updated, version 2
 ```
 
-## For receipt sources
+## For receipt providers
 
 ### Know which receipts to report
 
@@ -48,15 +51,9 @@ If a store refunds 1 million sales and Smartbills asked about 3 of them, you sen
 
 [Send a new version of a receipt](/enrichment/reference/update-receipt) with the full receipt, as you would return it to a search:
 
-```bash
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d @receipt-version-2.json
-```
+<SdkUpdateReceipt />
 
-```json receipt-version-2.json, cut short
+```json What the SDK sends, cut short
 {
   "receiptVersion": 2,
   "receipt": {
@@ -87,11 +84,7 @@ The answer is `204` as soon as the receipt is valid, whether or not a card platf
 
 [Withdraw a receipt](/enrichment/reference/withdraw-receipt) as soon as you know it went to the wrong transaction, or when its merchant opted out and asked for its receipts back:
 
-```bash
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+<SdkWithdrawReceipt />
 
 Smartbills tells every card platform that has the receipt. A withdrawal is final: later versions of that receipt are ignored. A refund is not a withdrawal; send a new version for it.
 

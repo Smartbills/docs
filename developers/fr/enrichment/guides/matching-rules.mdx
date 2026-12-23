@@ -1,9 +1,94 @@
 ---
 title: 'Règles d’appariement de Smartbills'
-description: 'Comment une source décide à quelle vente une transaction appartient, et à quel point l’appariement est sûr.'
+description: 'Comment un fournisseur décide à quelle vente une transaction appartient, et à quel point l’appariement est sûr.'
 ---
 
-Pour les sources de reçus. L’appariement décide à quelle vente appartient une transaction. Il se fait dans le seul marchand vers lequel Smartbills a acheminé la recherche, avec les mêmes règles pour chaque source : les plateformes de cartes obtiennent ainsi la même réponse, peu importe où le titulaire a payé.
+Pour les fournisseurs de reçus. L’appariement décide à quelle vente appartient une transaction. Il se fait dans le seul marchand vers lequel Smartbills a acheminé la recherche, avec les mêmes règles pour chaque fournisseur : les plateformes de cartes obtiennent ainsi la même réponse, peu importe où le titulaire a payé.
+
+<Warning>
+Quand deux ventes conviennent, répondez `MULTIPLE_FOUND`. Ne renvoyez jamais la plus récente, la première ou la plus proche : l’achat d’un inconnu se retrouverait à la banque de quelqu’un d’autre.
+</Warning>
+
+## Quel numéro est lequel
+
+Un paiement par carte laisse beaucoup de numéros. Certains trouvent la vente, d’autres la confirment seulement, et d’autres ne servent pas du tout.
+
+| Numéro | Dans la recherche | Trouve-t-il la vente? |
+| --- | --- | --- |
+| Votre identifiant de vente ou de reçu | Absent : Smartbills ne le connaît pas | Non. Vous le renvoyez comme `id` du reçu. |
+| Votre identifiant de paiement, ou celui de votre fournisseur de paiement | Absent | Non. Vous le renvoyez comme `payments[].id`. |
+| Identifiant de transaction du réseau | `references.networkTransactionId` | **Oui**, en premier |
+| Référence de l’acquéreur (ARN) | `references.acquirerReferenceNumber` | **Oui**, en deuxième. Elle n’existe qu’une fois le paiement compensé. |
+| Référence de transaction du terminal (RRN) | `references.retrievalReferenceNumber` | **Oui**. La plupart des systèmes ont celle-ci. |
+| Numéro de folio, de contrat de location ou de facture | `references.merchantReference` | **Oui**, si le terminal l’a transmis |
+| Code d’autorisation | `authorizations[].code` | Seulement avec les quatre derniers chiffres, la date et le montant |
+| Numéro de carte masqué | `card.first6`, `card.last4`, `card.wallet.last4` | Seulement avec la date et le total |
+| Jeton de carte | Jamais envoyé | Non. Chaque entreprise a le sien. |
+| Identifiants du marchand et du terminal | `merchant.id`, `merchant.acceptor` | Non. Ils disent où chercher, pas quelle vente. |
+
+[À quoi ressemble chaque identifiant](#à-quoi-ressemble-chaque-identifiant) vous aide à les repérer dans les rapports de votre processeur.
+
+## La décision, étape par étape
+
+```mermaid
+flowchart TD
+    A["Ventes de ce marchand seulement"] --> B("Une référence trouve-t-elle une vente?")
+    B -- "Une vente, tout concorde" --> F("La vente est-elle finale?")
+    B -- "Plusieurs, ou désaccord" --> M["MULTIPLE_FOUND"]
+    B -- "Aucune" --> C("Code, quatre derniers, date et montant?")
+    C -- "Une vente" --> F
+    C -- "Aucune ou plusieurs" --> D("Six premiers, quatre derniers, date et total?")
+    D -- "Une vente" --> F
+    D -- "Plusieurs" --> M
+    D -- "Aucune" --> N["NOT_FOUND"]
+    F -- "Oui" --> G["FOUND"]
+    F -- "Encore ouverte" --> R["NOT_READY"]
+    F -- "Annulée" --> V["VOIDED"]
+```
+
+Une transaction bancaire n’a pas de détails de carte : comparez la date, le total et, s’ils sont donnés, les quatre derniers chiffres.
+
+### Un paiement, du début à la fin
+
+Un client paie 45,00 € par carte. Le terminal renvoie le code d’autorisation `K4T9Z1`, et vous enregistrez la vente `SALE-1001`. Le client ajoute ensuite 3,00 € de pourboire : la carte est débitée de 48,00 €. Gardez tout cela sur la vente :
+
+```json Ce que vous gardez, en abrégé
+{
+  "id": "SALE-1001",
+  "payments": [
+    {
+      "id": "pay_7731",
+      "type": "CARD",
+      "amount": { "amount": "45.00", "currency": "EUR" },
+      "tip": { "amount": "3.00", "currency": "EUR" },
+      "total": { "amount": "48.00", "currency": "EUR" },
+      "authorized": { "amount": "45.00", "currency": "EUR" },
+      "card": { "authorizationCode": "K4T9Z1", "paymentMethod": { "brand": "MASTERCARD", "last4": "5454" } }
+    }
+  ],
+  "total": { "amount": "48.00", "currency": "EUR" }
+}
+```
+
+La recherche peut arriver avant ou après le règlement du paiement. Les deux trouvent la même vente :
+
+| Quand elle arrive | La recherche contient | Pourquoi elle convient |
+| --- | --- | --- |
+| Avant le règlement | `amounts.total` 45,00, `authorizations[0]` 45,00 avec `K4T9Z1` | 45,00 est le montant `authorized`, et `amount` avant le pourboire |
+| Après le règlement | `amounts.total` 48,00, `authorizations[0]` 45,00 avec `K4T9Z1` | 48,00 est le `total` |
+| Avant la saisie du pourboire | La même chose qu’avant le règlement | La vente n’est pas finale : répondez `NOT_READY` |
+
+Si le terminal vous a aussi donné un RRN et que la recherche le contient, utilisez-le. Il trouve la vente à lui seul, avec ou sans pourboire.
+
+### Les quatre résultats
+
+| Résultat | Exemple | Réponse |
+| --- | --- | --- |
+| Exact | Le RRN est sur une seule vente | `FOUND`, `RETRIEVAL_REFERENCE_NUMBER`. Confiance `CERTAIN` |
+| Probable | Aucune référence. Une vente a le code `K4T9Z1`, la carte 5454, ce jour-là, pour 48,00 | `FOUND`, `AUTHORIZATION_CODE`. Confiance `STRONG` |
+| Probable, plus faible | Pas de code non plus. Une vente a les six premiers chiffres, la carte 5454, ce jour-là, pour 48,00 | `FOUND`, `CARD_FIRST6_LAST4`. Confiance `LIKELY` |
+| Ambigu | Deux ventes avec la carte 5454, ce jour-là, pour 48,00 | `MULTIPLE_FOUND`, `candidateCount` 2 |
+| Rejeté | Le code `K4T9Z1` y est, mais la carte finit par 1111 | `NOT_FOUND`, `NO_MATCHING_SALE` |
 
 ## Les règles
 
@@ -14,7 +99,7 @@ Les règles s’appliquent de la plus sûre à la moins sûre. Les quatre règle
 | 1 | `NETWORK_TRANSACTION_ID` | Identifiant | `CERTAIN` | `references.networkTransactionId` est égal, et la date est à 2 jours près. | Attribué par le réseau de cartes, unique au monde. |
 | 2 | `ACQUIRER_REFERENCE_NUMBER` | Identifiant | `CERTAIN` | `references.acquirerReferenceNumber` est égal. | Attribué à la compensation, unique au monde. |
 | 3 | `MERCHANT_REFERENCE` | Identifiant | `CERTAIN` | `references.merchantReference` est égal au numéro de folio, de contrat, de billet, de commande ou de facture de la vente, et la date tombe pendant le séjour, la location ou le voyage, plus 2 jours. | Unique chez le marchand. |
-| 4 | `RETRIEVAL_REFERENCE_NUMBER` | Identifiant | `CERTAIN` | `references.retrievalReferenceNumber` est égal, et la date est à 2 jours près. | Unique par acquéreur pour la période, et l’identifiant que la plupart des sources conservent. |
+| 4 | `RETRIEVAL_REFERENCE_NUMBER` | Identifiant | `CERTAIN` | `references.retrievalReferenceNumber` est égal, et la date est à 2 jours près. | Unique par acquéreur pour la période, et l’identifiant que la plupart des fournisseurs conservent. |
 | 5 | `AUTHORIZATION_CODE` | Indice | `STRONG` | Un des `authorizations[].code` et les quatre derniers chiffres de la carte (ou du portefeuille) sont égaux, la date est à 2 jours près, et le montant concorde. | Les codes se répètent, mais pas avec la même carte, la même date et le même montant. |
 | 6 | `CARD_FIRST6_LAST4` | Indice | `LIKELY` | `card.first6` et `card.last4` sont égaux, la date est à 2 jours près, et le total est égal. | Seulement les chiffres de la carte et la date. |
 | 7 | `AMOUNT_DATE_LAST4` | Indice | `LIKELY` | Pour les transactions `BANK` seulement : la date est à 2 jours près, le total est égal, et les quatre derniers chiffres sont égaux s’ils sont fournis. | Seulement un montant bancaire et la date. |
@@ -112,9 +197,9 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
 | Sujet | Règle |
 | --- | --- |
 | Dates | Comparez l’heure de la vente avec `transaction.transactedAt`, qui porte son décalage. |
-| Montant qui concorde | Un montant concorde s’il est égal au total de la vente, au total de la vente avant pourboire ou à un des `authorizations[].amount`. |
+| Montant qui concorde | Un montant concorde quand le total de la transaction, ou un de ses `authorizations[].amount`, est égal à ce que le paiement a facturé, à son montant avant pourboire ou au montant `authorized` pour lui. |
 | Total égal | Pour `CARD_FIRST6_LAST4` et `AMOUNT_DATE_LAST4`, le total de la vente est égal à `amounts.total`. L’argent remis est déjà dans `amounts.total`. |
-| Quatre derniers chiffres | Ceux de la carte correspondent à `card.last4` ou à `card.wallet.last4`. Un paiement par portefeuille montre les chiffres du jeton à la source et ceux de la carte à l’émetteur. |
+| Quatre derniers chiffres | Ceux de la carte correspondent à `card.last4` ou à `card.wallet.last4`. Un paiement par portefeuille montre les chiffres du jeton au fournisseur et ceux de la carte à l’émetteur. |
 | Choix du magasin | Utilisez `merchant.acceptor.terminalId`, `acceptor.id` ou `location` pour choisir le magasin quand le marchand en a plusieurs. |
 
 ## Cas particuliers
@@ -136,7 +221,7 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
 
 ## Ne jamais deviner
 
-Un reçu erroné envoyé à l’émetteur de quelqu’un d’autre est la seule défaillance sans remède. Smartbills suspend une source qui renvoie un reçu erroné ou interdit jusqu’à ce que la cause soit corrigée.
+Un reçu erroné envoyé à l’émetteur de quelqu’un d’autre est la seule défaillance sans remède. Smartbills suspend un fournisseur qui renvoie un reçu erroné ou interdit jusqu’à ce que la cause soit corrigée.
 
 - Dans le doute, répondez `MULTIPLE_FOUND` ou `NOT_FOUND`.
 - Ne vous arrêtez pas au premier identifiant : vérifiez-les tous, et répondez `MULTIPLE_FOUND` s’ils divergent.

@@ -3,7 +3,7 @@ title: 'Inscrire des marchands'
 description: 'Inscrivez ce que le réseau de cartes montre de chaque marchand, un à la fois, par lots ou par importation.'
 ---
 
-Pour les sources de reçus. Smartbills ne vous achemine une transaction que si vous avez inscrit le marchand. Vous inscrivez ce que le réseau de cartes montre déjà de chaque marchand, et rien d’autre : ni nom de marchand, ni adresse civique, ni propriétaire.
+Pour les fournisseurs de reçus. Smartbills ne vous achemine une transaction que si vous avez inscrit le marchand. Vous inscrivez ce que le réseau de cartes montre déjà de chaque marchand, et rien d’autre : ni nom de marchand, ni adresse civique, ni propriétaire.
 
 ## Ce que vous inscrivez
 
@@ -38,7 +38,7 @@ Inscrivez chaque marchand que vous servez, pas seulement les volontaires. Chaque
 | `acceptors[].descriptors[]` | Libellés de relevé (nom du DE 43), variantes en ligne et de livraison comprises, jusqu’à 20. Un `*` final sert de préfixe. |
 | `acceptors[].location` | `city`, `region`, `postalCode` (trois premiers caractères au Canada) et `countryCode`, tels que le réseau les montre. |
 | `acceptors[].categoryCode` | Le MCC de cet accepteur. |
-| `acceptors[].facilitator` | `id` (identifiant du facilitateur de paiement) et `subMerchantId`, pour les sources de reçus qui sont des facilitateurs de paiement. |
+| `acceptors[].facilitator` | `id` (identifiant du facilitateur de paiement) et `subMerchantId`, pour les fournisseurs de reçus qui sont des facilitateurs de paiement. |
 | `acceptors[].contact` | `phoneNumber` et `website`, seulement pour les libellés en ligne qui les portent à la place de la ville. |
 | `acceptors[].routing` | En lecture seule : `status`, `tier` et `lastSearchAt`. |
 
@@ -54,7 +54,7 @@ Smartbills compare le `merchant.acceptor` de la transaction à vos accepteurs et
 | `DESCRIPTOR_LOCATION` | Libellé avec emplacement. |
 | `DESCRIPTOR` | Libellé seul, seulement si un seul marchand inscrit correspond. |
 
-Quand deux sources correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux, et un seul `FOUND` l’emporte.
+Quand deux fournisseurs correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux, et un seul `FOUND` l’emporte.
 
 | `routing.status` | Signification |
 | --- | --- |
@@ -100,7 +100,7 @@ Le lot n’est pas atomique : chaque opération réussit ou échoue seule, dans 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     participant SB as Smartbills
     RS->>SB: POST /v1/merchant-imports, mode REPLACE
     SB-->>RS: 201, AWAITING_UPLOAD avec upload.url

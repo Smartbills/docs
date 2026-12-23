@@ -68,6 +68,27 @@ func findReceipt(ctx context.Context, smartbills *te.Client) error {
 	return nil
 }
 
+func guideTestFound(ctx context.Context, smartbills *te.Client) error {
+	// [start guideTestFound]
+	transaction, err := smartbills.Transactions.FindReceipt(ctx, te.TransactionRequest{
+		ClientReference: "test-found-0001",
+		Purpose:         te.PurposeExpense,
+		Transaction: te.Transaction{
+			Type:         "CARD",
+			Amounts:      te.TransactionAmounts{Total: te.Money{Amount: "27.61", Currency: "CAD"}},
+			TransactedAt: "2026-11-14T19:42:00-05:00",
+			Merchant:     te.TransactionMerchant{Acceptor: &te.TransactionAcceptor{Descriptor: "SBTEST *FOUND"}},
+			Card:         &te.TransactionCard{Last4: "4242"},
+		},
+	}, nil)
+	if err != nil {
+		return err
+	}
+	fmt.Println(transaction.Status)
+	// [end guideTestFound]
+	return nil
+}
+
 func findReceipts(ctx context.Context, smartbills *te.Client) error {
 	// [start findReceipts]
 	batch, err := smartbills.Transactions.FindReceipts(ctx, []te.TransactionRequest{

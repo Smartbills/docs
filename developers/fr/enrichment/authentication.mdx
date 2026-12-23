@@ -1,20 +1,20 @@
 ---
 title: 'Authentification'
-description: 'OAuth avec private_key_jwt pour appeler Smartbills, jetons de Smartbills vers la source et webhooks signés vers la plateforme de cartes.'
+description: 'OAuth avec private_key_jwt pour appeler Smartbills, jetons de Smartbills vers le fournisseur et webhooks signés vers la plateforme de cartes.'
 ---
 
 import Environments from '/snippets/enrichment/fr/environments.mdx';
 import Scopes from '/snippets/enrichment/fr/scopes.mdx';
 import WebhookHeaders from '/snippets/enrichment/fr/webhook-headers.mdx';
 import SdkSetupCard from '/snippets/enrichment/fr/sdk-setup-card.mdx';
-import SdkSetupSource from '/snippets/enrichment/fr/sdk-setup-source.mdx';
+import SdkSetupProvider from '/snippets/enrichment/fr/sdk-setup-provider.mdx';
 
 Les appels vont dans trois sens, et chaque sens a sa propre preuve d’identité.
 
 | Sens | Qui appelle | Preuve | Qui vérifie |
 | --- | --- | --- | --- |
-| Vers Smartbills | Plateformes de cartes et sources de reçus | Jeton d’accès OAuth 2.0, obtenu avec `private_key_jwt` | Smartbills |
-| Vers la source | Smartbills, pour les recherches et les récupérations de reçus | JWT porteur ES256 signé par Smartbills | La source |
+| Vers Smartbills | Plateformes de cartes et fournisseurs de reçus | Jeton d’accès OAuth 2.0, obtenu avec `private_key_jwt` | Smartbills |
+| Vers le fournisseur | Smartbills, pour les recherches et les récupérations de reçus | JWT porteur ES256 signé par Smartbills | Le fournisseur |
 | Vers la plateforme de cartes | Smartbills, pour les webhooks | `X-Smartbills-Signature-V2`, une signature HMAC-SHA256 | La plateforme de cartes |
 
 Aucun secret partagé ne voyage dans une requête. Le bac à sable et la production ont des identifiants, des clés et des secrets distincts.
@@ -45,8 +45,8 @@ Les [SDK](/fr/enrichment/sdks) font les étapes 2 et 3 pour vous : donnez-leur v
   <Tab title="Plateforme de cartes">
     <SdkSetupCard />
   </Tab>
-  <Tab title="Source de reçus">
-    <SdkSetupSource />
+  <Tab title="Fournisseur de reçus">
+    <SdkSetupProvider />
   </Tab>
 </Tabs>
 
@@ -57,6 +57,8 @@ Les SDK sont privés pour l’instant. Demandez l’accès à votre contact Smar
 </Note>
 
 ### Sans SDK
+
+Seulement si aucun SDK ne convient à votre langage. Vous signez alors l’assertion vous-même :
 
 | Élément | Valeur |
 | --- | --- |
@@ -71,17 +73,6 @@ Les SDK sont privés pour l’instant. Demandez l’accès à votre contact Smar
 Une assertion refusée reçoit `400` avec l’erreur OAuth `invalid_client`, sans la raison : vérifiez d’abord `aud` et `typ`. Les erreurs de l’URL du jeton suivent le format OAuth, `{ "error": "invalid_client" }`, et non le format RFC 9457 du reste de l’API.
 
 Une bibliothèque client OAuth peut lire l’URL du jeton, l’émetteur et les algorithmes de signature dans les métadonnées du serveur d’autorisation (RFC 8414), à `$SMARTBILLS_AUTH_ISSUER/.well-known/oauth-authorization-server`.
-
-<CodeGroup>
-```bash Shell
-curl -X POST "$SMARTBILLS_TOKEN_URL" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "grant_type=client_credentials" \
-  --data-urlencode "client_id=$SMARTBILLS_CLIENT_ID" \
-  --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
-  --data-urlencode "client_assertion=$CLIENT_ASSERTION" \
-  --data-urlencode "scope=receipts.transactions.write receipts.transactions.read"
-```
 
 ```js Node.js
 import { SignJWT, importPKCS8 } from 'jose';
@@ -124,7 +115,6 @@ export async function smartbillsToken(scopes) {
   return body.access_token;
 }
 ```
-</CodeGroup>
 
 ### Portées
 
@@ -141,11 +131,13 @@ Votre client peut avoir jusqu’à cinq clés publiques à la fois. Vous pouvez 
 3. Signez vos assertions avec la nouvelle clé et son `kid`.
 4. Quand plus rien ne signe avec l’ancienne clé, demandez à Smartbills de la retirer.
 
+Voir aussi [identifiants et sécurité](/fr/enrichment/guides/security).
+
 Si une clé privée est compromise, avisez Smartbills immédiatement pour que nous retirions sa clé publique. Elle ne permet alors plus d’obtenir de jeton; les jetons déjà émis expirent en 10 minutes au plus.
 
-## Smartbills appelle la source
+## Smartbills appelle le fournisseur
 
-Chaque recherche et chaque récupération de reçu que Smartbills envoie à la source porte un JWT signé par Smartbills en ES256. Chaque environnement a son propre émetteur et ses propres clés de signature, listés dans le tableau ci-dessus et publiés par [les clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks). Gardez les clés en cache jusqu’à 24 heures et récupérez-les de nouveau quand vous voyez un `kid` inconnu.
+Chaque recherche et chaque récupération de reçu que Smartbills envoie au fournisseur porte un JWT signé par Smartbills en ES256. Chaque environnement a son propre émetteur et ses propres clés de signature, listés dans le tableau ci-dessus et publiés par [les clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks). Gardez les clés en cache jusqu’à 24 heures et récupérez-les de nouveau quand vous voyez un `kid` inconnu.
 
 | Revendication | Vérification |
 | --- | --- |

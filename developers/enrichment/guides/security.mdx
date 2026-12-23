@@ -1,0 +1,56 @@
+---
+title: 'Credentials and security'
+description: 'Who gets a credential, what it can do, how to change a key without downtime and what to do when one leaks.'
+---
+
+For card platforms and receipt providers. How each call is signed and checked is in [authentication](/enrichment/authentication).
+
+## Your credentials
+
+| Question | Answer |
+| --- | --- |
+| Who gets one? | Each integration, so a point-of-sale provider has one client for all its merchants. Merchants never get one. |
+| Is it the same in the sandbox and in production? | No. Each has its own client ID and its own keys. |
+| Can it be limited to some merchants? | No. It covers every merchant you registered, and only yours: no client can read another's. |
+| Can it be limited to some operations? | Yes. Each access token carries only the [scopes](/enrichment/authentication#scopes) you ask for. |
+| Does Smartbills know the private key? | No. You keep it, and send only the public one. There is no shared password. |
+| How many keys can be active? | Five for each client. |
+| How long does an access token last? | 10 minutes. |
+
+Give each data centre or service its own key. If one leaks, you remove that key and the others keep working.
+
+## Change a key without downtime
+
+1. Make a new key pair, with a new `kid`.
+2. Send Smartbills the public key at [support@smartbills.ca](mailto:support@smartbills.ca), and wait for our confirmation.
+3. Sign with the new key everywhere.
+4. Ask Smartbills to remove the old one.
+
+Both keys work between steps 2 and 4.
+
+A **webhook secret** is separate from your keys. Card platforms change it in the [developer console](https://developers.smartbills.io), and the old one stops at once: put the new one on your server right away. A delivery you refuse meanwhile is tried again.
+
+## If a key leaks
+
+1. Write to [support@smartbills.ca](mailto:support@smartbills.ca) with your client ID and the `kid`. Never send the private key.
+2. Smartbills removes the key. From then on it gets no new token, and tokens it already got stop within 10 minutes.
+3. Sign with another of your keys, or a new one.
+4. Read what was done with your client: your [searches log](/enrichment/reference/list-searches) and [merchants](/enrichment/reference/list-merchants), or your [transactions](/enrichment/reference/list-transactions).
+
+If your whole integration may be affected, ask Smartbills to pause it too. That stops its calls within a minute.
+
+## If your endpoint is attacked
+
+Only Smartbills can make a search your endpoint accepts, as long as you [check its token](/enrichment/guides/verify-smartbills-token) before anything else. If you think receipts went out to someone else:
+
+1. Answer `503` to every search. Transactions wait until their deadline.
+2. Write to [support@smartbills.ca](mailto:support@smartbills.ca) within 1 hour.
+3. [Withdraw](/enrichment/reference/withdraw-receipt) the receipts that should not have been sent.
+
+## Before production
+
+- [ ] The private key is in a secrets manager or a hardware module, not in your code.
+- [ ] Production and sandbox keys are different, and stored apart.
+- [ ] Your endpoint refuses a search without a valid Smartbills token.
+- [ ] Your logs have no tokens, keys or receipts.
+- [ ] You have changed a key once in the sandbox, so you know how.

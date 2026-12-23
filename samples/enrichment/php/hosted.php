@@ -16,10 +16,10 @@ function buildReceipt(array $sale): array
 $sharedReplayCache = null;
 
 // [start hostedReceiptSearch]
-use Smartbills\ReceiptSource\Environment;
-use Smartbills\ReceiptSource\RemoteKeySource;
-use Smartbills\ReceiptSource\SearchAnswers;
-use Smartbills\ReceiptSource\SmartbillsTokenVerifier;
+use Smartbills\ReceiptProvider\Environment;
+use Smartbills\ReceiptProvider\RemoteKeySource;
+use Smartbills\ReceiptProvider\SearchAnswers;
+use Smartbills\ReceiptProvider\SmartbillsTokenVerifier;
 
 $verifier = new SmartbillsTokenVerifier(
     'https://pos.example.com/smartbills', // the baseUrl you registered, exactly

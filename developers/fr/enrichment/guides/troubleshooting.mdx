@@ -1,0 +1,89 @@
+---
+title: 'Dépannage pour les fournisseurs de reçus'
+description: 'Un reçu est introuvable, refusé ou erroné : où regarder d’abord et quoi corriger.'
+---
+
+Pour les fournisseurs de reçus. Commencez par votre [journal des recherches](/fr/enrichment/reference/list-searches). Il couvre 30 jours et vous dit presque toujours quelle section lire.
+
+| Ce que montre le journal | Section |
+| --- | --- |
+| Aucune recherche pour cette vente | [Aucune recherche reçue](#aucune-recherche-reçue) |
+| `NOT_FOUND` | [La vente est introuvable](#la-vente-est-introuvable) |
+| `MULTIPLE_FOUND` | [Plusieurs ventes conviennent](#plusieurs-ventes-conviennent) |
+| `REJECTED` | [Smartbills a refusé le reçu](#smartbills-a-refusé-le-reçu) |
+| `ERROR` | [Délai dépassé ou erreur](#délai-dépassé-ou-erreur) |
+| `FOUND`, mais le reçu est erroné ou périmé | [Le mauvais reçu](#le-mauvais-reçu), ou [un remboursement absent](#un-remboursement-absent) |
+
+Pour suivre une recherche dans vos propres journaux, cherchez son `searchId`. Il est aussi dans l’en-tête `Smartbills-Request-Id`.
+
+## Aucune recherche reçue
+
+Smartbills n’a pas relié le paiement à votre marchand.
+
+- [Récupérez le marchand](/fr/enrichment/reference/get-merchant) et lisez `acceptors[].routing.status`. `PENDING` : rien ne lui a encore correspondu. `EXCLUDED` : il s’est retiré, ou sa catégorie est sensible.
+- Comparez les identifiants d’accepteur et de terminal avec un vrai coupon de carte. La cause habituelle : des zéros perdus au début. `441234567` n’est pas `000441234567`.
+- Ajoutez à `descriptors` le texte exact du relevé de carte, avec les variantes de livraison et en ligne.
+- Un `404` veut dire que le marchand n’est pas inscrit. [Inscrivez-le](/fr/enrichment/reference/put-merchant), et voyez pourquoi votre synchronisation l’a oublié.
+
+La plateforme de cartes voit `NOT_ROUTABLE`. Une fois le marchand corrigé, les nouvelles transactions vous parviennent. L’ancienne ne revient que si la plateforme la met à jour.
+
+## La vente est introuvable
+
+- **La vente est-elle consultable?** Elle doit l’être dans les 60 secondes suivant le paiement. Si son magasin était [hors ligne](/fr/enrichment/guides/offline-stores), répondez `NOT_READY`.
+- **Est-elle chez ce marchand?** Vous ne cherchez que dans `transaction.merchant.id`.
+- **Gardez-vous les numéros en texte?** Comparez la recherche avec votre vente, champ par champ, à l’aide de [quel numéro est lequel](/fr/enrichment/guides/matching-rules#quel-numéro-est-lequel).
+- **Le montant est-il celui d’avant le pourboire?** Comparez avec le total, le montant avant pourboire et le montant autorisé.
+- **Le client a-t-il payé avec un téléphone?** Comparez aussi avec `card.wallet.last4`.
+
+Envoyez la même transaction à votre point de terminaison du bac à sable avec [une recherche de test](/fr/enrichment/testing#rechercher-une-de-vos-propres-ventes) pour revoir votre réponse.
+
+## Plusieurs ventes conviennent
+
+N’ajoutez pas de règle qui en choisit une. Trouvez pourquoi il y en a deux :
+
+- La même vente enregistrée deux fois, après un téléversement répété. Enregistrez les ventes sous l’identifiant donné par la caisse.
+- Une même référence sur deux ventes. Le plus souvent, une valeur par défaut comme `000000000000` : ne la conservez pas.
+- Deux vraies ventes, même carte, même jour, même montant. `MULTIPLE_FOUND` est alors la bonne réponse. Conservez plus de références pour les distinguer.
+
+## Smartbills a refusé le reçu
+
+L’entrée contient `errors`, avec le champ et la raison. La transaction s’est terminée en `FAILED` pour la plateforme de cartes : corrigez la cause, pas seulement ce reçu.
+
+| Code | Cause habituelle |
+| --- | --- |
+| `TOTALS_MISMATCH` | Un pourboire, un rabais ou des frais manquent dans les totaux, ou les taxes ne donnent pas `totalTaxes`. Voir [comment les montants s’additionnent](/fr/enrichment/guides/receipt-fields). |
+| `PAYMENT_MISMATCH` | `match.paymentId` désigne le mauvais paiement d’une vente partagée, ou il manque le montant `authorized` d’une préautorisation. |
+| `CONFLICTING_FIELDS` | Un `paymentId`, un `lineItemId` ou la taxe d’un article n’est pas sur le reçu. |
+| `REQUIRED_FIELD` | Le plus souvent `taxes` : envoyez une liste vide quand il n’y a pas de taxe. |
+| `INVALID_AMOUNT` | Un nombre au lieu d’un texte, ou `"27.6"` au lieu de `"27.60"`. |
+| `CURRENCY_MISMATCH` | Un montant dans une autre devise que `total`. |
+| `FORBIDDEN_CONTENT`, `PAN_DETECTED` | Des renseignements sur le client, ou un numéro de carte complet, souvent dans le nom d’un article ou la note. |
+
+## Délai dépassé ou erreur
+
+- Vous avez 2,5 secondes, réseau compris. Cherchez un index manquant, ou un appel au magasin lui-même : [cherchez dans une copie centrale](/fr/enrichment/guides/search-endpoint#chercher-dans-une-copie-centrale-jamais-au-magasin).
+- Surchargé? Répondez `429` avec `Retry-After`. Cela vous coûte moins qu’un délai dépassé.
+- Smartbills réessaie avec le même `searchId` : après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure jusqu’à l’échéance.
+- `401` à chaque recherche : voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
+
+## La même recherche arrive deux fois
+
+- **Même `searchId` :** une nouvelle tentative. Renvoyez la même réponse, sauf après `NOT_READY`.
+- **Nouveau `searchId` pour une vente déjà renvoyée :** une autre plateforme l’a demandée, ou la première a mis sa transaction à jour. Cherchez et répondez comme la première fois.
+
+## Le mauvais reçu
+
+[Retirez-le](/fr/enrichment/reference/withdraw-receipt) d’abord, puis cherchez la cause. Chaque plateforme qui l’a reçu apprend qu’elle doit le supprimer.
+
+Votre journal des recherches indique la règle d’appariement utilisée. Si ce n’est ni une référence, ni le code d’autorisation, ni les chiffres de la carte, votre code a sa propre règle : retirez-la. Smartbills suspend un fournisseur qui renvoie de mauvais reçus jusqu’à ce que la cause soit corrigée.
+
+## Un remboursement absent
+
+- Avez-vous envoyé tout le reçu avec un `receiptVersion` plus élevé? Une version égale ou inférieure est ignorée, et répond quand même `204`.
+- L’avez-vous envoyé avant `watch.until`? Après cette date, personne n’est avisé.
+- Le remboursement nomme-t-il son paiement, avec `paymentId`?
+- L’appel a-t-il répondu `422`? Les raisons sont dans `errors`, et rien n’a été envoyé à personne.
+
+## Toujours bloqué?
+
+Écrivez à [support@smartbills.ca](mailto:support@smartbills.ca) avec le `searchId`, ou le `Smartbills-Request-Id` d’un appel que vous avez fait. N’envoyez jamais de numéros de carte ni de reçus.

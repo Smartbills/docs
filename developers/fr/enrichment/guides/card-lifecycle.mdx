@@ -3,6 +3,8 @@ title: 'Cycle de vie d’une transaction par carte'
 description: 'Quoi envoyer quand une transaction par carte est autorisée, réglée, augmentée d’un pourboire, captée en plusieurs fois, annulée ou remboursée.'
 ---
 
+import SdkUpdateTransaction from '/snippets/enrichment/fr/sdk-update-transaction.mdx';
+
 Pour les plateformes de cartes. Une transaction par carte change entre le paiement et le relevé. Cette page dit quoi envoyer à chaque étape, et ce que vous recevez.
 
 ## Quand envoyer
@@ -25,24 +27,7 @@ Si vous voulez le reçu plus tôt, envoyez-la à l’autorisation, puis [mettez-
 
 Envoyez la transaction complète telle que vous la connaissez maintenant. Smartbills efface ce que vous avez envoyé dès qu’une recherche se termine : il n’y a rien à quoi fusionner une partie.
 
-```bash
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "settledDate": "2026-11-16",
-      "authorizations": [ { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
-      "merchant": { "acceptor": { "id": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL" } },
-      "card": { "brand": "VISA", "first6": "424242", "last4": "4242" },
-      "references": { "acquirerReferenceNumber": "74537606319123456789012" }
-    }
-  }'
-```
+<SdkUpdateTransaction />
 
 | Statut avant | Ce que fait la mise à jour |
 | --- | --- |

@@ -66,6 +66,7 @@
   },
   "api": {
     "examples": {
+      "prefill": true,
       "languages": [
         "typescript",
         "python",
@@ -96,6 +97,7 @@
                       "enrichment/overview",
                       "enrichment/getting-started",
                       "enrichment/authentication",
+                      "enrichment/guides/security",
                       "enrichment/conventions"
                     ]
                   }
@@ -119,6 +121,8 @@
                   "enrichment/guides/matching-rules",
                   "enrichment/guides/receipt-fields",
                   "enrichment/guides/pos-edge-cases",
+                  "enrichment/guides/offline-stores",
+                  "enrichment/guides/troubleshooting",
                   "enrichment/guides/register-merchants",
                   "enrichment/guides/receipt-updates"
                 ]
@@ -178,7 +182,7 @@
                 ]
               },
               {
-                "group": "Receipt Supplier API",
+                "group": "Receipt Provider API",
                 "pages": [
                   {
                     "group": "Endpoint and certification",
@@ -297,6 +301,7 @@
                       "fr/enrichment/overview",
                       "fr/enrichment/getting-started",
                       "fr/enrichment/authentication",
+                      "fr/enrichment/guides/security",
                       "fr/enrichment/conventions"
                     ]
                   }
@@ -320,6 +325,8 @@
                   "fr/enrichment/guides/matching-rules",
                   "fr/enrichment/guides/receipt-fields",
                   "fr/enrichment/guides/pos-edge-cases",
+                  "fr/enrichment/guides/offline-stores",
+                  "fr/enrichment/guides/troubleshooting",
                   "fr/enrichment/guides/register-merchants",
                   "fr/enrichment/guides/receipt-updates"
                 ]

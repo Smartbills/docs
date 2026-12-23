@@ -42,6 +42,19 @@ class Card {
         // [end findReceipt]
     }
 
+    static void guideTestFound(TransactionEnrichmentClient smartbills) throws Exception {
+        // [start guideTestFound]
+        var card = new Transaction("CARD", null,
+                new TransactionAmounts(new Money("27.61", "CAD"), null, null),
+                "2026-11-14T19:42:00-05:00", null, null,
+                new TransactionMerchant(new TransactionAcceptor(null, null, "SBTEST *FOUND", null, null, null)),
+                new TransactionCard(null, null, "4242", null, null),
+                null);
+        var transaction = smartbills.transactions().findReceipt(new TransactionRequest("test-found-0001", "EXPENSE", null, null, card), "test-found-0001");
+        System.out.println(transaction.status());
+        // [end guideTestFound]
+    }
+
     static void findReceipts(TransactionEnrichmentClient smartbills) throws Exception {
         // [start findReceipts]
         var card = new Transaction("CARD", null,

@@ -1,0 +1,56 @@
+---
+title: 'Magasins hors ligne'
+description: 'Comment un magasin qui a perdu sa connexion répond quand même pour ses ventes : identifiants, heures, références de paiement tardives et réponse à donner entre-temps.'
+---
+
+Pour les fournisseurs de reçus. Un magasin peut perdre sa connexion et continuer de vendre. Ses ventes, et parfois ses paiements par carte, arrivent à vos serveurs des heures plus tard. Une recherche pour l’une d’elles peut arriver avant.
+
+## Pendant que le magasin est hors ligne
+
+Répondez selon ce que vous savez du magasin, pas seulement selon les ventes que vous avez.
+
+| Situation | Réponse |
+| --- | --- |
+| Le magasin, ou le terminal de `merchant.acceptor.terminalId`, ne s’est pas synchronisé depuis `transactedAt` | `NOT_READY`, avec `retryAfterSeconds` |
+| Le magasin s’est synchronisé depuis, et aucune vente ne convient | `NO_MATCHING_SALE` |
+| Vous ne pouvez pas savoir si le magasin est hors ligne | `NO_MATCHING_SALE` |
+| Une vente convient, mais son reçu n’est pas encore complet | `NOT_READY` |
+
+Gardez donc une donnée de plus pour chaque terminal : l’heure de sa dernière synchronisation complète.
+
+```json Le magasin est hors ligne depuis midi
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 3600 }
+```
+
+`NO_MATCHING_SALE` termine la recherche, tandis que `NOT_READY` la garde ouverte. Smartbills redemande après `retryAfterSeconds`, de 60 à 86 400. Choisissez une attente proche du retour prévu du magasin.
+
+## Quand le magasin se synchronise
+
+1. **Enregistrez chaque vente sous l’identifiant donné par la caisse.** Créez cet identifiant à la caisse, hors ligne, par exemple avec le magasin, la caisse et un compteur : `PLT-02-000871`. Une vente téléversée deux fois se remplace alors elle-même, et il n’y a pas de deuxième reçu.
+2. **Gardez l’heure de la vente.** `date` est le moment où le client a payé, avec le décalage horaire du magasin. L’heure du téléversement ne sert qu’à vous.
+3. **Rendez-la consultable dans les 60 secondes**, par heure de vente, comme les autres.
+4. **Avancez ensuite l’heure de la dernière synchronisation.** Dans l’autre ordre, une recherche qui arrive entre les deux reçoit `NO_MATCHING_SALE` pour une vente que vous êtes en train d’enregistrer.
+
+Vous n’avez rien à envoyer à Smartbills. La prochaine recherche trouve la vente.
+
+## Paiements approuvés plus tard
+
+Un terminal peut aussi garder un paiement par carte et l’envoyer à la banque une fois reconnecté. Le code d’autorisation et les références arrivent alors après la vente.
+
+- Ajoutez-les au paiement que vous avez déjà, sous le même `payments[].id`. Ne créez ni nouveau paiement ni nouveau reçu.
+- D’ici là, la vente ne peut correspondre que par les chiffres de la carte, la date et le total.
+- Les dates sont comparées avec l’heure de la **vente**, à 2 jours près. Quand la banque approuve le paiement plus tard que cela, seule la référence de l’acquéreur (ARN) peut encore l’apparier.
+- Si la banque refuse le paiement, la vente n’a pas été payée par carte : ne la renvoyez pas pour cette carte.
+
+Si vous avez déjà renvoyé le reçu, une nouvelle référence n’est pas une raison de l’envoyer de nouveau. Envoyez une nouvelle version seulement quand le reçu lui-même change.
+
+## Une fois la recherche terminée
+
+Une recherche reste ouverte jusqu’au `deadlineAt` de sa transaction. Vous ne pouvez pas la rouvrir, ni envoyer un reçu que personne n’a demandé. La plateforme de cartes peut [mettre sa transaction à jour](/fr/enrichment/guides/card-lifecycle), par exemple au règlement. Vous recevez alors une nouvelle recherche, avec un nouveau `searchId`, et pouvez y répondre.
+
+## Essayez
+
+- [ ] Coupez la connexion d’une caisse de test, faites une vente et cherchez-la : vous répondez `NOT_READY`.
+- [ ] Reconnectez-la. La tentative suivante répond `FOUND`, avec l’heure de la vente dans `date`.
+- [ ] Téléversez deux fois la même vente : il n’y a toujours qu’un reçu.
+- [ ] Cherchez une vente qui n’a jamais eu lieu, une fois le magasin synchronisé : vous répondez `NO_MATCHING_SALE`.

@@ -10,7 +10,7 @@ L’API d’enrichissement obtient le reçu détaillé d’une transaction par c
 ```mermaid
 flowchart LR
     CP[Plateforme de cartes] -- "1. Transaction" --> SB[Smartbills]
-    SB -- "2. Recherche" --> RS[Source de reçus]
+    SB -- "2. Recherche" --> RS[Fournisseur de reçus]
     RS -- "3. Reçu détaillé" --> SB
     SB -- "4. Réponse, ou webhook signé" --> CP
 ```
@@ -19,7 +19,7 @@ flowchart LR
 
 - [Demander l’accès](/fr/enrichment/getting-started#découverte) : signez les ententes, donnez votre clé publique à Smartbills et recevez votre identifiant client du bac à sable.
 - [Intégrer l’API](/fr/enrichment/getting-started) : les quatre étapes d’une intégration, avec une liste de vérification pour chaque côté.
-- [Tester dans le bac à sable](/fr/enrichment/testing) : les descripteurs de test pour les plateformes de cartes, les scénarios de conformité pour les sources de reçus.
+- [Tester dans le bac à sable](/fr/enrichment/testing) : les descripteurs de test pour les plateformes de cartes, les scénarios de conformité pour les fournisseurs de reçus.
 
 ## Choisir votre côté
 
@@ -28,7 +28,7 @@ flowchart LR
     Pour les plateformes de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Envoyez une transaction et obtenez son reçu détaillé, en temps réel ou par webhook.
   </Card>
   <Card title="Fournir des reçus" icon="store" href="/fr/enrichment/guides/supply-step-by-step">
-    Pour les sources de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Hébergez un seul point de terminaison de recherche, inscrivez vos marchands et répondez avec le reçu.
+    Pour les fournisseurs de reçus : systèmes de point de vente, d’hôtellerie, de location, de transport et de commerce en ligne. Hébergez un seul point de terminaison de recherche, inscrivez vos marchands et répondez avec le reçu.
   </Card>
 </CardGroup>
 

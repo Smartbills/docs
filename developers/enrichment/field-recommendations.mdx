@@ -1,17 +1,17 @@
 ---
 title: 'Field recommendations'
-description: 'What card platforms should send to be routed and matched, and what a source must put in a receipt.'
+description: 'What card platforms should send to be routed and matched, and what a provider must put in a receipt.'
 ---
 
 Most fields are optional, but each one you send makes a match more likely or a receipt more useful. This page says what to send first.
 
 ## For card platforms: the transaction
 
-Only `type`, `amounts.total`, `transactedAt` and the `merchant` object are required. A source can only match on what you send, and Smartbills can only route on what you send. A transaction with too little to apply any matching rule answers `422` with `INSUFFICIENT_TRANSACTION_DATA`.
+Only `type`, `amounts.total`, `transactedAt` and the `merchant` object are required. A provider can only match on what you send, and Smartbills can only route on what you send. A transaction with too little to apply any matching rule answers `422` with `INSUFFICIENT_TRANSACTION_DATA`.
 
 ### Send these to be routed
 
-Routing finds the source that registered the merchant. The stronger the routing values, the fewer transactions end `NOT_ROUTABLE`.
+Routing finds the provider that registered the merchant. The stronger the routing values, the fewer transactions end `NOT_ROUTABLE`.
 
 | Field | Network source | Routing tier it unlocks |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Also send `merchant.acceptor.categoryCode` (the MCC). It does not route on its o
 
 ### Send these to be matched
 
-The source applies [Smartbills' matching rules](/enrichment/guides/matching-rules) most certain first, and checks that every identifier you send points to the same sale. Send every identifier you hold: identifiers give `CERTAIN` matches, and the more you send, the fewer receipts depend on card digits alone.
+The provider applies [Smartbills' matching rules](/enrichment/guides/matching-rules) most certain first, and checks that every identifier you send points to the same sale. Send every identifier you hold: identifiers give `CERTAIN` matches, and the more you send, the fewer receipts depend on card digits alone.
 
 | Field | Rule it feeds | Confidence of a match |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Send identifiers exactly as you received them. A wrong identifier is worse than 
 - **The time with its offset.** `transactedAt` is the first authorization for a card, or the posting time for a bank line.
 - **Wallet payments.** Put the card's last four in `card.last4` and the wallet token's last four in `card.wallet.last4`.
 - **Cash back.** Put it in `amounts.cashback`. It is already included in `total`.
-- **Refund lines.** Send `direction` `CREDIT` with a positive amount. The source matches the refund within the sale and returns the sale's receipt as it now stands.
+- **Refund lines.** Send `direction` `CREDIT` with a positive amount. The provider matches the refund within the sale and returns the sale's receipt as it now stands.
 - **The descriptor as cleared.** Send `descriptor` exactly as the network cleared it, prefixes included.
 - **Location as the network has it.** `postalCode` is the first three characters in Canada and five digits in the US.
 - **Never a full card number.** A value that looks like one is refused with `PAN_DETECTED`.
@@ -66,7 +66,7 @@ For a `BANK` line from a statement, you usually have the amount, the posting dat
 | `locale` | The cardholder's language, such as `fr-CA`. |
 | `deadlineAt` | Leave it out for 72 hours. Shorten it only if a late receipt is useless to you; at most 7 days. |
 
-## For receipt sources: the receipt
+## For receipt providers: the receipt
 
 Every `FOUND` answer carries the full, itemized receipt. There is no summary form. The [receipt fields guide](/enrichment/guides/receipt-fields) has every field; this is the short list.
 

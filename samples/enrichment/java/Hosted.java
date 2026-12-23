@@ -1,4 +1,4 @@
-import io.smartbills.receiptsource.*;
+import io.smartbills.receiptprovider.*;
 import java.time.Instant;
 import java.util.List;
 import jakarta.servlet.http.HttpServletRequest;

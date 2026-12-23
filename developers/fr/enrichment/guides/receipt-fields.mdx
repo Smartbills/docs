@@ -3,7 +3,7 @@ title: 'Guide des champs du reçu'
 description: 'Le contenu du reçu détaillé : champs de base, taxes, paiements, remboursements, échanges et blocs sectoriels.'
 ---
 
-Pour les sources de reçus qui construisent les reçus, et les plateformes de cartes qui les lisent. Chaque réponse `FOUND` porte le reçu détaillé complet dans le format Smartbills, chaque taxe à part, parce que les plateformes de dépenses saisissent les lignes et réclament les taxes. Il n’existe pas de forme résumée. La liste complète des champs est dans la réponse de [Chercher un reçu](/fr/enrichment/reference/hosted-receipt-search).
+Pour les fournisseurs de reçus qui construisent les reçus, et les plateformes de cartes qui les lisent. Chaque réponse `FOUND` porte le reçu détaillé complet dans le format Smartbills, chaque taxe à part, parce que les plateformes de dépenses saisissent les lignes et réclament les taxes. Il n’existe pas de forme résumée. La liste complète des champs est dans la réponse de [Chercher un reçu](/fr/enrichment/reference/hosted-receipt-search).
 
 ## Un reçu complet
 
@@ -42,6 +42,7 @@ Pour les sources de reçus qui construisent les reçus, et les plateformes de ca
       "amount": { "amount": "23.00", "currency": "CAD" },
       "tip": { "amount": "4.61", "currency": "CAD" },
       "total": { "amount": "27.61", "currency": "CAD" },
+      "authorized": { "amount": "23.00", "currency": "CAD" },
       "statementDescriptor": "SQ *EXAMPLE BISTRO MTL",
       "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" }, "emv": { "applicationId": "A0000000031010", "applicationName": "VISA CREDIT" } }
     }
@@ -75,13 +76,14 @@ Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu
 
 | Montant | Où il se trouve |
 | --- | --- |
-| Autorisé, souvent avant le pourboire | `authorizations[].amount` de la transaction |
-| Réglé par le réseau de cartes | `amounts.total` de la transaction |
+| Autorisé : avant le pourboire, ou une préautorisation | `payments[].authorized` |
 | La part de la vente que couvre un paiement, avant son pourboire | `payments[].amount` |
-| Ce que ce paiement a finalement facturé | `payments[].total` |
+| Capturé : ce que ce paiement a finalement facturé | `payments[].total` |
 | Rendu plus tard | `refunds[].total`. Le paiement reste tel quel. |
 
-`date` est le moment de la vente. L’heure de l’autorisation et la date de règlement sont sur la transaction.
+Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautorisation d’hôtel ou de location, une pompe à essence. Les plateformes de cartes demandent souvent le reçu avant le règlement, quand elles n’ont que le montant autorisé, et le reçu [leur correspond alors](/fr/enrichment/guides/matching-rules#un-paiement-du-début-à-la-fin).
+
+`date` est le moment de la vente. L’heure de l’autorisation et la date de règlement sont sur la transaction envoyée par la plateforme de cartes.
 
 ## Les taxes de chaque article
 
@@ -260,7 +262,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
 
 ## Blocs sectoriels
 
-Les reçus d’hôtels, de location de voitures, d’applications de transport, de compagnies aériennes et de boutiques en ligne portent des blocs sectoriels à côté du reçu de base. Un restaurant ou un magasin n’en envoie aucun; une source de ces secteurs doit envoyer le sien. Les lignes pointent vers leur bloc avec `relatedId`.
+Les reçus d’hôtels, de location de voitures, d’applications de transport, de compagnies aériennes et de boutiques en ligne portent des blocs sectoriels à côté du reçu de base. Un restaurant ou un magasin n’en envoie aucun; un fournisseur de ces secteurs doit envoyer le sien. Les lignes pointent vers leur bloc avec `relatedId`.
 
 | Bloc | Contenu | Lignes rattachées |
 | --- | --- | --- |

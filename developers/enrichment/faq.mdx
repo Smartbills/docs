@@ -1,6 +1,6 @@
 ---
 title: 'FAQ'
-description: 'Answers to the questions card platforms and receipt sources ask most about the Enrichment API.'
+description: 'Answers to the questions card platforms and receipt providers ask most about the Enrichment API.'
 ---
 
 For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca) with the `Smartbills-Request-Id`, request ID or transaction ID involved.
@@ -15,13 +15,13 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     No. Send transactions automatically from your own records, for example when the transaction posts. When the cardholder taps it, show the receipt you already stored. A request never carries free text or anything the cardholder typed.
   </Accordion>
   <Accordion title="How long does a search take?">
-    Most end within seconds, in the answer itself. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the source says it is ready or the transaction's `deadlineAt` passes: 72 hours by default, at most 7 days.
+    Most end within seconds, in the answer itself. A sale that is not final yet, such as a restaurant tab with the tip open, stays `PENDING` until the provider says it is ready or the transaction's `deadlineAt` passes: 72 hours by default, at most 7 days.
   </Accordion>
   <Accordion title="What does match.confidence mean for us?">
     `CERTAIN` comes from an identifier, `STRONG` from the authorization code with the card's last four, date and amount, `LIKELY` from card digits or a bank amount with the date. Attach `CERTAIN` and `STRONG` receipts automatically, and ask the cardholder to confirm a `LIKELY` one.
   </Accordion>
-  <Accordion title="Why NOT_ROUTABLE when the merchant uses a source we know is connected?">
-    Either that merchant is not registered yet, it opted out, it is in a sensitive category, or the transaction did not carry the routing values its source registered. You are never told which. Send more routing values; see [field recommendations](/enrichment/field-recommendations).
+  <Accordion title="Why NOT_ROUTABLE when the merchant uses a provider we know is connected?">
+    Either that merchant is not registered yet, it opted out, it is in a sensitive category, or the transaction did not carry the routing values its provider registered. You are never told which. Send more routing values; see [field recommendations](/enrichment/field-recommendations).
   </Accordion>
   <Accordion title="What happens if our webhook endpoint is down?">
     Smartbills retries for 72 hours: 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours, 12 hours, 24 hours, 48 hours and 72 hours after the first attempt. Then it marks the event `FAILED`. [List webhook events](/enrichment/reference/list-events) shows each delivery, and [Send an event again](/enrichment/reference/redeliver-event) redelivers one once you are back.
@@ -30,23 +30,23 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     In the [developer console](https://developers.smartbills.io), on the Webhooks page of each integration. The signing secret is shown once, when you first save the URL, and you can rotate it there.
   </Accordion>
   <Accordion title="Can we get the original receipt, such as the PDF?">
-    Yes, when its source has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
+    Yes, when its provider has it: `receipt.attachment` has a link to the PDF or image the customer got. The link needs no token and works for 1 hour. [Get the receipt again](/enrichment/reference/get-receipt) for a new one.
   </Accordion>
   <Accordion title="What does a receipt cost us?">
     `cost` on the transaction is what Smartbills charges you for its receipt, before tax. It is set when the receipt is found and never changes after, so it always agrees with your invoice. A search that finds nothing costs nothing, and neither does the sandbox.
   </Accordion>
   <Accordion title="Is a product the same at every store?">
-    A product with a barcode has the same `product.id` everywhere. One without, such as a dish on a menu, has an ID of its own at each merchant. An item its source did not identify has none: Smartbills never guesses from a name.
+    A product with a barcode has the same `product.id` everywhere. One without, such as a dish on a menu, has an ID of its own at each merchant. An item its provider did not identify has none: Smartbills never guesses from a name.
   </Accordion>
-  <Accordion title="Which source served the receipt?">
-    You are not told: card platforms never learn which source served a merchant or the source's merchant ID. The receipt names the merchant and the store.
+  <Accordion title="Which provider served the receipt?">
+    You are not told: card platforms never learn which provider served a merchant or the provider's merchant ID. The receipt names the merchant and the store.
   </Accordion>
   <Accordion title="The transaction cleared for another amount. Do we send it again?">
     [Update it](/enrichment/reference/update-transaction) with the whole transaction as it is now. Smartbills searches again unless its receipt was already found. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
   </Accordion>
 </AccordionGroup>
 
-## Receipt sources
+## Receipt providers
 
 <AccordionGroup>
   <Accordion title="Do we have to register every merchant?">
@@ -77,7 +77,7 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     Answer `404`. Answer `410` only if you withdrew it, because that withdraws it for everyone who has it. Smartbills never asks after the receipt's `watch.until`, or for a merchant that opted out.
   </Accordion>
   <Accordion title="How do we get certified?">
-    Pass the eight conformance scenarios with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt in the sandbox with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified source.
+    Pass the eight conformance scenarios with [Run a conformance scenario](/enrichment/reference/run-test-search) and withdraw one receipt in the sandbox with [Withdraw a receipt](/enrichment/reference/withdraw-receipt), within the same 30 days. [Your certification status](/enrichment/reference/get-certification) shows the latest run of each and `certifiedUntil`. Production access is approved only for a certified provider.
   </Accordion>
   <Accordion title="Do we have to send every refund we process?">
     No. Only the sales whose receipt you returned, until the `watch.until` of the search. Save that date on the sale when you answer `FOUND`, and send nothing for the others. See [receipt updates](/enrichment/guides/receipt-updates).
@@ -103,6 +103,6 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     No. They have separate credentials, keys, webhook secrets and data.
   </Accordion>
   <Accordion title="Where do we report an incident?">
-    Write to [support@smartbills.ca](mailto:support@smartbills.ca). Receipt sources report incidents affecting searches within 1 hour, and announce planned downtime 72 hours ahead. Smartbills' own incidents are on the [status page](https://smartbills.statuspage.io), where you can subscribe, and API changes in the [release history](/enrichment/release-history).
+    Write to [support@smartbills.ca](mailto:support@smartbills.ca). Receipt providers report incidents affecting searches within 1 hour, and announce planned downtime 72 hours ahead. Smartbills' own incidents are on the [status page](https://smartbills.statuspage.io), where you can subscribe, and API changes in the [release history](/enrichment/release-history).
   </Accordion>
 </AccordionGroup>

@@ -25,7 +25,7 @@ def build_receipt(sale: Sale) -> Any: ...
 import json
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from smartbills_receipt_source import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
+from smartbills_receipt_provider import IncomingCall, SearchAnswers, SmartbillsTokenVerifier, unauthorized_problem
 
 app = FastAPI()
 verifier = SmartbillsTokenVerifier(
@@ -56,7 +56,7 @@ async def search(request: Request) -> JSONResponse:
 
 
 # [start hostedGetReceipt]
-from smartbills_receipt_source import problem
+from smartbills_receipt_provider import problem
 
 
 @app.get("/receipts/{receipt_id}")
@@ -77,7 +77,7 @@ def get_receipt(request: Request, receipt_id: str, merchantId: str) -> JSONRespo
 
 
 # [start hostedHealth]
-from smartbills_receipt_source import health
+from smartbills_receipt_provider import health
 
 
 @app.get("/health")

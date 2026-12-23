@@ -10,7 +10,7 @@ The Enrichment API gets the itemized receipt of a card or bank transaction from 
 ```mermaid
 flowchart LR
     CP[Card platform] -- "1. Transaction" --> SB[Smartbills]
-    SB -- "2. Search" --> RS[Receipt source]
+    SB -- "2. Search" --> RS[Receipt provider]
     RS -- "3. Itemized receipt" --> SB
     SB -- "4. Answer, or signed webhook" --> CP
 ```
@@ -19,7 +19,7 @@ flowchart LR
 
 - [Request access](/enrichment/getting-started#discovery): sign the agreements, give Smartbills your public key and receive your sandbox client ID.
 - [Integrate](/enrichment/getting-started): the four phases of an integration, with a checklist for each side.
-- [Test in the sandbox](/enrichment/testing): test descriptors for card platforms, conformance scenarios for receipt sources.
+- [Test in the sandbox](/enrichment/testing): test descriptors for card platforms, conformance scenarios for receipt providers.
 
 ## Choose your side
 
@@ -28,7 +28,7 @@ flowchart LR
     For card platforms: issuers, processors and expense platforms. Send a transaction and get its itemized receipt, in real time or by webhook.
   </Card>
   <Card title="Supply receipts" icon="store" href="/enrichment/guides/supply-step-by-step">
-    For receipt sources: point-of-sale, hotel, rental, ride and e-commerce systems. Host one search endpoint, register your merchants and answer with the receipt.
+    For receipt providers: point-of-sale, hotel, rental, ride and e-commerce systems. Host one search endpoint, register your merchants and answer with the receipt.
   </Card>
 </CardGroup>
 

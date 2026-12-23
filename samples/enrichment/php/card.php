@@ -39,6 +39,21 @@ if ($transaction['status'] === 'FOUND') {
 // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 // [end findReceipt]
 
+// [start guideTestFound]
+$transaction = $smartbills->transactions->findReceipt([
+    'clientReference' => 'test-found-0001',
+    'purpose' => 'EXPENSE',
+    'transaction' => [
+        'type' => 'CARD',
+        'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+        'transactedAt' => '2026-11-14T19:42:00-05:00',
+        'merchant' => ['acceptor' => ['descriptor' => 'SBTEST *FOUND']],
+        'card' => ['last4' => '4242'],
+    ],
+]);
+echo $transaction['status'], PHP_EOL;
+// [end guideTestFound]
+
 // [start findReceipts]
 $batch = $smartbills->transactions->findReceipts([
     [

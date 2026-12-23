@@ -1,7 +1,7 @@
 // [start setup]
-using Smartbills.ReceiptSource;
+using Smartbills.ReceiptProvider;
 
-var smartbills = new ReceiptSourceClient(new ReceiptSourceClientOptions
+var smartbills = new ReceiptProviderClient(new ReceiptProviderClientOptions
 {
     Environment = SmartbillsEnvironment.Sandbox,
     Credentials = new ClientCredentialsOptions
@@ -62,7 +62,17 @@ object sale = new();
     {
         Status = "ACTIVE",
         CountryCode = "CA",
-        Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+        Acceptors =
+        [
+            new Acceptor
+            {
+                Id = "000441234567",
+                TerminalIds = ["T0012"],
+                Descriptors = ["SQ *EXAMPLE BISTRO MTL"],
+                Location = new NetworkLocation { City = "Montreal", Region = "QC", PostalCode = "H2X", CountryCode = "CA" },
+                CategoryCode = "5812",
+            },
+        ],
     });
     // [end putMerchant]
 }
@@ -141,6 +151,35 @@ object sale = new();
     // [start withdrawReceipt]
     await smartbills.Receipts.WithdrawAsync("MLX0Z8K4QH", "rcpt_8f41c2");
     // [end withdrawReceipt]
+}
+{
+    // [start guideOptOut]
+    await smartbills.Merchants.UpsertAsync("MLX0Z8K4QH", new MerchantWrite
+    {
+        Status = "OPTED_OUT",
+        CountryCode = "CA",
+        Acceptors = [new Acceptor { Id = "000441234567", TerminalIds = ["T0012"], Descriptors = ["SQ *EXAMPLE BISTRO MTL"], CategoryCode = "5812" }],
+    });
+    // [end guideOptOut]
+}
+{
+    // [start guideTestTransaction]
+    var result = await smartbills.Endpoint.TestTransactionAsync("MLX0Z8K4QH", new Transaction
+    {
+        Type = "CARD",
+        Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+        TransactedAt = "2026-11-14T19:42:00-05:00",
+        Authorizations = [new TransactionAuthorization { Type = "INITIAL", Code = "A1B2C3", Amount = new Money("23.00", "CAD") }],
+        Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SQ *EXAMPLE BISTRO MTL", CategoryCode = "5812" } },
+        Card = new TransactionCard { Brand = "VISA", Last4 = "4242" },
+    });
+    Console.WriteLine(result);
+    // [end guideTestTransaction]
+}
+{
+    // [start guideWithdrawTest]
+    await smartbills.Receipts.WithdrawAsync("sbtest-conformance", "rcpt_test_001");
+    // [end guideWithdrawTest]
 }
 {
     // [start getJwks]

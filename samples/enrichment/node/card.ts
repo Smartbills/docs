@@ -46,6 +46,22 @@ const smartbills = new TransactionEnrichmentClient({
   // [end findReceipt]
 }
 {
+  // [start guideTestFound]
+  const transaction = await smartbills.transactions.findReceipt({
+    clientReference: 'test-found-0001',
+    purpose: 'EXPENSE',
+    transaction: {
+      type: 'CARD',
+      amounts: { total: { amount: '27.61', currency: 'CAD' } },
+      transactedAt: '2026-11-14T19:42:00-05:00',
+      merchant: { acceptor: { descriptor: 'SBTEST *FOUND' } },
+      card: { last4: '4242' },
+    },
+  });
+  console.log(transaction.status, transaction.receipt);
+  // [end guideTestFound]
+}
+{
   // [start findReceipts]
   const batch = await smartbills.transactions.findReceipts([
     {

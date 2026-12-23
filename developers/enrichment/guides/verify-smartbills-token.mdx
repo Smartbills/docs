@@ -5,7 +5,7 @@ description: 'Check the ES256 bearer token on every search and receipt fetch Sma
 
 import Environments from '/snippets/enrichment/en/environments.mdx';
 
-For receipt sources. Every search and receipt fetch Smartbills sends to your endpoint carries an ES256 bearer token. Verify it on every call, before you search anything. If any check fails, answer `401` with an RFC 9457 body, run nothing and log the reason.
+For receipt providers. Every search and receipt fetch Smartbills sends to your endpoint carries an ES256 bearer token. Verify it on every call, before you search anything. If any check fails, answer `401` with an RFC 9457 body, run nothing and log the reason.
 
 <Environments />
 
@@ -13,7 +13,7 @@ For receipt sources. Every search and receipt fetch Smartbills sends to your end
 sequenceDiagram
     autonumber
     participant SB as Smartbills
-    participant RS as Receipt source
+    participant RS as Receipt provider
     participant K as Smartbills JWKS
     SB->>RS: POST /receipts/search, Bearer JWT
     Note over RS: Read kid from the token header

@@ -42,6 +42,24 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
     // [end findReceipt]
 }
 {
+    // [start guideTestFound]
+    var transaction = await smartbills.Transactions.FindReceiptAsync(new TransactionRequest
+    {
+        ClientReference = "test-found-0001",
+        Purpose = Purposes.Expense,
+        Transaction = new Transaction
+        {
+            Type = "CARD",
+            Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+            TransactedAt = "2026-11-14T19:42:00-05:00",
+            Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Descriptor = "SBTEST *FOUND" } },
+            Card = new TransactionCard { Last4 = "4242" },
+        },
+    });
+    Console.WriteLine(transaction.Status);
+    // [end guideTestFound]
+}
+{
     // [start findReceipts]
     var batch = await smartbills.Transactions.FindReceiptsAsync(
     [

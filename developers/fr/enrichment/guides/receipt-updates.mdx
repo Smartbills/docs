@@ -1,16 +1,19 @@
 ---
 title: 'Mises à jour de reçus'
-description: 'Comment une source envoie les remboursements, les échanges et les corrections des reçus qu’elle a renvoyés, ou en retire un.'
+description: 'Comment un fournisseur envoie les remboursements, les échanges et les corrections des reçus qu’il a renvoyés, ou en retire un.'
 ---
 
-Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. La source envoie la nouvelle version du reçu complet, et Smartbills la transmet aux plateformes de cartes qui le détiennent.
+import SdkUpdateReceipt from '/snippets/enrichment/fr/sdk-update-receipt.mdx';
+import SdkWithdrawReceipt from '/snippets/enrichment/fr/sdk-withdraw-receipt.mdx';
+
+Les reçus changent après la vente : un remboursement, un échange, une ligne corrigée, une expédition livrée, un vol modifié. Parfois, un reçu doit être retiré. Le fournisseur envoie la nouvelle version du reçu complet, et Smartbills la transmet aux plateformes de cartes qui le détiennent.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant CP as Plateforme de cartes
     participant SB as Smartbills
-    participant RS as Source de reçus
+    participant RS as Fournisseur de reçus
     SB->>RS: POST /receipts/search, avec watch.until
     RS-->>SB: FOUND, version 1
     Note over RS: Enregistre watch.until sur la vente
@@ -21,7 +24,7 @@ sequenceDiagram
     SB->>CP: receipt.updated, version 2
 ```
 
-## Pour les sources de reçus
+## Pour les fournisseurs de reçus
 
 ### Savoir quels reçus signaler
 
@@ -48,15 +51,9 @@ Si vos magasins remboursent 1 million de ventes et que Smartbills en a demandé 
 
 [Envoyez une nouvelle version d’un reçu](/fr/enrichment/reference/update-receipt) avec le reçu complet, comme vous le renverriez à une recherche :
 
-```bash
-curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Content-Type: application/json" \
-  -d @receipt-version-2.json
-```
+<SdkUpdateReceipt />
 
-```json receipt-version-2.json, abrégé
+```json Ce que le SDK envoie, en abrégé
 {
   "receiptVersion": 2,
   "receipt": {
@@ -87,11 +84,7 @@ La réponse est `204` dès que le reçu est valide, qu’une plateforme de carte
 
 [Retirez un reçu](/fr/enrichment/reference/withdraw-receipt) dès que vous savez qu’il est allé à la mauvaise transaction, ou quand son marchand s’est retiré et a demandé qu’on reprenne ses reçus :
 
-```bash
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+<SdkWithdrawReceipt />
 
 Smartbills avertit chaque plateforme de cartes qui détient le reçu. Un retrait est définitif : les versions suivantes de ce reçu sont ignorées. Un remboursement n’est pas un retrait; envoyez plutôt une nouvelle version.
 

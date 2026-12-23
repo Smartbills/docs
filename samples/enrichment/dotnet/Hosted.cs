@@ -1,6 +1,6 @@
 // [start hostedReceiptSearch]
 using System.Text.Json;
-using Smartbills.ReceiptSource;
+using Smartbills.ReceiptProvider;
 
 var app = WebApplication.Create();
 var verifier = new SmartbillsTokenVerifier(new TokenVerifierOptions

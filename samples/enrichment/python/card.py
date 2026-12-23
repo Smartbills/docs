@@ -45,6 +45,21 @@ if transaction["status"] == "FOUND" and receipt:
 # PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 # [end findReceipt]
 
+# [start guideTestFound]
+transaction = smartbills.transactions.find_receipt({
+    "clientReference": "test-found-0001",
+    "purpose": "EXPENSE",
+    "transaction": {
+        "type": "CARD",
+        "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+        "transactedAt": "2026-11-14T19:42:00-05:00",
+        "merchant": {"acceptor": {"descriptor": "SBTEST *FOUND"}},
+        "card": {"last4": "4242"},
+    },
+})
+print(transaction["status"], transaction.get("receipt"))
+# [end guideTestFound]
+
 # [start findReceipts]
 batch = smartbills.transactions.find_receipts([
     {

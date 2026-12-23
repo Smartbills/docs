@@ -1,10 +1,10 @@
 <?php
 
 // [start setup]
-use Smartbills\ReceiptSource\Environment;
-use Smartbills\ReceiptSource\ReceiptSourceClient;
+use Smartbills\ReceiptProvider\Environment;
+use Smartbills\ReceiptProvider\ReceiptProviderClient;
 
-$smartbills = new ReceiptSourceClient(
+$smartbills = new ReceiptProviderClient(
     getenv('SMARTBILLS_CLIENT_ID'),
     getenv('SMARTBILLS_KEY_ID'),
     file_get_contents('keys/smartbills-private-key.pem'),
@@ -64,6 +64,7 @@ $smartbills->merchants->upsert('MLX0Z8K4QH', [
         'id' => '000441234567',
         'terminalIds' => ['T0012'],
         'descriptors' => ['SQ *EXAMPLE BISTRO MTL'],
+        'location' => ['city' => 'Montreal', 'region' => 'QC', 'postalCode' => 'H2X', 'countryCode' => 'CA'],
         'categoryCode' => '5812',
     ]],
 ]);
@@ -135,6 +136,35 @@ $smartbills->receipts->update('MLX0Z8K4QH', 'rcpt_8f41c2', ['receiptVersion' => 
 // [start withdrawReceipt]
 $smartbills->receipts->withdraw('MLX0Z8K4QH', 'rcpt_8f41c2');
 // [end withdrawReceipt]
+
+// [start guideOptOut]
+$smartbills->merchants->upsert('MLX0Z8K4QH', [
+    'status' => 'OPTED_OUT',
+    'countryCode' => 'CA',
+    'acceptors' => [[
+        'id' => '000441234567',
+        'terminalIds' => ['T0012'],
+        'descriptors' => ['SQ *EXAMPLE BISTRO MTL'],
+        'categoryCode' => '5812',
+    ]],
+]);
+// [end guideOptOut]
+
+// [start guideTestTransaction]
+$result = $smartbills->endpoint->testTransaction('MLX0Z8K4QH', [
+    'type' => 'CARD',
+    'amounts' => ['total' => ['amount' => '27.61', 'currency' => 'CAD']],
+    'transactedAt' => '2026-11-14T19:42:00-05:00',
+    'authorizations' => [['type' => 'INITIAL', 'code' => 'A1B2C3', 'amount' => ['amount' => '23.00', 'currency' => 'CAD']]],
+    'merchant' => ['acceptor' => ['descriptor' => 'SQ *EXAMPLE BISTRO MTL', 'categoryCode' => '5812']],
+    'card' => ['brand' => 'VISA', 'last4' => '4242'],
+]);
+print_r($result);
+// [end guideTestTransaction]
+
+// [start guideWithdrawTest]
+$smartbills->receipts->withdraw('sbtest-conformance', 'rcpt_test_001');
+// [end guideWithdrawTest]
 
 // [start getJwks]
 // SmartbillsTokenVerifier fetches and caches these keys for you.

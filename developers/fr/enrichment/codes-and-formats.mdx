@@ -58,7 +58,7 @@ Une transaction commence `PENDING` et se termine dans un statut final. Le webhoo
 
 ## Statuts et raisons de recherche
 
-Ce que la source répond à une recherche, ce qu’en fait Smartbills et ce que voit la plateforme de cartes.
+Ce que le fournisseur répond à une recherche, ce qu’en fait Smartbills et ce que voit la plateforme de cartes.
 
 <SearchStatuses />
 
@@ -105,15 +105,15 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 | Symptôme | Cause probable | Correction |
 | --- | --- | --- |
 | Beaucoup de transactions finissent `NOT_FOUND` avec `NOT_ROUTABLE` | Le marchand n’est pas encore inscrit, ou vous envoyez trop peu de valeurs de routage. | Envoyez `acceptor.id`, `terminalId`, `facilitator`, le libellé tel que compensé et l’emplacement. |
-| Beaucoup de transactions finissent `NO_MATCHING_SALE` | Aucun identifiant sur lequel la source peut apparier. | Envoyez chaque autorisation et chaque référence que vous avez. |
+| Beaucoup de transactions finissent `NO_MATCHING_SALE` | Aucun identifiant sur lequel le fournisseur peut apparier. | Envoyez chaque autorisation et chaque référence que vous avez. |
 | Beaucoup de transactions finissent `MULTIPLE_FOUND` | Un identifiant envoyé pointe vers la mauvaise vente, donc les identifiants divergent. | Envoyez les identifiants tels que reçus; omettez celui dont vous doutez. |
 | `422` avec `INSUFFICIENT_TRANSACTION_DATA` | Aucune règle d’appariement ne peut s’appliquer. | Ajoutez un identifiant, un code d’autorisation avec les quatre derniers chiffres, ou les six premiers et quatre derniers chiffres. |
 | `409` avec `IDEMPOTENCY_KEY_REUSED` | La même clé a servi pour deux transactions différentes. | Dérivez la clé de votre identifiant de transaction, pas d’un compteur qui se réinitialise. |
 | Les signatures de webhook ne correspondent jamais | Le corps a été décodé et resérialisé avant le hachage, ou l’horodatage et le point ont été omis. | Signez l’horodatage, un point et les octets bruts. |
 | Des événements sont `FAILED` dans le journal de livraison | Votre point de terminaison n’a pas répondu `2XX` durant les 8 tentatives. | Corrigez-le, puis [renvoyez chaque événement](/fr/enrichment/reference/redeliver-event). |
 | `429` avec `RATE_LIMITED` de Smartbills | Vous dépassez les [limites de débit](/fr/enrichment/conventions#limites-de-débit). | Attendez `Retry-After`. Utilisez les points de terminaison par lot pour les gros volumes. |
-| La source répond `401` à chaque recherche | `aud` comparé à l’hôte plutôt qu’à la `baseUrl` complète, hachage calculé après décodage, ou hexadécimal au lieu de base64url. | Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token). |
-| La source répond `401` à chaque récupération de reçu | `htu` comparé sans la chaîne de requête, ou `body_sha256` exigé sur un `GET`. | Comparez `htu` à l’URL complète, requête comprise. Un `GET` ne porte pas de `body_sha256`. |
+| Le fournisseur répond `401` à chaque recherche | `aud` comparé à l’hôte plutôt qu’à la `baseUrl` complète, hachage calculé après décodage, ou hexadécimal au lieu de base64url. | Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token). |
+| Le fournisseur répond `401` à chaque récupération de reçu | `htu` comparé sans la chaîne de requête, ou `body_sha256` exigé sur un `GET`. | Comparez `htu` à l’URL complète, requête comprise. Un `GET` ne porte pas de `body_sha256`. |
 | L’inscription échoue sur `PROBE_SEARCH` | Le point de terminaison répond `FOUND` ou une erreur pour un marchand inconnu. | Répondez `200` avec `NOT_FOUND` et `MERCHANT_UNKNOWN` pour les marchands que vous ne servez pas. |
 | Le journal des recherches montre `REJECTED` avec `TOTALS_MISMATCH` | Pourboire ou rabais omis des totaux, ou arrondi par ligne différent du total. | Faites concorder exactement lignes, rabais, taxes, frais et pourboire. |
 | Le journal des recherches montre `REJECTED` avec `PAYMENT_MISMATCH` | `match.paymentId` nomme le mauvais paiement d’une vente fractionnée. | Donnez l’`id` du paiement apparié. |

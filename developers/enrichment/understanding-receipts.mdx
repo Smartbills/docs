@@ -3,7 +3,7 @@ title: 'Understanding receipts'
 description: 'What a receipt contains: line items with their products, every tax, the tip, payments, refunds, exchanges and industry details, and how sure each match is.'
 ---
 
-Every `FOUND` transaction carries one full, itemized receipt in the Smartbills shape. There is no summary form: receipt sources fill every part that applies, and card platforms get it as is. The [receipt fields guide](/enrichment/guides/receipt-fields) has every field and an example.
+Every `FOUND` transaction carries one full, itemized receipt in the Smartbills shape. There is no summary form: receipt providers fill every part that applies, and card platforms get it as is. The [receipt fields guide](/enrichment/guides/receipt-fields) has every field and an example.
 
 ## What every receipt holds
 
@@ -16,13 +16,13 @@ Every `FOUND` transaction carries one full, itemized receipt in the Smartbills s
 | Totals | Subtotal, total taxes, total tip and total. |
 | Refunds and exchanges | Each refund and exchange, when it happened, the items and the payment involved. |
 | Returns | Until when it can be returned, and how: for the money back, store credit or an exchange only, or not at all. An item can differ from the rest. |
-| Original receipt | A link to the PDF or image the customer got, when the source has it. |
+| Original receipt | A link to the PDF or image the customer got, when the provider has it. |
 
 Discounts, fees, the merchant's support contacts and policies, and the store's note come too when the sale has them.
 
 ## Products
 
-An item's `product.id` is Smartbills' own ID. A product with a barcode has the same ID at every store, whichever source sent the receipt, so you can recognize it from one purchase to the next. A product without one, such as a dish on a menu, has an ID of its own at each merchant. When the source did not identify the item, there is no ID: a name is never enough.
+An item's `product.id` is Smartbills' own ID. A product with a barcode has the same ID at every store, whichever provider sent the receipt, so you can recognize it from one purchase to the next. A product without one, such as a dish on a menu, has an ID of its own at each merchant. When the provider did not identify the item, there is no ID: a name is never enough.
 
 ## Delivery apps and marketplaces
 
@@ -55,7 +55,7 @@ No customer email, phone number or address, no billing or shipping address, no l
 
 ## How sure the match is
 
-The receipt source says which [matching rule](/enrichment/guides/matching-rules) found the sale, and Smartbills turns it into `match.confidence` on the transaction and in the webhook.
+The receipt provider says which [matching rule](/enrichment/guides/matching-rules) found the sale, and Smartbills turns it into `match.confidence` on the transaction and in the webhook.
 
 | `match.confidence` | Found by | What to do |
 | --- | --- | --- |

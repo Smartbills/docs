@@ -7,6 +7,6 @@
 | `NOT_FOUND` | `NOT_READY` | The sale is likely there but not final. Optional retryAfterSeconds, 60 to 86,400. | Searches again until the transaction’s deadline. | PENDING, then NOT_FOUND if never ready |
 | `NOT_FOUND` | `VOIDED` | The sale was voided. | Ends the search. | NOT_FOUND |
 | `NOT_FOUND` | `TOO_OLD` | Older than the 13 months of history. | Ends the search. | NOT_FOUND |
-| `NOT_FOUND` | `MERCHANT_OPTED_OUT` | The merchant opted out on the source side. | Marks the merchant opted out. | NOT_FOUND with NOT_ROUTABLE |
-| `NOT_FOUND` | `MERCHANT_UNKNOWN` | The source no longer serves merchant.id. | Removes the routing entry. | NOT_FOUND with NOT_ROUTABLE |
+| `NOT_FOUND` | `MERCHANT_OPTED_OUT` | The merchant opted out on the provider side. | Marks the merchant opted out. | NOT_FOUND with NOT_ROUTABLE |
+| `NOT_FOUND` | `MERCHANT_UNKNOWN` | The provider no longer serves merchant.id. | Removes the routing entry. | NOT_FOUND with NOT_ROUTABLE |
 | `MULTIPLE_FOUND` |  | Several sales fit, or identifiers point to different sales. No receipt. | Ends the search. | MULTIPLE_FOUND |

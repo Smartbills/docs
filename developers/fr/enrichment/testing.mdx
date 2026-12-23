@@ -1,12 +1,16 @@
 ---
 title: 'Tests et certification'
-description: 'Descripteurs du bac à sable pour les plateformes de cartes, scénarios de conformité et certification pour les sources, et les cibles.'
+description: 'Descripteurs du bac à sable pour les plateformes de cartes, scénarios de conformité et certification pour les fournisseurs, et les cibles.'
 ---
 
+import SdkGuideTestFound from '/snippets/enrichment/fr/sdk-guide-test-found.mdx';
+import SdkRunTestSearch from '/snippets/enrichment/fr/sdk-run-test-search.mdx';
+import SdkGuideWithdrawTest from '/snippets/enrichment/fr/sdk-guide-withdraw-test.mdx';
+import SdkGuideTestTransaction from '/snippets/enrichment/fr/sdk-guide-test-transaction.mdx';
 import SandboxScenarios from '/snippets/enrichment/fr/sandbox-scenarios.mdx';
 import TestScenarios from '/snippets/enrichment/fr/test-scenarios.mdx';
 
-Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secret de webhook. Les plateformes de cartes provoquent les résultats avec des descripteurs de test; les sources de reçus lancent huit recherches de conformité sur leur propre point de terminaison et retirent un reçu, ce qui les certifie.
+Tout se teste dans le bac à sable, avec ses propres identifiants, clés et secret de webhook. Les plateformes de cartes provoquent les résultats avec des descripteurs de test; les fournisseurs de reçus lancent huit recherches de conformité sur leur propre point de terminaison et retirent un reçu, ce qui les certifie.
 
 ## Bac à sable pour les plateformes de cartes
 
@@ -14,25 +18,7 @@ Nul besoin d’une vraie vente pour tester. Envoyez une transaction dont `transa
 
 <SandboxScenarios />
 
-```bash Une transaction FOUND dans le bac à sable
-curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: test-found-0001" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "clientReference": "test-found-0001",
-    "purpose": "EXPENSE",
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "authorizations": [ { "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
-      "merchant": { "acceptor": { "descriptor": "SBTEST *FOUND" } },
-      "card": { "last4": "4242" }
-    }
-  }'
-```
+<SdkGuideTestFound />
 
 À vérifier :
 
@@ -43,7 +29,7 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions" \
 - [ ] `SBTEST *HOTEL` et `SBTEST *RIDE` affichent correctement leurs blocs sectoriels.
 - [ ] [Annuler](/fr/enrichment/reference/cancel-transaction) une transaction `PENDING` la laisse `CANCELLED`.
 
-## Scénarios de conformité pour les sources
+## Scénarios de conformité pour les fournisseurs
 
 [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) fait envoyer par Smartbills un scénario à votre point de terminaison du bac à sable et indique si votre réponse a réussi, avec la réponse reçue, la durée et les erreurs de validation. Les scénarios recherchent le marchand `sbtest-conformance`, qui n’a pas à être inscrit, sauf si vous transmettez un autre `merchantId`. En production, cet appel répond `403` avec `SANDBOX_ONLY`.
 
@@ -72,30 +58,17 @@ Pour `FOUND`, le reçu doit passer la même validation qu’un vrai reçu : ses 
 
 <TestScenarios />
 
-<CodeGroup>
-```bash Requête
-curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: conformance-found-0001" \
-  -H "Content-Type: application/json" \
-  -d '{ "scenario": "FOUND" }'
-```
+<SdkRunTestSearch />
 
 ```json Réponse
 { "scenario": "FOUND", "passed": true, "durationMs": 412, "httpStatus": 200, "response": { "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "FOUND" }, "errors": [] }
 ```
-</CodeGroup>
 
 ### Retirer un reçu
 
 Le neuvième scénario, `RECEIPT_WITHDRAWN`, est un appel que vous faites : retirez un reçu que vous avez renvoyé dans le bac à sable, comme celui de `TST001`. Il est réussi quand Smartbills l’accepte.
 
-```bash
-curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/sbtest-conformance/receipts/rcpt_test_001" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15"
-```
+<SdkGuideWithdrawTest />
 
 Smartbills le vérifie parce qu’un reçu envoyé à la mauvaise personne doit être retiré vite, et que ce code sert rarement.
 
@@ -105,34 +78,15 @@ Omettez `scenario` et envoyez plutôt `transaction` pour voir ce que répond vot
 
 Smartbills vérifie seulement que la réponse respecte le contrat : son statut et sa raison, la validation du reçu par rapport à votre transaction et la durée. `passed` indique si la réponse respecte le contrat, peu importe ce qu’elle a trouvé, et le résultat porte `scenario` `TRANSACTION`. Cette recherche ne compte pas pour la certification. La console des développeurs envoie la même recherche depuis ses outils de test.
 
-<CodeGroup>
-```bash Requête
-curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
-  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
-  -H "Smartbills-Version: 2027-01-15" \
-  -H "Idempotency-Key: my-sale-0001" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "merchantId": "MLX0Z8K4QH",
-    "transaction": {
-      "type": "CARD",
-      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
-      "transactedAt": "2026-11-14T19:42:00-05:00",
-      "authorizations": [{ "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } }],
-      "merchant": { "acceptor": { "descriptor": "SQ *EXAMPLE BISTRO MTL", "categoryCode": "5812" } },
-      "card": { "brand": "VISA", "last4": "4242" }
-    }
-  }'
-```
+<SdkGuideTestTransaction />
 
 ```json Réponse
 { "scenario": "TRANSACTION", "passed": true, "durationMs": 388, "httpStatus": 200, "response": { "searchId": "srch_01JCM9A2D4F6H8K0M2P4R6T8V0", "status": "FOUND" }, "errors": [] }
 ```
-</CodeGroup>
 
 ## Certification
 
-Une source est certifiée quand les neuf scénarios de conformité ont réussi dans les 30 derniers jours : les huit recherches de test et `RECEIPT_WITHDRAWN`. [L’état de votre certification](/fr/enrichment/reference/get-certification) donne le dernier passage de chaque scénario, `PASSED`, `FAILED` ou `NOT_RUN`, indique si vous êtes certifié (`certified`), et `certifiedUntil`, le moment où le plus vieux passage réussi expire. L’accès en production n’est approuvé que pour une source certifiée.
+Un fournisseur est certifié quand les neuf scénarios de conformité ont réussi dans les 30 derniers jours : les huit recherches de test et `RECEIPT_WITHDRAWN`. [L’état de votre certification](/fr/enrichment/reference/get-certification) donne le dernier passage de chaque scénario, `PASSED`, `FAILED` ou `NOT_RUN`, indique si vous êtes certifié (`certified`), et `certifiedUntil`, le moment où le plus vieux passage réussi expire. L’accès en production n’est approuvé que pour un fournisseur certifié.
 
 Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez votre point de terminaison du bac à sable actif après la mise en production, avec des données de test seulement, pour les tests de non-régression.
 
@@ -140,26 +94,26 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 
 | Cible | Qui | Valeur |
 | --- | --- | --- |
-| Scénarios de conformité | Source de reçus | Les neuf réussis en 30 jours |
-| Reçus erronés | Source de reçus | Aucun. Un reçu erroné ou interdit suspend la source jusqu’à la correction de la cause. |
-| Latence des recherches | Source de reçus | p95 sous 1 seconde à pleine charge; délai de 2,5 secondes |
-| Taille d’une réponse de recherche | Source de reçus | 1 Mo au plus, reçu compris |
-| Latence de la vérification d’état | Source de reçus | Moins de 1 seconde |
-| Disponibilité | Source de reçus | 99,9 % par mois, mesurée à partir des vraies recherches |
-| Fraîcheur | Source de reçus | Une vente est consultable dans les 60 secondes suivant le paiement, ou son téléversement si elle a été faite hors ligne |
-| Historique | Source de reçus | 13 mois de ventes consultables |
-| Retraits appliqués | Source de reçus | Dans les 24 heures |
-| Écart d’horloge | Source de reçus | Moins de 30 secondes, selon `/health` |
-| Préavis d’arrêt planifié | Source de reçus | 72 heures |
-| Signalement d’incident à support@smartbills.ca | Source de reçus | Dans l’heure |
+| Scénarios de conformité | Fournisseur de reçus | Les neuf réussis en 30 jours |
+| Reçus erronés | Fournisseur de reçus | Aucun. Un reçu erroné ou interdit suspend le fournisseur jusqu’à la correction de la cause. |
+| Latence des recherches | Fournisseur de reçus | p95 sous 1 seconde à pleine charge; délai de 2,5 secondes |
+| Taille d’une réponse de recherche | Fournisseur de reçus | 1 Mo au plus, reçu compris |
+| Latence de la vérification d’état | Fournisseur de reçus | Moins de 1 seconde |
+| Disponibilité | Fournisseur de reçus | 99,9 % par mois, mesurée à partir des vraies recherches |
+| Fraîcheur | Fournisseur de reçus | Une vente est consultable dans les 60 secondes suivant le paiement, ou son téléversement si elle a été faite hors ligne |
+| Historique | Fournisseur de reçus | 13 mois de ventes consultables |
+| Retraits appliqués | Fournisseur de reçus | Dans les 24 heures |
+| Écart d’horloge | Fournisseur de reçus | Moins de 30 secondes, selon `/health` |
+| Préavis d’arrêt planifié | Fournisseur de reçus | 72 heures |
+| Signalement d’incident à support@smartbills.ca | Fournisseur de reçus | Dans l’heure |
 | Réponse `2XX` au webhook | Plateforme de cartes | Avant la dernière tentative, 72 heures après la première |
 | Limite de débit | Plateforme de cartes | 100 requêtes par seconde, pointes de 200 |
-| Limite de débit | Source de reçus | 20 requêtes par seconde, pointes de 40; mises à jour de reçus : 100 par seconde, pointes de 200 |
+| Limite de débit | Fournisseur de reçus | 20 requêtes par seconde, pointes de 40; mises à jour de reçus : 100 par seconde, pointes de 200 |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
 
-Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers cette source pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais une source du routage.
+Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers ce fournisseur pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue. Les transactions attendent au lieu d’échouer. La vérification d’état sert seulement à la surveillance et ne retire jamais un fournisseur du routage.
 
 ## Journaux utiles
 
-- Les sources de reçus lisent [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
+- Les fournisseurs de reçus lisent [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
 - Les plateformes de cartes lisent [Lister les transactions](/fr/enrichment/reference/list-transactions), filtrées par `status` ou `clientReference`, et [Lister les événements webhook](/fr/enrichment/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.
