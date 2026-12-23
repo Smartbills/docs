@@ -2667,9 +2667,9 @@ paths:
               if (matches.length === 0) return res.json(SearchAnswers.notFound(request, 'NO_MATCHING_SALE'));
               if (matches.length > 1) return res.json(SearchAnswers.multipleFound(request, matches.length)); // never pick one
 
-              const { sale, rule, paymentIndex } = matches[0];
+              const { sale, rule, paymentId } = matches[0];
               await saveWatch(sale, request.watch.until); // report its changes until then
-              return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentIndex }, sale.version));
+              return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }, sale.version));
             });
         - lang: python
           label: Python
@@ -2703,7 +2703,7 @@ paths:
 
                 match = matches[0]
                 save_watch(match.sale, body["watch"]["until"])  # report its changes until then
-                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
+                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id, match.sale.version))
         - lang: csharp
           label: .NET
           source: |
@@ -2733,9 +2733,9 @@ paths:
                 if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
                 if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
 
-                var (sale, rule, paymentIndex) = matches[0];
+                var (sale, rule, paymentId) = matches[0];
                 if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
-                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
+                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId, sale.Version));
             });
         - lang: java
           label: Java
@@ -2763,7 +2763,7 @@ paths:
 
                 var match = matches.get(0);
                 saveWatch(match.sale(), request.watch().until()); // report its changes until then
-                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
+                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId(), match.sale().version()));
             }
         - lang: go
           label: Go
@@ -2803,7 +2803,7 @@ paths:
                 case 1:
                     m := matches[0]
                     saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
+                    writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID, m.sale.version))
                 default:
                     writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
                 }
@@ -2850,9 +2850,9 @@ paths:
                 respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
             }
 
-            ['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
+            ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
             saveWatch($sale, $request['watch']['until']); // report its changes until then
-            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
+            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId, $sale['version']));
       summary: "POST {baseUrl}/receipts/search"
       servers:
         - url: https://pos.example.com/smartbills
@@ -3791,7 +3791,7 @@ components:
               properties:
                 rule: { $ref: '#/components/schemas/MatchRule' }
                 confidence: { $ref: '#/components/schemas/MatchConfidence' }
-                paymentIndex: { type: integer, minimum: 0 }
+                paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` that is this transaction." }
                 routingTier: { $ref: '#/components/schemas/RoutingTier' }
             - { type: 'null' }
         candidateCount: { type: [integer, 'null'], description: "Present for `MULTIPLE_FOUND`." }
@@ -4064,9 +4064,10 @@ components:
         retryAfterSeconds: { type: integer, minimum: 60, maximum: 86400 }
         match:
           type: object
+          required: [paymentId]
           properties:
             rule: { $ref: '#/components/schemas/MatchRule' }
-            paymentIndex: { type: integer, minimum: 0 }
+            paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` that is this transaction." }
         candidateCount: { type: integer, minimum: 2 }
         receiptVersion: { type: integer, minimum: 1 }
         receipt: { $ref: '#/components/schemas/Receipt' }
@@ -4119,8 +4120,8 @@ components:
       required: [id, date, merchant, lineItems, taxes, payments, total]
       properties:
         id: { type: string, maxLength: 64, description: "The receipt source's own ID for the receipt, unique within the merchant and the same each time the receipt is sent." }
-        orderNumber: { type: string, maxLength: 64 }
-        date: { type: string, format: date-time }
+        orderNumber: { type: string, maxLength: 64, description: "The order number as printed. A store may use it again: recognize a receipt by its `id`." }
+        date: { type: string, format: date-time, description: "When the sale was made, with the store's offset. When the card was authorized or settled is on the transaction, not here." }
         merchant:
           type: object
           required: [name]
@@ -4158,15 +4159,15 @@ components:
         lineItems: { type: array, minItems: 1, maxItems: 1000, items: { $ref: '#/components/schemas/LineItem' } }
         taxes:
           type: array
-          description: Every tax of the sale. An empty list when it has none.
+          description: Every tax of the sale, one entry for each name and rate. An empty list when it has none. How much of each is on an item is in `lineItems[].taxes`.
           items:
             type: object
             required: [name, total]
             properties:
               name: { type: string }
-              rate: { type: string, description: "Percent as a decimal string, e.g. \"9.975\"." }
-              total: { $ref: '#/components/schemas/Money' }
-              taxIncluded: { type: boolean }
+              rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
+              total: { $ref: '#/components/schemas/Money', description: "What the store charged for this tax on the whole sale, after discounts." }
+              taxIncluded: { type: boolean, description: "Whether the prices already include this tax." }
               taxIdentificationNumber: { type: string }
         discounts: { type: array, description: "Discounts on the whole sale. One on a single item is on its line.", items: { $ref: '#/components/schemas/Discount' } }
         fees:
@@ -4178,16 +4179,18 @@ components:
               total: { $ref: '#/components/schemas/Money' }
         payments:
           type: array
+          description: How the sale was paid. A refund, an exchange and the match name a payment by its `id`.
           items:
             type: object
-            required: [type, total]
+            required: [id, type, total]
             properties:
+              id: { type: string, maxLength: 64, description: "The receipt source's own ID for the payment, different for each payment of the receipt and the same in every version." }
               type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL], description: "`EXTERNAL`: a gift card, store credit, loyalty points or any other tender." }
-              amount: { $ref: '#/components/schemas/Money', description: "Before tip, cashback and surcharge. When absent, total minus those." }
+              amount: { $ref: '#/components/schemas/Money', description: "The part of the sale this payment covers, taxes included, before tip, cashback and surcharge. When absent, `total` minus those. What was authorized is on the transaction." }
               tip: { $ref: '#/components/schemas/Money' }
               cashback: { $ref: '#/components/schemas/Money' }
               surcharge: { $ref: '#/components/schemas/Money' }
-              total: { $ref: '#/components/schemas/Money', description: "What the payment charged: amount plus tip, cashback and surcharge." }
+              total: { $ref: '#/components/schemas/Money', description: "What was finally charged: `amount` plus tip, cashback and surcharge. A later refund does not change it; it is in `refunds[]`." }
               statementDescriptor: { type: string }
               currencyConversion:
                 type: object
@@ -4224,13 +4227,17 @@ components:
           type: array
           description: Items swapped for others, oldest first. An even exchange has no payment of its own, so it appears only here.
           items: { $ref: '#/components/schemas/Exchange' }
-        subTotal: { $ref: '#/components/schemas/Money' }
+        subTotal: { $ref: '#/components/schemas/Money', description: "The items before discounts, and before tax unless `taxesIncluded`." }
         totalDiscounts: { $ref: '#/components/schemas/Money', description: "Every discount, on the items and on the whole sale." }
-        totalTaxes: { $ref: '#/components/schemas/Money' }
+        totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
         totalTip: { $ref: '#/components/schemas/Money' }
-        totalFees: { $ref: '#/components/schemas/Money' }
-        total: { $ref: '#/components/schemas/Money' }
-        taxesIncluded: { type: boolean }
+        totalFees: { $ref: '#/components/schemas/Money', description: "The sum of `fees[].total`, before tax unless `taxesIncluded`." }
+        total:
+          $ref: '#/components/schemas/Money'
+          description: |
+            What the sale came to: `subTotal` - `totalDiscounts` + `totalTaxes` + `totalTip` + `totalFees`, within 0.02.
+            With `taxesIncluded`, the taxes are already in the prices and are not added.
+        taxesIncluded: { type: boolean, description: "Whether prices include tax, as with VAT in Europe. `totalTaxes` then says how much of `total` is tax." }
         note: { type: string, maxLength: 2000 }
         stays: { type: array, items: { $ref: '#/components/schemas/Stay' } }
         flights: { type: array, items: { $ref: '#/components/schemas/Flight' } }
@@ -4248,7 +4255,7 @@ components:
         items: { type: array, description: "What was returned. Absent when only money was given back.", items: { $ref: '#/components/schemas/ReturnedItem' } }
         taxes: { type: array, items: { $ref: '#/components/schemas/ReturnedTax' } }
         total: { $ref: '#/components/schemas/Money', description: "What was given back, taxes included." }
-        paymentIndex: { type: integer, minimum: 0, description: "The payment of `payments[]` it was given back on." }
+        paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` it was given back on. Absent when it went to cash or store credit." }
     Exchange:
       type: object
       required: [id, exchangedAt, returnedItems, newItems]
@@ -4259,7 +4266,7 @@ components:
         returnedItems: { type: array, items: { $ref: '#/components/schemas/ReturnedItem' } }
         newItems: { type: array, items: { $ref: '#/components/schemas/LineItem' } }
         difference: { $ref: '#/components/schemas/Money', description: "What the customer paid on top, taxes included; negative when money was given back, `0.00` for an even exchange." }
-        paymentIndex: { type: integer, minimum: 0, description: "The payment of `payments[]` the difference went on." }
+        paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` the difference went on." }
     ReturnedItem:
       type: object
       required: [name, total]
@@ -4304,18 +4311,32 @@ components:
         seller:
           $ref: '#/components/schemas/Seller'
           description: Who sold this item, when the receipt has items from several sellers.
-        quantity: { type: string, description: "Decimal string." }
+        quantity: { type: string, description: "A decimal string, up to 6 decimals: \"2\", or \"1.689\" for weighed goods or fuel." }
         unit: { type: string, enum: [EACH, NIGHT, LITER, KWH, HOUR, KILOMETER, MILE, KILOGRAM] }
-        price: { $ref: '#/components/schemas/Money' }
+        price: { $ref: '#/components/schemas/Money', description: "The price of one unit, up to 6 decimals." }
         discounts: { type: array, description: "The discounts on this item.", items: { $ref: '#/components/schemas/Discount' } }
-        totalDiscounts: { $ref: '#/components/schemas/Money' }
-        subTotal: { $ref: '#/components/schemas/Money' }
-        totalTaxes: { $ref: '#/components/schemas/Money' }
-        total: { $ref: '#/components/schemas/Money' }
+        totalDiscounts: { $ref: '#/components/schemas/Money', description: "The sum of `discounts[].total`." }
+        subTotal: { $ref: '#/components/schemas/Money', description: "`price` times `quantity`, before discounts and tax." }
+        taxes:
+          type: array
+          description: |
+            How much of each of the receipt's `taxes` is on this item, after its discounts. An empty list when it is
+            not taxed; absent when the source does not split its taxes by item.
+          items: { $ref: '#/components/schemas/LineItemTax' }
+        totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
+        total: { $ref: '#/components/schemas/Money', description: "`subTotal` - `totalDiscounts` + `totalTaxes`. With `taxesIncluded`, the taxes are already in it." }
         returns:
           $ref: '#/components/schemas/ReturnPolicy'
           description: Whether this item can be returned, when that differs from the rest of the receipt.
         relatedId: { type: string, description: "The `id` of a stay, flight, rental, ride, fulfillment or subscription." }
+    LineItemTax:
+      type: object
+      required: [name, total]
+      description: The share of one of the receipt's `taxes`, with the same `name` and `rate`.
+      properties:
+        name: { type: string }
+        rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
+        total: { $ref: '#/components/schemas/Money' }
     Product:
       type: object
       description: What the item is. Leave it out for a service, a fee, or an item with neither an ID nor a barcode.
@@ -4371,7 +4392,8 @@ components:
             receipt again for a new one.
 
             **When you supply receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
-            signing in for as long as you can be asked for the receipt. Card platforms never see it.
+            signing in. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
+            stop working 24 hours later: a signed, temporary one is best. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
       type: object
@@ -4580,7 +4602,7 @@ components:
         reason: null
         clientReference: card-8f2a41c0
         purpose: EXPENSE
-        match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+        match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentId: pay_1, routingTier: TERMINAL }
         cost: { amount: "1.00", currency: CAD }
         receipt:
           id: rcpt_8f41c2
@@ -4589,13 +4611,13 @@ components:
           merchant: { name: Example Bistro, website: https://examplebistro.ca }
           location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
           payments:
-            - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
           subTotal: { amount: "20.50", currency: CAD }
           totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
@@ -4616,13 +4638,13 @@ components:
         merchant: { name: Example Bistro, website: https://examplebistro.ca }
         location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
         lineItems:
-          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
         taxes:
           - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
           - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
         payments:
-          - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+          - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
         subTotal: { amount: "20.50", currency: CAD }
         totalDiscounts: { amount: "0.50", currency: CAD }
         totalTaxes: { amount: "3.00", currency: CAD }
@@ -4656,7 +4678,7 @@ components:
           reason: null
           clientReference: card-8f2a41c0
           purpose: EXPENSE
-          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentId: pay_1, routingTier: TERMINAL }
           cost: { amount: "1.00", currency: CAD }
           receipt:
             id: rcpt_8f41c2
@@ -4665,13 +4687,13 @@ components:
             merchant: { name: Example Bistro, website: https://examplebistro.ca }
             location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
             lineItems:
-              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
             taxes:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
             payments:
-              - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
             subTotal: { amount: "20.50", currency: CAD }
             totalDiscounts: { amount: "0.50", currency: CAD }
             totalTaxes: { amount: "3.00", currency: CAD }
@@ -4713,7 +4735,7 @@ components:
           reason: null
           clientReference: card-8f2a41c0
           purpose: EXPENSE
-          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentId: pay_1, routingTier: TERMINAL }
           cost: { amount: "1.00", currency: CAD }
           receipt:
             id: rcpt_8f41c2
@@ -4722,13 +4744,13 @@ components:
             merchant: { name: Example Bistro, website: https://examplebistro.ca }
             location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
             lineItems:
-              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
             taxes:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
             payments:
-              - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+              - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
             subTotal: { amount: "20.50", currency: CAD }
             totalDiscounts: { amount: "0.50", currency: CAD }
             totalTaxes: { amount: "3.00", currency: CAD }
@@ -4743,7 +4765,7 @@ components:
                 items: [ { lineItemId: li_2, name: Espresso, quantity: "1", subTotal: { amount: "2.00", currency: CAD }, totalTaxes: { amount: "0.30", currency: CAD }, total: { amount: "2.30", currency: CAD } } ]
                 taxes: [ { name: GST, rate: "5", total: { amount: "0.10", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.20", currency: CAD } } ]
                 total: { amount: "2.30", currency: CAD }
-                paymentIndex: 0
+                paymentId: pay_1
           deadlineAt: "2026-11-19T08:12:44Z"
           createdAt: "2026-11-16T08:12:44Z"
           updatedAt: "2026-11-20T17:05:03Z"
@@ -4759,7 +4781,7 @@ components:
           reason: null
           clientReference: card-8f2a41c0
           purpose: EXPENSE
-          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentIndex: 0, routingTier: TERMINAL }
+          match: { rule: AUTHORIZATION_CODE, confidence: STRONG, paymentId: pay_1, routingTier: TERMINAL }
           cost: { amount: "1.00", currency: CAD }
           receipt: null
           deadlineAt: "2026-11-19T08:12:44Z"
@@ -4808,7 +4830,7 @@ components:
       value:
         searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD
         status: FOUND
-        match: { rule: AUTHORIZATION_CODE, paymentIndex: 0 }
+        match: { rule: AUTHORIZATION_CODE, paymentId: pay_1 }
         receiptVersion: 1
         receipt:
           id: rcpt_8f41c2
@@ -4817,13 +4839,13 @@ components:
           merchant: { name: Example Bistro, website: https://examplebistro.ca }
           location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
           payments:
-            - { type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
+            - { id: pay_1, type: CARD, amount: { amount: "23.00", currency: CAD }, tip: { amount: "4.61", currency: CAD }, total: { amount: "27.61", currency: CAD }, card: { authorizationCode: A1B2C3, method: CONTACTLESS, paymentMethod: { brand: VISA, last4: "4242" } } }
           subTotal: { amount: "20.50", currency: CAD }
           totalDiscounts: { amount: "0.50", currency: CAD }
           totalTaxes: { amount: "3.00", currency: CAD }
@@ -4831,7 +4853,7 @@ components:
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
           returns: { type: FINAL_SALE }
-          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
     SearchNotReady:
       value: { searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD, status: NOT_FOUND, reason: NOT_READY, retryAfterSeconds: 900 }
     SearchMultiple:
@@ -4855,13 +4877,14 @@ components:
           businessCategoryCode: "5812"
           timezone: America/Toronto
         lineItems:
-          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
         taxes:
           - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
           - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
         payments:
-          - type: CARD
+          - id: pay_1
+            type: CARD
             amount: { amount: "23.00", currency: CAD }
             tip: { amount: "4.61", currency: CAD }
             total: { amount: "27.61", currency: CAD }
@@ -4874,7 +4897,7 @@ components:
         total: { amount: "27.61", currency: CAD }
         taxesIncluded: false
         returns: { type: FINAL_SALE }
-        attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
+        attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
     ReceiptRefunded:
       value:
         receiptVersion: 2
@@ -4896,13 +4919,14 @@ components:
             businessCategoryCode: "5812"
             timezone: America/Toronto
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
           payments:
-            - type: CARD
+            - id: pay_1
+              type: CARD
               amount: { amount: "23.00", currency: CAD }
               tip: { amount: "4.61", currency: CAD }
               total: { amount: "27.61", currency: CAD }
@@ -4915,14 +4939,14 @@ components:
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
           returns: { type: FINAL_SALE }
-          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
           refunds:
             - id: rf_1
               refundedAt: "2026-11-20T12:05:00-05:00"
               items: [ { lineItemId: li_2, name: Espresso, quantity: "1", subTotal: { amount: "2.00", currency: CAD }, totalTaxes: { amount: "0.30", currency: CAD }, total: { amount: "2.30", currency: CAD } } ]
               taxes: [ { name: GST, rate: "5", total: { amount: "0.10", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.20", currency: CAD } } ]
               total: { amount: "2.30", currency: CAD }
-              paymentIndex: 0
+              paymentId: pay_1
     ReceiptExchanged:
       value:
         receiptVersion: 2
@@ -4944,13 +4968,14 @@ components:
             businessCategoryCode: "5812"
             timezone: America/Toronto
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 123456789 RT0001 }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false, taxIdentificationNumber: 1234567890 TQ0001 }
           payments:
-            - type: CARD
+            - id: pay_1
+              type: CARD
               amount: { amount: "23.00", currency: CAD }
               tip: { amount: "4.61", currency: CAD }
               total: { amount: "27.61", currency: CAD }
@@ -4963,7 +4988,7 @@ components:
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
           returns: { type: FINAL_SALE }
-          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf" }
+          attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
           exchanges:
             - id: ex_1
               exchangedAt: "2026-11-20T12:05:00-05:00"
@@ -5021,7 +5046,7 @@ x-smartbills-field-error-codes:
   - { code: FORBIDDEN_CONTENT, when: "The receipt contains data it must never carry (customer contact, addresses, cryptograms)." }
   - { code: CURRENCY_MISMATCH, when: "An amount isn't in the currency of the total." }
   - { code: TOTALS_MISMATCH, when: "The receipt's totals don't add up, by more than 0.02." }
-  - { code: PAYMENT_MISMATCH, when: "payments[paymentIndex], or its refund for a CREDIT, doesn't agree with the transaction." }
+  - { code: PAYMENT_MISMATCH, when: "The payment match.paymentId names, or its refund for a CREDIT, doesn't agree with the transaction." }
   - { code: CONFLICTING_FIELDS, when: "Two fields contradict each other." }
   - { code: DUPLICATE, when: "The same value appears twice where it must be unique." }
   - { code: RESERVED_VALUE, when: "A reserved value (merchant IDs batch and imports)." }

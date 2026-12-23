@@ -48,7 +48,7 @@ Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la v
     { "name": "TVQ", "rate": "9.975", "total": { "amount": "-7.98", "currency": "CAD" }, "taxIncluded": false }
   ],
   "payments": [
-    { "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+    { "id": "pay_1", "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ],
   "subTotal": { "amount": "-80.00", "currency": "CAD" },
   "totalTaxes": { "amount": "-11.98", "currency": "CAD" },
@@ -59,7 +59,7 @@ Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la v
 La recherche porte `direction` `CREDIT` et un montant positif, `91.98`.
 
 - **Remboursé sur une autre carte.** Les quatre derniers chiffres du crédit ne sont pas ceux du paiement de la vente, et la carte appartient peut-être à quelqu’un d’autre. Répondez `NO_MATCHING_SALE`.
-- **Remboursé comptant ou en crédit en magasin.** Aucune carte n’est créditée, donc aucune recherche n’arrive. Envoyez quand même la nouvelle version du reçu de la vente, avec le remboursement dans `refunds[]` et sans `paymentIndex`.
+- **Remboursé comptant ou en crédit en magasin.** Aucune carte n’est créditée, donc aucune recherche n’arrive. Envoyez quand même la nouvelle version du reçu de la vente, avec le remboursement dans `refunds[]` et sans `paymentId`.
 
 ## Cartes-cadeaux et autres modes de paiement
 
@@ -69,13 +69,13 @@ La recherche porte `direction` `CREDIT` et un montant positif, `91.98`.
 ```json 23.00 payés avec une carte-cadeau de 10.00 et une carte
 {
   "payments": [
-    { "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
-    { "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+    { "id": "pay_1", "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "id": "pay_2", "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ]
 }
 ```
 
-La transaction est de 13,00 : `match.paymentIndex` est donc `1`. Le `total` du reçu reste 23,00.
+La transaction est de 13,00 : `match.paymentId` est donc `pay_2`. Le `total` du reçu reste 23,00.
 
 Comparez la transaction au paiement par carte, pas au total de la vente. Une vente payée entièrement par carte-cadeau n’est jamais cherchée.
 
@@ -95,7 +95,7 @@ Un échange va dans `exchanges[]` du reçu d’origine, avec la `difference`. Le
 | Nulle | Rien | |
 | Négative : de l’argent a été rendu | Un `CREDIT` du montant de la différence | `difference`, sans son signe |
 
-Mettez dans le `paymentIndex` de l’échange, et dans le `match.paymentIndex` de votre réponse, le paiement d’origine fait avec cette carte.
+Mettez dans le `paymentId` de l’échange, et dans le `match.paymentId` de votre réponse, l’`id` du paiement d’origine fait avec cette carte.
 
 ## Annulations
 

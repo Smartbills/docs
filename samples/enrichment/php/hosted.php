@@ -53,9 +53,9 @@ if (count($matches) > 1) {
     respond(200, SearchAnswers::multipleFound($request, count($matches))); // never pick one
 }
 
-['sale' => $sale, 'rule' => $rule, 'paymentIndex' => $paymentIndex] = $matches[0];
+['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
 saveWatch($sale, $request['watch']['until']); // report its changes until then
-respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentIndex, $sale['version']));
+respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId, $sale['version']));
 // [end hostedReceiptSearch]
 
 // [start hostedGetReceipt]

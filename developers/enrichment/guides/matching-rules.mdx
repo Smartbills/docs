@@ -87,7 +87,7 @@ export async function findSales(merchantId, tx) {
 function found(rule, sale, tx) {
   if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
   if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
-  return { kind: 'one', rule, sale, paymentIndex: paymentIndexFor(sale, tx), version: sale.receiptVersion };
+  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx), version: sale.receiptVersion };
 }
 ```
 
@@ -124,7 +124,7 @@ The helpers stand for your own code. A later evidence rule that finds none of th
     Restaurants authorize the amount before tip and settle the amount with tip. Both fit: the sale's total before tip equals the authorization, and its total equals the settled amount. If the tip is still open, answer `NOT_FOUND` with `NOT_READY` and a `retryAfterSeconds`.
   </Accordion>
   <Accordion title="Split payments">
-    Match the payment, return the whole receipt, and set `match.paymentIndex` to the payment that matched in `receipt.payments[]`. Smartbills checks that this payment agrees with the transaction on amount, currency and last four, and refuses the receipt with `PAYMENT_MISMATCH` if it does not.
+    Match the payment, return the whole receipt, and set `match.paymentId` to the `id` of the payment that matched in `receipt.payments[]`. Smartbills checks that this payment agrees with the transaction on amount, currency and last four, and refuses the receipt with `PAYMENT_MISMATCH` if it does not.
   </Accordion>
   <Accordion title="Refund lines">
     A transaction with `direction` `CREDIT` is a refund. Compare its date and amount with the refund, not with the sale, and return the sale's receipt as it now stands, refund included in `refunds[]`. For a return that isn't tied to a sale, see [point-of-sale edge cases](/enrichment/guides/pos-edge-cases#returns-without-the-original-receipt).

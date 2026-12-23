@@ -87,7 +87,7 @@ export async function findSales(merchantId, tx) {
 function found(rule, sale, tx) {
   if (isVoided(sale)) return { kind: 'none', reason: 'VOIDED' };
   if (!isFinal(sale)) return { kind: 'none', reason: 'NOT_READY' };
-  return { kind: 'one', rule, sale, paymentIndex: paymentIndexFor(sale, tx), version: sale.receiptVersion };
+  return { kind: 'one', rule, sale, paymentId: paymentIdFor(sale, tx), version: sale.receiptVersion };
 }
 ```
 
@@ -124,7 +124,7 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
     Les restaurants autorisent le montant avant pourboire et règlent le montant avec pourboire. Les deux concordent : le total avant pourboire de la vente égale l’autorisation, et son total égale le montant réglé. Si le pourboire est encore ouvert, répondez `NOT_FOUND` avec `NOT_READY` et un `retryAfterSeconds`.
   </Accordion>
   <Accordion title="Paiements fractionnés">
-    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise et quatre derniers chiffres, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
+    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentId` l’`id` du paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise et quatre derniers chiffres, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
   </Accordion>
   <Accordion title="Remboursements">
     Une transaction avec `direction` `CREDIT` est un remboursement. Comparez sa date et son montant au remboursement, pas à la vente, et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`. Pour un retour qui n’est lié à aucune vente, voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine).

@@ -124,7 +124,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
-  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentIndex": 0 },
+  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentId": "pay_1" },
   "receiptVersion": 1,
   "receipt": {
     "id": "rcpt_8f41c2",
@@ -141,6 +141,10 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
         "quantity": "1",
         "price": { "amount": "16.00", "currency": "CAD" },
         "subTotal": { "amount": "16.00", "currency": "CAD" },
+        "taxes": [
+          { "name": "GST", "rate": "5", "total": { "amount": "0.80", "currency": "CAD" } },
+          { "name": "QST", "rate": "9.975", "total": { "amount": "1.60", "currency": "CAD" } }
+        ],
         "totalTaxes": { "amount": "2.40", "currency": "CAD" },
         "total": { "amount": "18.40", "currency": "CAD" }
       },
@@ -154,6 +158,10 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
         "subTotal": { "amount": "4.50", "currency": "CAD" },
         "discounts": [{ "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } }],
         "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
+        "taxes": [
+          { "name": "GST", "rate": "5", "total": { "amount": "0.20", "currency": "CAD" } },
+          { "name": "QST", "rate": "9.975", "total": { "amount": "0.40", "currency": "CAD" } }
+        ],
         "totalTaxes": { "amount": "0.60", "currency": "CAD" },
         "total": { "amount": "4.60", "currency": "CAD" }
       }
@@ -164,6 +172,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
     ],
     "payments": [
       {
+        "id": "pay_1",
         "type": "CARD",
         "amount": { "amount": "23.00", "currency": "CAD" },
         "tip": { "amount": "4.61", "currency": "CAD" },
@@ -185,7 +194,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
     "attachment": {
       "fileName": "receipt-1042.pdf",
       "contentType": "application/pdf",
-      "url": "https://files.examplepos.com/receipts/8f41c2.pdf"
+      "url": "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7"
     }
   }
 }
@@ -252,7 +261,7 @@ Six days later the bistro refunds one of the two espressos. The sale has a `watc
         { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
       ],
       "total": { "amount": "2.30", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }

@@ -48,7 +48,7 @@ When you do not, the return is its own receipt. The customer had no receipt, or 
     { "name": "QST", "rate": "9.975", "total": { "amount": "-7.98", "currency": "CAD" }, "taxIncluded": false }
   ],
   "payments": [
-    { "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+    { "id": "pay_1", "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ],
   "subTotal": { "amount": "-80.00", "currency": "CAD" },
   "totalTaxes": { "amount": "-11.98", "currency": "CAD" },
@@ -59,7 +59,7 @@ When you do not, the return is its own receipt. The customer had no receipt, or 
 The search for it has `direction` `CREDIT` and a positive amount, `91.98`.
 
 - **Refunded to another card.** The last four of the credit are not those of the sale's payment, and the card may belong to someone else. Answer `NO_MATCHING_SALE`.
-- **Refunded in cash or store credit.** No card is credited, so no search comes. Still send the new version of the sale's receipt, with the refund in `refunds[]` and no `paymentIndex`.
+- **Refunded in cash or store credit.** No card is credited, so no search comes. Still send the new version of the sale's receipt, with the refund in `refunds[]` and no `paymentId`.
 
 ## Gift cards and other tenders
 
@@ -69,13 +69,13 @@ The search for it has `direction` `CREDIT` and a positive amount, `91.98`.
 ```json 23.00 paid with a 10.00 gift card and a card
 {
   "payments": [
-    { "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
-    { "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+    { "id": "pay_1", "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "id": "pay_2", "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ]
 }
 ```
 
-The transaction is for 13.00, so `match.paymentIndex` is `1`. The receipt's `total` stays 23.00.
+The transaction is for 13.00, so `match.paymentId` is `pay_2`. The receipt's `total` stays 23.00.
 
 Compare the transaction with the card payment, not with the sale's total. A sale paid entirely by gift card is never searched.
 
@@ -95,7 +95,7 @@ An exchange goes in the `exchanges[]` of the original receipt, with the `differe
 | Zero | Nothing | |
 | Negative: money was given back | A `CREDIT` for the difference | `difference`, without its sign |
 
-Set `paymentIndex` in the exchange, and `match.paymentIndex` in your answer, to the original payment on that card.
+Set `paymentId` in the exchange, and `match.paymentId` in your answer, to the original payment on that card.
 
 ## Voids
 

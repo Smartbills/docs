@@ -12,7 +12,7 @@ class Sale:
 class Match:
     sale: Sale
     rule: str
-    payment_index: int
+    payment_id: str
 
 
 def find_matches(transaction: Any) -> list[Match]: ...  # type: ignore[empty-body]
@@ -51,7 +51,7 @@ async def search(request: Request) -> JSONResponse:
 
     match = matches[0]
     save_watch(match.sale, body["watch"]["until"])  # report its changes until then
-    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_index, match.sale.version))
+    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id, match.sale.version))
 # [end hostedReceiptSearch]
 
 

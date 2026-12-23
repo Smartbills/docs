@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 abstract class Hosted {
     record Sale(int version, boolean withdrawn) {}
 
-    record Match(Sale sale, String rule, int paymentIndex) {}
+    record Match(Sale sale, String rule, String paymentId) {}
 
     abstract List<Match> findMatches(Transaction transaction);
 
@@ -43,7 +43,7 @@ abstract class Hosted {
 
         var match = matches.get(0);
         saveWatch(match.sale(), request.watch().until()); // report its changes until then
-        return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentIndex(), match.sale().version()));
+        return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId(), match.sale().version()));
     }
     // [end hostedReceiptSearch]
 

@@ -17,7 +17,7 @@ If you want the receipt sooner, send it when it is authorized, then [update it](
 | Cleared | [Update it](/enrichment/reference/update-transaction), or send it if you did not before. | A new search, unless the receipt was already found. |
 | Tip added | The same: the cleared amount includes the tip. | The receipt with its tip. |
 | One more authorization | Update it, with every authorization in `authorizations[]`. | A new search with the new details. |
-| Captured in several parts | Send one transaction per capture. | The same receipt for each, with a different `match.paymentIndex`. |
+| Captured in several parts | Send one transaction per capture. | The same receipt for each, with a different `match.paymentId`. |
 | Reversed, never cleared | [Cancel the transaction](/enrichment/reference/cancel-transaction) while it is `PENDING`. | `CANCELLED`. |
 | Refunded | Nothing, or send the credit as its own transaction. | `receipt.updated`, or the sale's receipt with the refund in it. |
 
@@ -72,10 +72,10 @@ An online shop authorizes 100.00 once, ships in two boxes and captures 60.00, th
 
 1. Send each capture as its own transaction, with its own `clientReference` and its own amount in `amounts.total`.
 2. Put the one authorization, 100.00, in `authorizations[]` of both.
-3. Both can end `FOUND` with the same receipt: the same `receipt.id`. `match.paymentIndex` says which entry of `payments[]` is the capture you sent.
+3. Both can end `FOUND` with the same receipt: the same `receipt.id`. `match.paymentId` is the `id` of the payment that is the capture you sent.
 
 <Warning>
-Do not expense the receipt's `total` twice. When two transactions have the same `receipt.id`, book `payments[match.paymentIndex].total` for each.
+Do not expense the receipt's `total` twice. When two transactions have the same `receipt.id`, book the `total` of the payment `match.paymentId` names, for each.
 </Warning>
 
 When only a part is captured and the rest never ships, send the captured amount in `amounts.total`. The shop returns the sale as it now stands.
@@ -95,5 +95,5 @@ A refund comes to you in `receipt.updated`, in the `refunds[]` of the sale's rec
 You can also send the credit on the statement as its own transaction, for example when you never had the purchase:
 
 - Set `direction` to `CREDIT` and keep the amount positive.
-- You get the receipt of the original sale. Your credit is the entry of `refunds[]` on `match.paymentIndex` with the same amount.
+- You get the receipt of the original sale. Your credit is the entry of `refunds[]` with the same `paymentId` as `match.paymentId` and the same amount.
 - A return the shop did not tie to a sale comes back as [its own receipt](/enrichment/guides/pos-edge-cases#returns-without-the-original-receipt), with negative amounts.

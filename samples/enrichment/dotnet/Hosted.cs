@@ -25,9 +25,9 @@ app.MapPost("/receipts/search", async (HttpRequest http) =>
     if (matches.Count == 0) return Json(SearchAnswers.NotFound(request, SearchReasons.NoMatchingSale));
     if (matches.Count > 1) return Json(SearchAnswers.MultipleFound(request, matches.Count)); // never pick one
 
-    var (sale, rule, paymentIndex) = matches[0];
+    var (sale, rule, paymentId) = matches[0];
     if (request.Watch is { } watch) await SaveWatchAsync(sale, watch.Until); // report its changes until then
-    return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentIndex, sale.Version));
+    return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId, sale.Version));
 });
 // [end hostedReceiptSearch]
 
@@ -50,7 +50,7 @@ app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, s
 app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow))); // or DEGRADED; answer 503 with DOWN
 // [end hostedHealth]
 
-static Task<List<(Sale Sale, string Rule, int PaymentIndex)>> FindMatchesAsync(Transaction transaction) => throw new NotImplementedException();
+static Task<List<(Sale Sale, string Rule, string PaymentId)>> FindMatchesAsync(Transaction transaction) => throw new NotImplementedException();
 static Task SaveWatchAsync(Sale sale, DateTimeOffset until) => Task.CompletedTask;
 static Task<Sale?> GetSaleAsync(string merchantId, string receiptId) => throw new NotImplementedException();
 static Receipt BuildReceipt(Sale sale) => throw new NotImplementedException();

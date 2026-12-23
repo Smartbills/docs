@@ -17,9 +17,9 @@ type sale struct {
 }
 
 type match struct {
-	sale         *sale
-	rule         string
-	paymentIndex int
+	sale      *sale
+	rule      string
+	paymentID string
 }
 
 func findMatches(ctx context.Context, transaction rs.Transaction) []match { return nil }
@@ -66,7 +66,7 @@ func search(w http.ResponseWriter, r *http.Request) {
 	case 1:
 		m := matches[0]
 		saveWatch(r.Context(), m.sale, request.Watch.Until) // report its changes until then
-		writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentIndex, m.sale.version))
+		writeJSON(w, http.StatusOK, rs.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID, m.sale.version))
 	default:
 		writeJSON(w, http.StatusOK, rs.AnswerMultipleFound(&request, len(matches))) // never pick one
 	}

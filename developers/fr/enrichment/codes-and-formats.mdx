@@ -116,7 +116,7 @@ Les énumérations sont en `UPPER_SNAKE_CASE`, sauf les types d’événements, 
 | La source répond `401` à chaque récupération de reçu | `htu` comparé sans la chaîne de requête, ou `body_sha256` exigé sur un `GET`. | Comparez `htu` à l’URL complète, requête comprise. Un `GET` ne porte pas de `body_sha256`. |
 | L’inscription échoue sur `PROBE_SEARCH` | Le point de terminaison répond `FOUND` ou une erreur pour un marchand inconnu. | Répondez `200` avec `NOT_FOUND` et `MERCHANT_UNKNOWN` pour les marchands que vous ne servez pas. |
 | Le journal des recherches montre `REJECTED` avec `TOTALS_MISMATCH` | Pourboire ou rabais omis des totaux, ou arrondi par ligne différent du total. | Faites concorder exactement lignes, rabais, taxes, frais et pourboire. |
-| Le journal des recherches montre `REJECTED` avec `PAYMENT_MISMATCH` | `match.paymentIndex` pointe vers le mauvais paiement d’une vente fractionnée. | Faites-le pointer vers le paiement apparié. |
+| Le journal des recherches montre `REJECTED` avec `PAYMENT_MISMATCH` | `match.paymentId` nomme le mauvais paiement d’une vente fractionnée. | Donnez l’`id` du paiement apparié. |
 | Le journal des recherches montre `ERROR` | Délais de plus de 2,5 secondes, ou `5xx`. | Servez Smartbills avec une capacité distincte et répondez `429` avec `Retry-After` en cas de surcharge. |
 | Un marchand retiré revient | Il a été supprimé, puis rajouté par la synchronisation suivante. | Mettez `status` à `OPTED_OUT` plutôt que de le supprimer. |
 | Une importation `REPLACE` attend en `AWAITING_CONFIRMATION` | Elle retirerait plus de 5 % de vos marchands. | Vérifiez que le fichier est complet, puis confirmez avec le `pendingDeletions` exact. |

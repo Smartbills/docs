@@ -116,7 +116,7 @@ Enums are `UPPER_SNAKE_CASE`, except event types, which are dotted names such as
 | The source answers `401` to every receipt fetch | `htu` compared without the query string, or a `body_sha256` required on a `GET`. | Compare `htu` with the full URL, query included. A `GET` carries no `body_sha256`. |
 | Endpoint registration fails on `PROBE_SEARCH` | The endpoint answers `FOUND` or an error for an unknown merchant. | Answer `200` with `NOT_FOUND` and `MERCHANT_UNKNOWN` for merchants you do not serve. |
 | Searches log shows `REJECTED` with `TOTALS_MISMATCH` | Tip or discounts left out of the totals, or rounding per line differs from the total. | Make line items, discounts, taxes, fees and tip add up exactly. |
-| Searches log shows `REJECTED` with `PAYMENT_MISMATCH` | `match.paymentIndex` points to the wrong payment in a split sale. | Point it at the payment that matched. |
+| Searches log shows `REJECTED` with `PAYMENT_MISMATCH` | `match.paymentId` names the wrong payment of a split sale. | Give the `id` of the payment that matched. |
 | Searches log shows `ERROR` | Timeouts over 2.5 seconds, or `5xx`. | Serve Smartbills from separate capacity and answer `429` with `Retry-After` when overloaded. |
 | A merchant that opted out comes back | It was deleted, then re-added by the next sync. | Set `status` to `OPTED_OUT` instead of deleting it. |
 | A `REPLACE` import waits in `AWAITING_CONFIRMATION` | It would remove more than 5% of your merchants. | Check the file is complete, then confirm with the exact `pendingDeletions`. |
