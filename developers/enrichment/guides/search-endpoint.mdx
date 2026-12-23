@@ -81,7 +81,7 @@ Answer every search you could evaluate with HTTP `200`, a `status` and the `sear
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
-  "match": { "rule": "AUTHORIZATION_CODE", "paymentIndex": 0 },
+  "match": { "rule": "AUTHORIZATION_CODE", "paymentId": "pay_1" },
   "receiptVersion": 1,
   "receipt": { "id": "rcpt_8f41c2", "date": "2026-11-14T19:41:37-05:00", "merchant": { "name": "Example Bistro" }, "total": { "amount": "27.61", "currency": "CAD" } }
 }
@@ -150,7 +150,7 @@ app.post('/smartbills/receipts/search', async (req, res) => {
   let answer;
   if (result.kind === 'one') {
     await watchSale(result.sale, search.watch.until); // report this receipt's changes until then
-    answer = { searchId: search.searchId, status: 'FOUND', match: { rule: result.rule, paymentIndex: result.paymentIndex }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
+    answer = { searchId: search.searchId, status: 'FOUND', match: { rule: result.rule, paymentId: result.paymentId }, receiptVersion: result.version, receipt: buildReceipt(result.sale, search.purpose) };
   } else if (result.kind === 'many') {
     answer = { searchId: search.searchId, status: 'MULTIPLE_FOUND', candidateCount: result.count };
   } else if (result.reason === 'NOT_READY') {

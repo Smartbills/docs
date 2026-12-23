@@ -37,6 +37,7 @@ Pour les sources de reçus qui construisent les reçus, et les plateformes de ca
   ],
   "payments": [
     {
+      "id": "pay_1",
       "type": "CARD",
       "amount": { "amount": "23.00", "currency": "CAD" },
       "tip": { "amount": "4.61", "currency": "CAD" },
@@ -120,10 +121,10 @@ Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu
 | Attendu | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
 | Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` et `totalTaxes` si connus; `relatedId` vers un bloc sectoriel. |
 | Requis | `taxes[]` | Chaque taxe telle qu’imprimée, ou une liste vide si la vente n’en a pas. `name` et `total` sont requis sur chacune; ajoutez `rate` (pourcentage en chaîne), `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
-| Requis | `payments[]` | `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
+| Requis | `payments[]` | `id`, votre propre identifiant du paiement, différent pour chacun et le même dans chaque version; `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
 | Requis | `total` | Le montant de la vente. |
 | Attendu | `subTotal`, `totalTaxes`, `totalTip`, `taxesIncluded` | Les autres totaux. |
-| Attendu | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` (taxes comprises) et `paymentIndex`, le paiement remboursé. Ajoutez `items[]` et `taxes[]` quand des articles sont revenus, et `reason`. |
+| Attendu | `refunds[]` | Chaque remboursement : `id`, `refundedAt`, `total` (taxes comprises) et `paymentId`, le paiement remboursé. Ajoutez `items[]` et `taxes[]` quand des articles sont revenus, et `reason`. |
 | Attendu | `exchanges[]` | Chaque échange : `id`, `exchangedAt`, `returnedItems[]`, `newItems[]` et la `difference` payée, négative quand de l’argent a été rendu. |
 | Attendu | Bloc sectoriel | Quand la vente est un séjour, un vol, une location, une course, une expédition ou un abonnement. |
 | Attendu | `seller` | Qui a vendu, quand vous avez débité la carte pour une autre entreprise. Voir [applications de livraison et places de marché](#applications-de-livraison-et-places-de-marché). |
@@ -203,7 +204,7 @@ Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive
 | `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, à 0,02 près. | `TOTALS_MISMATCH` |
 | Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, à 0,02 près. | `TOTALS_MISMATCH` |
 | Une taxe d’article est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
-| `payments[match.paymentIndex]` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
+| Le paiement que nomme `match.paymentId` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
 | Aucune donnée interdite. | `FORBIDDEN_CONTENT` |
 | Aucun numéro de carte complet. | `PAN_DETECTED` |
 | Les totaux utilisent les décimales de la devise; les prix unitaires jusqu’à 6 décimales. | `INVALID_AMOUNT` |
@@ -230,7 +231,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
         { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
       ],
       "total": { "amount": "2.30", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }
@@ -246,7 +247,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
       "returnedItems": [ { "lineItemId": "li_1", "name": "Wool sweater, M", "quantity": "1", "total": { "amount": "80.00", "currency": "CAD" } } ],
       "newItems": [ { "id": "li_1b", "name": "Wool sweater, L", "type": "PRODUCT", "quantity": "1", "price": { "amount": "85.00", "currency": "CAD" }, "total": { "amount": "85.00", "currency": "CAD" } } ],
       "difference": { "amount": "5.00", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }

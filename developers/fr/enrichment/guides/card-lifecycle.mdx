@@ -17,7 +17,7 @@ Si vous voulez le reçu plus tôt, envoyez-la à l’autorisation, puis [mettez-
 | Réglée | [Mettez-la à jour](/fr/enrichment/reference/update-transaction), ou envoyez-la si ce n’est pas déjà fait. | Une nouvelle recherche, sauf si le reçu a déjà été trouvé. |
 | Pourboire ajouté | La même chose : le montant réglé comprend le pourboire. | Le reçu avec son pourboire. |
 | Une autorisation de plus | Mettez-la à jour, avec toutes les autorisations dans `authorizations[]`. | Une nouvelle recherche avec les nouveaux détails. |
-| Captée en plusieurs fois | Envoyez une transaction par capture. | Le même reçu pour chacune, avec un `match.paymentIndex` différent. |
+| Captée en plusieurs fois | Envoyez une transaction par capture. | Le même reçu pour chacune, avec un `match.paymentId` différent. |
 | Annulée, jamais réglée | [Annulez la transaction](/fr/enrichment/reference/cancel-transaction) tant qu’elle est `PENDING`. | `CANCELLED`. |
 | Remboursée | Rien, ou envoyez le crédit comme une transaction à part. | `receipt.updated`, ou le reçu de la vente avec le remboursement. |
 
@@ -72,10 +72,10 @@ Une boutique en ligne autorise 100,00 une fois, expédie deux boîtes et capte 6
 
 1. Envoyez chaque capture comme une transaction à part, avec son propre `clientReference` et son propre montant dans `amounts.total`.
 2. Mettez l’autorisation unique, 100,00, dans `authorizations[]` des deux.
-3. Les deux peuvent se terminer `FOUND` avec le même reçu : le même `receipt.id`. `match.paymentIndex` indique quelle entrée de `payments[]` est la capture envoyée.
+3. Les deux peuvent se terminer `FOUND` avec le même reçu : le même `receipt.id`. `match.paymentId` est l’`id` du paiement qui est la capture envoyée.
 
 <Warning>
-N’inscrivez pas deux fois le `total` du reçu en dépense. Quand deux transactions ont le même `receipt.id`, inscrivez `payments[match.paymentIndex].total` pour chacune.
+N’inscrivez pas deux fois le `total` du reçu en dépense. Quand deux transactions ont le même `receipt.id`, inscrivez pour chacune le `total` du paiement que nomme `match.paymentId`.
 </Warning>
 
 Quand une partie seulement est captée et que le reste n’est jamais expédié, envoyez le montant capté dans `amounts.total`. La boutique renvoie la vente telle qu’elle est maintenant.
@@ -95,5 +95,5 @@ Un remboursement vous arrive dans `receipt.updated`, dans `refunds[]` du reçu d
 Vous pouvez aussi envoyer le crédit du relevé comme une transaction à part, par exemple si vous n’avez jamais eu l’achat :
 
 - Mettez `direction` à `CREDIT` et gardez un montant positif.
-- Vous recevez le reçu de la vente d’origine. Votre crédit est l’entrée de `refunds[]` sur `match.paymentIndex` qui a le même montant.
+- Vous recevez le reçu de la vente d’origine. Votre crédit est l’entrée de `refunds[]` qui a le même `paymentId` que `match.paymentId` et le même montant.
 - Un retour que la boutique n’a lié à aucune vente revient comme [son propre reçu](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine), avec des montants négatifs.

@@ -124,7 +124,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
 {
   "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
   "status": "FOUND",
-  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentIndex": 0 },
+  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentId": "pay_1" },
   "receiptVersion": 1,
   "receipt": {
     "id": "rcpt_8f41c2",
@@ -172,6 +172,7 @@ You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference
     ],
     "payments": [
       {
+        "id": "pay_1",
         "type": "CARD",
         "amount": { "amount": "23.00", "currency": "CAD" },
         "tip": { "amount": "4.61", "currency": "CAD" },
@@ -260,7 +261,7 @@ Six days later the bistro refunds one of the two espressos. The sale has a `watc
         { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
       ],
       "total": { "amount": "2.30", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }

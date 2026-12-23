@@ -18,7 +18,7 @@
 | `FORBIDDEN_CONTENT` | The receipt contains data it must never carry (customer contact, addresses, cryptograms). | Remove customer contact details, addresses, loyalty numbers, card fingerprints and cryptograms. |
 | `CURRENCY_MISMATCH` | An amount isn't in the currency of the total. | Express every amount in the currency of total. |
 | `TOTALS_MISMATCH` | The receipt's totals don't add up, by more than 0.02. | Make subTotal, discounts, taxes, tip and fees add up to total, within 0.02. |
-| `PAYMENT_MISMATCH` | payments[paymentIndex], or its refund for a CREDIT, doesn't agree with the transaction. | Point match.paymentIndex at the payment that agrees with the transaction. |
+| `PAYMENT_MISMATCH` | The payment match.paymentId names, or its refund for a CREDIT, doesn't agree with the transaction. | Give in match.paymentId the ID of the payment that agrees with the transaction. |
 | `CONFLICTING_FIELDS` | Two fields contradict each other. | Make the two fields agree. The message names both. |
 | `DUPLICATE` | The same value appears twice where it must be unique. | Remove the repeated value. |
 | `RESERVED_VALUE` | A reserved value (merchant IDs batch and imports). | Pick another merchant ID. |

@@ -37,6 +37,7 @@ For receipt sources building receipts, and card platforms reading them. Every `F
   ],
   "payments": [
     {
+      "id": "pay_1",
       "type": "CARD",
       "amount": { "amount": "23.00", "currency": "CAD" },
       "tip": { "amount": "4.61", "currency": "CAD" },
@@ -120,10 +121,10 @@ In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt
 | Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
 | Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
 | Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
-| Required | `payments[]` | `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
+| Required | `payments[]` | `id`, your own ID for the payment, different for each and the same in every version; `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
 | Required | `total` | What the sale came to. |
 | Expected | `subTotal`, `totalTaxes`, `totalTip`, `taxesIncluded` | The other totals. |
-| Expected | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentIndex`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
+| Expected | `refunds[]` | Each refund: `id`, `refundedAt`, `total` (taxes included) and `paymentId`, the payment it went back to. Add `items[]` and `taxes[]` when items came back, and `reason`. |
 | Expected | `exchanges[]` | Each exchange: `id`, `exchangedAt`, `returnedItems[]`, `newItems[]`, and the `difference` paid, negative when money was given back. |
 | Expected | Industry block | When the sale is a stay, flight, rental, ride, shipment or subscription. |
 | Expected | `seller` | Who sold it, when you charged the card for another business. See [delivery apps and marketplaces](#delivery-apps-and-marketplaces). |
@@ -203,7 +204,7 @@ Smartbills validates every `FOUND` before it delivers it. A receipt that fails r
 | `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 0.02. | `TOTALS_MISMATCH` |
 | `taxes` add up to `totalTaxes`, on the receipt and on each item that has both, within 0.02. | `TOTALS_MISMATCH` |
 | A tax on an item is one of the receipt's `taxes`, with the same name and rate. | `CONFLICTING_FIELDS` |
-| `payments[match.paymentIndex]` agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
+| The payment `match.paymentId` names agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
 | No forbidden data. | `FORBIDDEN_CONTENT` |
 | No full card number anywhere. | `PAN_DETECTED` |
 | Totals use the currency's minor digits; unit prices up to 6 decimals. | `INVALID_AMOUNT` |
@@ -230,7 +231,7 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
         { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
       ],
       "total": { "amount": "2.30", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }
@@ -246,7 +247,7 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
       "returnedItems": [ { "lineItemId": "li_1", "name": "Wool sweater, M", "quantity": "1", "total": { "amount": "80.00", "currency": "CAD" } } ],
       "newItems": [ { "id": "li_1b", "name": "Wool sweater, L", "type": "PRODUCT", "quantity": "1", "price": { "amount": "85.00", "currency": "CAD" }, "total": { "amount": "85.00", "currency": "CAD" } } ],
       "difference": { "amount": "5.00", "currency": "CAD" },
-      "paymentIndex": 0
+      "paymentId": "pay_1"
     }
   ]
 }
