@@ -1,9 +1,22 @@
 <?php
 
-function findMatches(array $transaction): array
+function findSales(string $merchantId, string $retrievalReferenceNumber): array
 {
     return [];
 }
+
+// [start guideFindSale]
+function findMatches(array $transaction): array
+{
+    $reference = $transaction['references']['retrievalReferenceNumber'] ?? null;
+    if ($reference === null) {
+        return [];
+    }
+
+    $sales = findSales($transaction['merchant']['id'], $reference);
+    return array_map(fn ($sale) => ['sale' => $sale, 'rule' => 'RETRIEVAL_REFERENCE_NUMBER', 'paymentId' => $sale['paymentId']], $sales);
+}
+// [end guideFindSale]
 function saveWatch(array $sale, string $until): void {}
 function getSale(string $merchantId, string $receiptId): ?array
 {

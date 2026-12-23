@@ -69,22 +69,12 @@ When the card platform [updates its transaction](/enrichment/guides/card-lifecyc
 
 After 5 failed searches in a row, Smartbills pauses searches to you for 30 seconds. One probe search then decides: an answer resumes routing, another failure doubles the pause, up to 5 minutes. Paused searches wait without spending an attempt.
 
-## Search a central copy, never the store
+## Search your servers, never the store
 
-Answer from your own servers. A search that has to reach a store's register or terminal depends on that store's connection, and 2.5 seconds is not enough for it.
+Answer from the sales on your own servers. A search that has to reach a store's register depends on that store's connection, and 2.5 seconds is not enough for it.
 
-```mermaid
-flowchart LR
-    R[Registers] -- "each sale, as it happens" --> DB[(Your sales)]
-    P[Payment provider] -- "references" --> DB
-    SB[Smartbills] -- "search" --> API[Your endpoint] --> DB
-```
-
-- Registers send each sale as it happens, or when they are back [online](/enrichment/guides/offline-stores).
-- Payment references often come from your provider later. Add them to the same payment.
-- Index each reference together with the merchant, and the sales by merchant and time. The [step-by-step guide](/enrichment/guides/supply-step-by-step#2-store-your-sales-so-you-can-search-them) has the tables.
-- For a large network, split the data by merchant: a search always names one.
-- Keep these reads away from the database your registers write to, for example on a replica.
+- A store that was [offline](/enrichment/guides/offline-stores) sends its sales later: answer `NOT_READY` until then.
+- Payment references often come from your payment provider later. Add them to the same payment.
 
 ## Match the sale
 
@@ -133,7 +123,7 @@ When the search cannot run, answer an error with an RFC 9457 body:
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider';
+import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // your own code
 
 const app = express();
@@ -205,7 +195,7 @@ Serve Smartbills from capacity separate from checkout, so a burst of searches ne
 | --- | --- | --- |
 | Share of `NOT_FOUND` | Merchant and store | Lost references, or a store that stopped syncing |
 | Time of the last sync | Store | An offline store |
-| 95th percentile of your answer time | Endpoint | A missing index |
+| 95th percentile of your answer time | Endpoint | A lookup that got slow |
 | `REJECTED` entries | Day | A change in your receipts |
 | Days until `certifiedUntil` | Provider | Time to run the scenarios again |
 

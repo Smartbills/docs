@@ -69,22 +69,12 @@ Quand la plateforme de cartes [met sa transaction à jour](/fr/enrichment/guides
 
 Après 5 recherches en échec de suite, Smartbills met en pause les recherches vers vous pendant 30 secondes. Une recherche de sondage décide ensuite : une réponse relance le routage, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative.
 
-## Chercher dans une copie centrale, jamais au magasin
+## Chercher sur vos serveurs, jamais au magasin
 
-Répondez depuis vos propres serveurs. Une recherche qui doit joindre la caisse ou le terminal d’un magasin dépend de la connexion de ce magasin, et 2,5 secondes ne suffisent pas.
+Répondez depuis les ventes de vos propres serveurs. Une recherche qui doit joindre la caisse d’un magasin dépend de la connexion de ce magasin, et 2,5 secondes ne suffisent pas.
 
-```mermaid
-flowchart LR
-    R[Caisses] -- "chaque vente, sur le coup" --> DB[(Vos ventes)]
-    P[Fournisseur de paiement] -- "références" --> DB
-    SB[Smartbills] -- "recherche" --> API[Votre point de terminaison] --> DB
-```
-
-- Les caisses envoient chaque vente sur le coup, ou dès qu’elles sont de nouveau [en ligne](/fr/enrichment/guides/offline-stores).
-- Les références de paiement arrivent souvent plus tard de votre fournisseur. Ajoutez-les au même paiement.
-- Indexez chaque référence avec le marchand, et les ventes par marchand et par heure. Le [guide étape par étape](/fr/enrichment/guides/supply-step-by-step#2-conserver-vos-ventes-pour-pouvoir-les-chercher) donne les tables.
-- Pour un grand réseau, répartissez les données par marchand : une recherche en nomme toujours un.
-- Gardez ces lectures à l’écart de la base où vos caisses écrivent, par exemple sur un réplica.
+- Un magasin qui était [hors ligne](/fr/enrichment/guides/offline-stores) envoie ses ventes plus tard : répondez `NOT_READY` d’ici là.
+- Les références de paiement arrivent souvent plus tard de votre fournisseur de paiement. Ajoutez-les au même paiement.
 
 ## Apparier la vente
 
@@ -133,7 +123,7 @@ Quand la recherche ne peut pas se faire, répondez par une erreur avec un corps 
 
 ```js Node.js
 import express from 'express';
-import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider';
+import { health, SearchAnswers, SmartbillsTokenVerifier, unauthorizedProblem } from '@smartbills/receipt-provider-sdk';
 import { answers, findMatches, merchants, sales } from './sales.js'; // votre propre code
 
 const app = express();
@@ -205,7 +195,7 @@ Servez Smartbills avec une capacité distincte de celle des caisses, pour qu’u
 | --- | --- | --- |
 | La part de `NOT_FOUND` | Marchand et magasin | Des références perdues, ou un magasin qui ne se synchronise plus |
 | L’heure de la dernière synchronisation | Magasin | Un magasin hors ligne |
-| Le 95e centile de votre temps de réponse | Point de terminaison | Un index manquant |
+| Le 95e centile de votre temps de réponse | Point de terminaison | Une recherche devenue lente |
 | Les entrées `REJECTED` | Jour | Un changement dans vos reçus |
 | Les jours avant `certifiedUntil` | Fournisseur | Le moment de relancer les scénarios |
 

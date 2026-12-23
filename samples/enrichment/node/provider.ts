@@ -1,11 +1,11 @@
-import type { Receipt } from '@smartbills/receipt-provider';
+import type { Receipt } from '@smartbills/receipt-provider-sdk';
 
 declare const sale: unknown;
 declare function buildReceipt(sale: unknown): Receipt;
 
 // [start setup]
 import { readFileSync } from 'node:fs';
-import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider';
+import { API_VERSION, ReceiptProviderClient } from '@smartbills/receipt-provider-sdk';
 
 const smartbills = new ReceiptProviderClient({
   environment: 'sandbox',

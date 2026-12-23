@@ -1,10 +1,10 @@
-import type { Receipt } from '@smartbills/receipt-enrichment';
+import type { Receipt } from '@smartbills/receipt-enrichment-sdk';
 
 declare function store(transactionId: string, receipt: Receipt | null | undefined): Promise<void>;
 
 // [start setup]
 import { readFileSync } from 'node:fs';
-import { ReceiptEnrichmentClient } from '@smartbills/receipt-enrichment';
+import { ReceiptEnrichmentClient } from '@smartbills/receipt-enrichment-sdk';
 
 const smartbills = new ReceiptEnrichmentClient({
   environment: 'sandbox',

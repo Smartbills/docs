@@ -46,7 +46,7 @@ if (!checkOnly) {
   console.log(`Copied ${source} to ${path.relative(ROOT, SPEC_COPY)}.`);
 }
 // The samples the guides show, each as the snippet sdk-{name}.
-const GUIDE_SAMPLES = ['putEndpoint', 'putMerchant', 'runTestSearch', 'updateReceipt', 'withdrawReceipt', 'updateTransaction', 'hostedReceiptSearch', 'guideOptOut', 'guideTestFound', 'guideTestTransaction', 'guideWithdrawTest'];
+const GUIDE_SAMPLES = ['putEndpoint', 'putMerchant', 'runTestSearch', 'updateReceipt', 'withdrawReceipt', 'updateTransaction', 'hostedReceiptSearch', 'guideFindSale', 'guideOptOut', 'guideTestFound', 'guideTestTransaction', 'guideWithdrawTest'];
 const guideCode = {};
 const sdkSetup = { card: [], provider: [] };
 hostedAsPaths();
@@ -208,7 +208,7 @@ const FR_TITLES = {
   withdrawReceipt: 'Retirer un reçu',
   getJwks: 'Clés publiques de signature de Smartbills',
 };
-// Who calls an operation: card platforms (Get receipts), receipt providers (Supply receipts), Smartbills
+// Who calls an operation: card platforms (Get receipts), receipt providers (Provide your receipts), Smartbills
 // calling a receipt provider's endpoints, or Smartbills sending a webhook to a card platform.
 // The tag of the endpoints a receipt provider hosts (see hostedAsPaths).
 const HOSTED_TAG = 'Endpoints you host';

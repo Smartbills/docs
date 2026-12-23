@@ -7,11 +7,22 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 abstract class Hosted {
-    record Sale(boolean withdrawn) {}
+    record Sale(String paymentId, boolean withdrawn) {}
 
     record Match(Sale sale, String rule, String paymentId) {}
 
-    abstract List<Match> findMatches(Transaction transaction);
+    abstract List<Sale> findSales(String merchantId, String retrievalReferenceNumber);
+
+    // [start guideFindSale]
+    List<Match> findMatches(Transaction transaction) {
+        var references = transaction.references();
+        if (references == null || references.retrievalReferenceNumber() == null) return List.of();
+
+        return findSales(transaction.merchant().id(), references.retrievalReferenceNumber()).stream()
+                .map(sale -> new Match(sale, "RETRIEVAL_REFERENCE_NUMBER", sale.paymentId()))
+                .toList();
+    }
+    // [end guideFindSale]
 
     abstract void saveWatch(Sale sale, String until);
 

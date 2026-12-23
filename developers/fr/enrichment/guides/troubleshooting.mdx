@@ -61,7 +61,7 @@ L’entrée contient `errors`, avec le champ et la raison. La transaction s’es
 
 ## Délai dépassé ou erreur
 
-- Vous avez 2,5 secondes, réseau compris. Cherchez un index manquant, ou un appel au magasin lui-même : [cherchez dans une copie centrale](/fr/enrichment/guides/search-endpoint#chercher-dans-une-copie-centrale-jamais-au-magasin).
+- Vous avez 2,5 secondes, réseau compris. Voyez si votre recherche est lente, ou si elle appelle le magasin lui-même : [cherchez sur vos serveurs](/fr/enrichment/guides/search-endpoint#chercher-sur-vos-serveurs-jamais-au-magasin).
 - Surchargé? Répondez `429` avec `Retry-After`. Cela vous coûte moins qu’un délai dépassé.
 - Smartbills réessaie avec le même `searchId` : après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure jusqu’à l’échéance.
 - `401` à chaque recherche : voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).

@@ -12,6 +12,7 @@ import (
 )
 
 type sale struct {
+	paymentID string
 	withdrawn bool
 }
 
@@ -21,7 +22,22 @@ type match struct {
 	paymentID string
 }
 
-func findMatches(ctx context.Context, transaction rp.Transaction) []match { return nil }
+func findSales(ctx context.Context, merchantID, retrievalReferenceNumber string) []*sale { return nil }
+
+// [start guideFindSale]
+func findMatches(ctx context.Context, transaction rp.Transaction) []match {
+	if transaction.References == nil || transaction.References.RetrievalReferenceNumber == "" {
+		return nil
+	}
+
+	var matches []match
+	for _, s := range findSales(ctx, transaction.Merchant.ID, transaction.References.RetrievalReferenceNumber) {
+		matches = append(matches, match{sale: s, rule: "RETRIEVAL_REFERENCE_NUMBER", paymentID: s.paymentID})
+	}
+	return matches
+}
+
+// [end guideFindSale]
 
 func saveWatch(ctx context.Context, s *sale, until string) {}
 
