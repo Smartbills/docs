@@ -18,7 +18,7 @@ Pour les plateformes de cartes et les fournisseurs de reçus. La signature et la
 | Combien de clés peuvent être actives? | Cinq par client. |
 | Combien de temps dure un jeton d’accès? | 10 minutes. |
 
-Donnez sa propre clé à chaque centre de données ou service. Si une clé fuit, vous la retirez et les autres continuent de fonctionner. Ne demandez pour chaque jeton que les portées nécessaires : un service qui synchronise les marchands a besoin de `receipts.merchants.write`, jamais de `receipts.endpoint.write`.
+Donnez sa propre clé à chaque centre de données ou service. Si une clé fuit, vous la retirez et les autres continuent de fonctionner. Ne demandez pour chaque jeton que les portées nécessaires : un service qui synchronise les marchands a besoin de `receipt-provider.merchants.write`, jamais de `receipt-provider.endpoint.write`.
 
 ## Vos marchands
 

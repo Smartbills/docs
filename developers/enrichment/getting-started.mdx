@@ -42,7 +42,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
 
 <Tabs>
   <Tab title="Card platform">
-    - [ ] Get an access token with `private_key_jwt` and the scopes `receipts.transactions.write` and `receipts.transactions.read`. See [authentication](/enrichment/authentication).
+    - [ ] Get an access token with `private_key_jwt` and the scopes `receipt-enrichment.transactions.write` and `receipt-enrichment.transactions.read`. See [authentication](/enrichment/authentication).
     - [ ] Handle both answers: `200` with the result, and `202`, `PENDING`, whose result comes by webhook. Allow at least 10 seconds before you time out.
     - [ ] Send [Find the receipt of a transaction](/enrichment/reference/find-receipt) from your transaction pipeline, with your own `clientReference` and an `Idempotency-Key` per transaction. Use [Find the receipts of up to 100 transactions](/enrichment/reference/find-receipts) for backfills.
     - [ ] [Update the transaction](/enrichment/reference/update-transaction) when it changes before its receipt is found: it cleared, a tip was added. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
@@ -60,7 +60,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
     - [ ] Verify Smartbills' ES256 token on every call to your endpoint: search, receipt fetch and health check. See [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).
     - [ ] Apply [Smartbills' matching rules](/enrichment/guides/matching-rules) within the routed merchant only.
     - [ ] Return the full receipt in the Smartbills shape, every tax listed, with no forbidden data. See the [receipt fields guide](/enrichment/guides/receipt-fields).
-    - [ ] Get an access token with the scopes `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` and `receipts.receipt_changes.write`.
+    - [ ] Get an access token with the scopes `receipt-provider.endpoint.read`, `receipt-provider.endpoint.write`, `receipt-provider.merchants.write`, `receipt-provider.merchants.read`, `receipt-provider.searches.read` and `receipt-provider.receipts.write`.
     - [ ] [Register your endpoint](/enrichment/reference/put-endpoint). Smartbills verifies it before accepting it.
     - [ ] Register your merchants with [Create or replace a merchant](/enrichment/reference/put-merchant), the [batch](/enrichment/reference/batch-merchants) or an [import](/enrichment/reference/create-merchant-import). Apply an opt-out as soon as a merchant asks, within the time set in your agreement.
     - [ ] Decide how you answer for offline sales, returns without a receipt, gift cards and voids. See [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).

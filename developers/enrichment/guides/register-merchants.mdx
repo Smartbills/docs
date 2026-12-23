@@ -54,7 +54,21 @@ Smartbills compares the transaction's `merchant.acceptor` with your acceptors an
 | `DESCRIPTOR_LOCATION` | Descriptor with location. |
 | `DESCRIPTOR` | Descriptor alone, only when one registered merchant matches. |
 
-When two receipt providers match at the same tier (a merchant on two systems, or migrating), Smartbills searches both. If only one answers `FOUND`, that receipt is delivered. If both do, nobody guesses: the result is `MULTIPLE_FOUND`, with no receipt.
+### When two providers serve the same merchant
+
+This is rare: a merchant changing point of sale, or using one system for its rooms and another for its restaurant. Smartbills then searches both.
+
+| Answers | Result |
+| --- | --- |
+| Only one has the sale | Its receipt is delivered. |
+| Both answer `FOUND` | `MULTIPLE_FOUND`, with no receipt. Nobody guesses. |
+| One answers `FOUND`, the other does not answer | It depends on the match, below. |
+
+- **Network transaction ID, acquirer reference number or retrieval reference number:** the receipt is delivered at once. No other sale can have the same one.
+- **Merchant reference or authorization code:** Smartbills waits up to an hour for the other provider, then delivers. Two systems can both have an invoice 1042.
+- **Card digits, or a bank amount:** the receipt is not delivered until the other provider answers.
+
+If the other provider answers `NOT_READY`, only the first case is delivered without waiting for it. Remove merchants you no longer serve, so that nobody waits for you.
 
 | `routing.status` | Meaning |
 | --- | --- |

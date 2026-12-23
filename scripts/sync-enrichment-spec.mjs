@@ -402,7 +402,7 @@ const T = {
     env: ['Environment', 'Base URL', 'Token issuer (`iss`)', 'Signing keys (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Sandbox' },
     tokenLine: (url, issuer) => `Access tokens come from ${url}, in both environments. The \`aud\` of your client assertion is the issuer, ${issuer}, not the token URL.`,
-    scopes: ['Scope', 'Used by', 'Grants'],
+    scopes: ['Scope', 'Allows'],
     who: { card: 'Card platform', pos: 'Receipt provider' },
     http: ['Status', 'Name', 'Meaning', 'Retry'],
     errors: ['Code', 'HTTP', 'When', 'What to do'],
@@ -425,7 +425,7 @@ const T = {
     env: ['Environnement', 'URL de base', 'Émetteur du jeton (`iss`)', 'Clés de signature (JWKS)'],
     envNames: { production: 'Production', sandbox: 'Bac à sable' },
     tokenLine: (url, issuer) => `Les jetons d’accès s’obtiennent à ${url}, dans les deux environnements. L’\`aud\` de votre assertion client est l’émetteur, ${issuer}, et non l’URL du jeton.`,
-    scopes: ['Portée', 'Utilisée par', 'Permet'],
+    scopes: ['Portée', 'Permet'],
     who: { card: 'Plateforme de cartes', pos: 'Fournisseur de reçus' },
     http: ['Statut', 'Nom', 'Signification', 'Réessayer'],
     errors: ['Code', 'HTTP', 'Quand', 'Que faire'],
@@ -648,14 +648,14 @@ const SANDBOX_FR = {
   'SBTEST *REVOKED': 'FOUND; 30 secondes plus tard, receipt.revoked.',
 };
 const SCOPES_FR = {
-  'receipts.transactions.write': 'Envoyer, mettre à jour et annuler des transactions.',
-  'receipts.transactions.read': 'Lire les transactions et les reçus.',
-  'receipts.endpoint.read': 'Lire votre point de terminaison et sa certification.',
-  'receipts.endpoint.write': 'Inscrire votre point de terminaison et lancer des recherches de test.',
-  'receipts.merchants.write': 'Inscrire et retirer des marchands, faire des importations.',
-  'receipts.merchants.read': 'Lire vos marchands et vos importations.',
-  'receipts.searches.read': 'Lire le journal des recherches.',
-  'receipts.receipt_changes.write': 'Mettre des reçus à jour et en retirer.',
+  'receipt-enrichment.transactions.write': 'Envoyer, mettre à jour et annuler des transactions.',
+  'receipt-enrichment.transactions.read': 'Lire les transactions et les reçus.',
+  'receipt-provider.endpoint.read': 'Lire votre point de terminaison et sa certification.',
+  'receipt-provider.endpoint.write': 'Inscrire votre point de terminaison et lancer des recherches de test.',
+  'receipt-provider.merchants.write': 'Inscrire et retirer des marchands, faire des importations.',
+  'receipt-provider.merchants.read': 'Lire vos marchands et vos importations.',
+  'receipt-provider.searches.read': 'Lire le journal des recherches.',
+  'receipt-provider.receipts.write': 'Mettre des reçus à jour et en retirer.',
 };
 const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',
@@ -714,7 +714,11 @@ function snippets(lang) {
   out.environments = table(t.env, ['production', 'sandbox'].map(k => [t.envNames[k], code(ENV[k].base), code(ENV[k].iss), code(ENV[k].jwks)]))
     + `\n\n${t.tokenLine(code(tokenUrl), code(authIssuer))}`;
   const flowScopes = spec.components.securitySchemes.oauth2.flows.clientCredentials.scopes;
-  out.scopes = table(t.scopes, Object.entries(flowScopes).map(([k, v]) => [code(k), /transactions/.test(k) ? t.who.card : t.who.pos, text(lang === 'fr' ? (SCOPES_FR[k] || v) : v)]));
+  const scopesOf = (prefix) => table(t.scopes, Object.entries(flowScopes).filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [code(k), text(lang === 'fr' ? (SCOPES_FR[k] || v) : v)]));
+  const roles = lang === 'fr' ? ['Plateformes de cartes', 'Fournisseurs de reçus'] : ['Card platforms', 'Receipt providers'];
+  const unknownScopes = Object.keys(flowScopes).filter((k) => !/^receipt-(enrichment|provider)\./.test(k));
+  if (unknownScopes.length) throw new Error(`Scopes of neither role: ${unknownScopes.join(', ')}`);
+  out.scopes = `**${roles[0]}**\n\n${scopesOf('receipt-enrichment.')}\n\n**${roles[1]}**\n\n${scopesOf('receipt-provider.')}`;
   const used = statusesInSpec();
   for (const s of used) if (!HTTP[s]) fail(`HTTP status ${s} has no text`);
   out['http-statuses'] = table(t.http, Object.keys(HTTP).filter(s => used.includes(s)).map(s => [`**${s}**`, ...HTTP[s][lang].map(text)]));

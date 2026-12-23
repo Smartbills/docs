@@ -351,7 +351,7 @@ paths:
         you already used is refused with `409 CLIENT_REFERENCE_REUSED`. When the same transaction has new details,
         such as its settled amount, use `PUT /v1/transactions/{transactionId}`. Send transactions automatically from your own records, never in reaction to
         a cardholder's question.
-      security: [{ oauth2: [receipts.transactions.write] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -438,7 +438,7 @@ paths:
       description: |
         Each transaction has its status, its match and its cost, never what was bought. Get that with
         `GET /v1/transactions/{transactionId}/receipt`.
-      security: [{ oauth2: [receipts.transactions.read] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/TransactionStatus' } }
@@ -583,7 +583,7 @@ paths:
         `PENDING`, and its result arrives in a `receipt.found` or `receipt.not_found` webhook. (With a purpose Smartbills answers only
         by webhook for your application, all are `PENDING`.) Needs a registered webhook. An item whose
         `clientReference` you sent before returns the first transaction, counted in `existing`.
-      security: [{ oauth2: [receipts.transactions.write] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -682,7 +682,7 @@ paths:
       summary: Get a transaction
       description: |
         The status of the receipt search, the match, what it cost and the receipt.
-      security: [{ oauth2: [receipts.transactions.read] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/TransactionId'
@@ -806,7 +806,7 @@ paths:
 
         Smartbills erases the details you sent once a search ends, so send every field each time, not only the ones
         that changed. A transaction that ended without a receipt can be updated for 30 days.
-      security: [{ oauth2: [receipts.transactions.write] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/TransactionId'
@@ -887,7 +887,7 @@ paths:
 
         Answers `409` while the transaction is `PENDING` or when it ended without a receipt; `410` when the provider
         withdrew the receipt or can no longer be asked for it; `503` when the provider can't answer right now.
-      security: [{ oauth2: [receipts.transactions.read] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/TransactionId'
@@ -946,7 +946,7 @@ paths:
         `CANCELLED`, and no webhook follows. It never touches the payment.
 
         Calling it again returns the same answer. Once the search ended there is nothing to stop: `409 TRANSACTION_ENDED`.
-      security: [{ oauth2: [receipts.transactions.write] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1014,7 +1014,7 @@ paths:
             }
       summary: List webhook events and their delivery
       description: Newest first, kept 30 days. Metadata only; a delivered body is not kept.
-      security: [{ oauth2: [receipts.transactions.read] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: transactionId, in: query, schema: { type: string } }
@@ -1077,7 +1077,7 @@ paths:
       description: |
         Sends the event again under the same event ID, with the transaction as it is now. The receipt is in it only
         while the transaction still holds one.
-      security: [{ oauth2: [receipts.transactions.write] }]
+      security: [{ oauth2: [receipt-enrichment.transactions.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1137,7 +1137,7 @@ paths:
             $endpoint = $smartbills->endpoint->get();
             echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
       summary: Get your registered endpoint
-      security: [{ oauth2: [receipts.endpoint.read] }]
+      security: [{ oauth2: [receipt-provider.endpoint.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
       responses:
@@ -1207,7 +1207,7 @@ paths:
         Smartbills verifies the endpoint before accepting it: `GET /health` answers `UP`, a probe search
         for a reserved merchant answers `NOT_FOUND` with `MERCHANT_UNKNOWN`, and a probe with an invalid
         token is refused with `401`. If a check fails, the previous endpoint stays live.
-      security: [{ oauth2: [receipts.endpoint.write] }]
+      security: [{ oauth2: [receipt-provider.endpoint.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IfMatch'
@@ -1294,7 +1294,7 @@ paths:
         `SMARTBILLS CONFORMANCE`, category code `5812`, and a `VISA` card, `424242` and `4242`, `CONTACTLESS`.
         `MERCHANT_UNKNOWN` sends a merchant ID you do not serve instead of yours. For `FOUND`, the receipt
         must pass validation against that transaction: its card payment totals 42.50 CAD.
-      security: [{ oauth2: [receipts.endpoint.write] }]
+      security: [{ oauth2: [receipt-provider.endpoint.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1375,7 +1375,7 @@ paths:
         (`RECEIPT_WITHDRAWN`, passed by `DELETE /v1/merchants/{merchantId}/receipts/{receiptId}`). Certified when all nine passed;
         production access is approved only for a certified provider. Run them with
         `POST /v1/endpoint/test-searches`.
-      security: [{ oauth2: [receipts.endpoint.read] }]
+      security: [{ oauth2: [receipt-provider.endpoint.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
       responses:
@@ -1435,7 +1435,7 @@ paths:
                 echo $merchant['id'], PHP_EOL;
             }
       summary: List your merchants
-      security: [{ oauth2: [receipts.merchants.read] }]
+      security: [{ oauth2: [receipt-provider.merchants.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: status, in: query, schema: { $ref: '#/components/schemas/MerchantStatus' } }
@@ -1503,7 +1503,7 @@ paths:
             $merchant = $smartbills->merchants->getById('MLX0Z8K4QH');
             print_r($merchant['acceptors']);
       summary: Get a merchant
-      security: [{ oauth2: [receipts.merchants.read] }]
+      security: [{ oauth2: [receipt-provider.merchants.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
       responses:
@@ -1613,7 +1613,7 @@ paths:
             ]);
       summary: Create or replace a merchant
       description: Idempotent. Register only what the card network already shows about the merchant.
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IfMatch'
@@ -1682,7 +1682,7 @@ paths:
             $smartbills->merchants->delete('MLX0Z8K4QH');
       summary: Remove a merchant
       description: Routing stops at once. Use `status` `OPTED_OUT` instead for a merchant that opted out, so your next sync doesn't add it back.
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IfMatch'
@@ -1776,7 +1776,7 @@ paths:
             print_r($batch);
       summary: Upsert or delete up to 1,000 merchants
       description: Synchronous and not atomic. Each operation is answered on its own, in request order.
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1861,7 +1861,7 @@ paths:
 
         Each line is an `UPSERT` or a `DELETE`. A merchant the file leaves out is not touched, so a file cut short by a
         bug removes nobody.
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1932,7 +1932,7 @@ paths:
                 echo $import['id'], ' ', $import['status'], PHP_EOL;
             }
       summary: List merchant imports
-      security: [{ oauth2: [receipts.merchants.read] }]
+      security: [{ oauth2: [receipt-provider.merchants.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/Limit'
@@ -1994,7 +1994,7 @@ paths:
             $import = $smartbills->merchantImports->getById('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
             echo $import['status'], PHP_EOL;
       summary: Get a merchant import
-      security: [{ oauth2: [receipts.merchants.read] }]
+      security: [{ oauth2: [receipt-provider.merchants.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/ImportId'
@@ -2058,7 +2058,7 @@ paths:
             $smartbills->merchantImports->uploadFile($created, file_get_contents('merchants.ndjson'));
       summary: Upload the import file
       description: The `upload.url` of an import points here. Up to 2 GB and 5,000,000 lines.
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/ImportId'
@@ -2116,7 +2116,7 @@ paths:
           source: |
             $smartbills->merchantImports->cancel('imp_01JF40A2B3C4D5E6F7G8H9J0K1');
       summary: Cancel an import that hasn't finished
-      security: [{ oauth2: [receipts.merchants.write] }]
+      security: [{ oauth2: [receipt-provider.merchants.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -2181,7 +2181,7 @@ paths:
             }
       summary: List searches sent to you
       description: The last 30 days. No transaction or card data is kept in the log.
-      security: [{ oauth2: [receipts.searches.read] }]
+      security: [{ oauth2: [receipt-provider.searches.read] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - { name: merchantId, in: query, schema: { type: string } }
@@ -2258,7 +2258,7 @@ paths:
 
         Send a ride's exact addresses if you have them: Smartbills removes them where the search's `purpose` isn't
         `EXPENSE`.
-      security: [{ oauth2: [receipts.receipt_changes.write] }]
+      security: [{ oauth2: [receipt-provider.receipts.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/MerchantId'
@@ -2321,7 +2321,7 @@ paths:
         Final: later updates of the receipt are ignored. Required of every provider, for the receipts it returned as
         `FOUND`. Always `204`, whether or not a card platform has the receipt. In the sandbox,
         one withdrawal passes the `RECEIPT_WITHDRAWN` scenario of your certification.
-      security: [{ oauth2: [receipts.receipt_changes.write] }]
+      security: [{ oauth2: [receipt-provider.receipts.write] }]
       parameters:
         - $ref: '#/components/parameters/SmartbillsVersion'
         - $ref: '#/components/parameters/MerchantId'
@@ -2993,14 +2993,14 @@ components:
         clientCredentials:
           tokenUrl: https://api.smartbills.io/auth/connect/token
           scopes:
-            receipts.transactions.write: Send, update and cancel transactions.
-            receipts.transactions.read: Read transactions and receipts.
-            receipts.endpoint.read: Read your endpoint and its certification.
-            receipts.endpoint.write: Register your endpoint and run test searches.
-            receipts.merchants.write: Register and remove merchants, run imports.
-            receipts.merchants.read: Read your merchants and imports.
-            receipts.searches.read: Read the searches log.
-            receipts.receipt_changes.write: Update receipts and withdraw them.
+            receipt-enrichment.transactions.write: Send, update and cancel transactions.
+            receipt-enrichment.transactions.read: Read transactions and receipts.
+            receipt-provider.endpoint.read: Read your endpoint and its certification.
+            receipt-provider.endpoint.write: Register your endpoint and run test searches.
+            receipt-provider.merchants.write: Register and remove merchants, run imports.
+            receipt-provider.merchants.read: Read your merchants and imports.
+            receipt-provider.searches.read: Read the searches log.
+            receipt-provider.receipts.write: Update receipts and withdraw them.
 
   parameters:
     SmartbillsVersion:
@@ -3344,7 +3344,7 @@ components:
         scope:
           type: string
           description: "The scopes you need, separated by spaces. When absent, the token carries every scope your client holds."
-          examples: ["receipts.transactions.write receipts.transactions.read"]
+          examples: ["receipt-enrichment.transactions.write receipt-enrichment.transactions.read"]
     AccessToken:
       title: AccessToken
       type: object
@@ -3353,7 +3353,7 @@ components:
         access_token: { type: string, description: "Send it as `Authorization: Bearer`. Treat it as opaque.", examples: [eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCJ9...] }
         expires_in: { type: integer, description: "Seconds until the token expires: 600, 10 minutes. Read it rather than hard-coding it.", examples: [600] }
         token_type: { type: string, const: Bearer, description: "Always `Bearer`." }
-        scope: { type: string, description: "The scopes the token carries, separated by spaces, in any order.", examples: ["receipts.transactions.read receipts.transactions.write"] }
+        scope: { type: string, description: "The scopes the token carries, separated by spaces, in any order.", examples: ["receipt-enrichment.transactions.read receipt-enrichment.transactions.write"] }
     AccessTokenError:
       title: AccessTokenError
       type: object
@@ -4362,7 +4362,7 @@ components:
 
   examples:
     AuthorizationServerMetadata: { value: { issuer: "https://api.smartbills.io/auth", token_endpoint: "https://api.smartbills.io/auth/connect/token", jwks_uri: "https://api.smartbills.io/auth/.well-known/openid-configuration/jwks", token_endpoint_auth_signing_alg_values_supported: [ES256, PS256] } }
-    AccessToken: { value: { access_token: "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2FwaS5zbWFydGJpbGxzLmlvL2F1dGgifQ.c2lnbmF0dXJl", token_type: "Bearer", expires_in: 600, scope: "receipts.endpoint.write receipts.merchants.write" } }
+    AccessToken: { value: { access_token: "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2FwaS5zbWFydGJpbGxzLmlvL2F1dGgifQ.c2lnbmF0dXJl", token_type: "Bearer", expires_in: 600, scope: "receipt-provider.endpoint.write receipt-provider.merchants.write" } }
     TransactionList: { value: { data: [ { id: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", clientReference: "card-8f2a41c0", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:02Z", deadlineAt: "2026-11-19T09:00:00Z", status: "FOUND", match: { rule: "AUTHORIZATION_CODE", confidence: "STRONG", paymentId: "pay_1", routingTier: "TERMINAL" }, cost: { amount: "1.00", currency: "CAD" }, completedAt: "2026-11-16T09:00:02Z" }, { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } ], nextCursor: null } }
     TransactionBatchResult: { value: { results: [ { index: 0, result: "CREATED", transaction: { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } } ], counts: { total: 1, created: 1, existing: 0, failed: 0 } } }
     TransactionBatch: { value: { transactions: [ { clientReference: "card-8f2a41c0", purpose: "EXPENSE", locale: "fr-CA", transaction: { type: "CARD", direction: "DEBIT", amounts: { total: { amount: "27.61", currency: "CAD" } }, transactedAt: "2026-11-14T19:42:00-05:00", settledDate: "2026-11-16", authorizations: [ { type: "INITIAL", code: "A1B2C3", amount: { amount: "23.00", currency: "CAD" }, authorizedAt: "2026-11-14T19:42:00-05:00" } ], merchant: { acceptor: { id: "000441234567", terminalId: "T0012", descriptor: "SQ *EXAMPLE BISTRO MTL", location: { city: "MONTREAL", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } }, card: { brand: "VISA", "first6": "424242", "last4": "4242", entryMode: "CONTACTLESS", wallet: null }, references: { retrievalReferenceNumber: "631812345678" } } } ] } }

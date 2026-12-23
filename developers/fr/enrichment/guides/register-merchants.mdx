@@ -54,7 +54,21 @@ Smartbills compare le `merchant.acceptor` de la transaction à vos accepteurs et
 | `DESCRIPTOR_LOCATION` | Libellé avec emplacement. |
 | `DESCRIPTOR` | Libellé seul, seulement si un seul marchand inscrit correspond. |
 
-Quand deux fournisseurs correspondent au même niveau (un marchand sur deux systèmes, ou en migration), Smartbills cherche dans les deux. Si un seul répond `FOUND`, ce reçu est livré. Si les deux le font, personne ne devine : le résultat est `MULTIPLE_FOUND`, sans reçu.
+### Quand deux fournisseurs servent le même marchand
+
+C’est rare : un marchand qui change de point de vente, ou qui utilise un système pour ses chambres et un autre pour son restaurant. Smartbills cherche alors dans les deux.
+
+| Réponses | Résultat |
+| --- | --- |
+| Un seul a la vente | Son reçu est livré. |
+| Les deux répondent `FOUND` | `MULTIPLE_FOUND`, sans reçu. Personne ne devine. |
+| L’un répond `FOUND`, l’autre ne répond pas | Tout dépend de l’appariement, ci-dessous. |
+
+- **Identifiant de transaction du réseau, numéro de référence de l’acquéreur ou numéro de référence de récupération :** le reçu est livré aussitôt. Aucune autre vente ne peut avoir le même.
+- **Référence du marchand ou code d’autorisation :** Smartbills attend l’autre fournisseur jusqu’à une heure, puis livre. Deux systèmes peuvent chacun avoir une facture 1042.
+- **Chiffres de la carte, ou montant bancaire :** le reçu n’est pas livré tant que l’autre fournisseur n’a pas répondu.
+
+Si l’autre fournisseur répond `NOT_READY`, seul le premier cas est livré sans l’attendre. Retirez les marchands que vous ne servez plus, pour que personne ne vous attende.
 
 | `routing.status` | Signification |
 | --- | --- |

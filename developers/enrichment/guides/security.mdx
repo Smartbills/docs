@@ -18,7 +18,7 @@ For card platforms and receipt providers. How each call is signed and checked is
 | How many keys can be active? | Five for each client. |
 | How long does an access token last? | 10 minutes. |
 
-Give each data centre or service its own key. If one leaks, you remove that key and the others keep working. Ask each token only for the scopes that job needs: a service that syncs merchants needs `receipts.merchants.write`, never `receipts.endpoint.write`.
+Give each data centre or service its own key. If one leaks, you remove that key and the others keep working. Ask each token only for the scopes that job needs: a service that syncs merchants needs `receipt-provider.merchants.write`, never `receipt-provider.endpoint.write`.
 
 ## Your merchants
 

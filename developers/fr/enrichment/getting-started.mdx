@@ -42,7 +42,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
 
 <Tabs>
   <Tab title="Plateforme de cartes">
-    - [ ] Obtenez un jeton d’accès avec `private_key_jwt` et les portées `receipts.transactions.write` et `receipts.transactions.read`. Voir l’[authentification](/fr/enrichment/authentication).
+    - [ ] Obtenez un jeton d’accès avec `private_key_jwt` et les portées `receipt-enrichment.transactions.write` et `receipt-enrichment.transactions.read`. Voir l’[authentification](/fr/enrichment/authentication).
     - [ ] Traitez les deux réponses : `200` avec le résultat, et `202`, `PENDING`, dont le résultat arrive par webhook. Prévoyez au moins 10 secondes avant d’abandonner l’appel.
     - [ ] Appelez [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) depuis votre traitement des transactions, avec votre propre `clientReference` et une `Idempotency-Key` par transaction. Utilisez [Trouver les reçus de 100 transactions au plus](/fr/enrichment/reference/find-receipts) pour un rattrapage.
     - [ ] [Mettez la transaction à jour](/fr/enrichment/reference/update-transaction) quand elle change avant que son reçu soit trouvé : elle est réglée, un pourboire s’ajoute. Voir le [cycle de vie d’une transaction par carte](/fr/enrichment/guides/card-lifecycle).
@@ -60,7 +60,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] Vérifiez le jeton ES256 de Smartbills à chaque appel à votre point de terminaison : recherche, récupération de reçu et vérification de santé. Voir [vérifier le jeton de Smartbills](/fr/enrichment/guides/verify-smartbills-token).
     - [ ] Appliquez les [règles d’appariement de Smartbills](/fr/enrichment/guides/matching-rules) au seul marchand acheminé.
     - [ ] Renvoyez le reçu complet dans le format Smartbills, chaque taxe détaillée, sans donnée interdite. Voir le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields).
-    - [ ] Obtenez un jeton d’accès avec les portées `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` et `receipts.receipt_changes.write`.
+    - [ ] Obtenez un jeton d’accès avec les portées `receipt-provider.endpoint.read`, `receipt-provider.endpoint.write`, `receipt-provider.merchants.write`, `receipt-provider.merchants.read`, `receipt-provider.searches.read` et `receipt-provider.receipts.write`.
     - [ ] [Inscrivez votre point de terminaison](/fr/enrichment/reference/put-endpoint). Smartbills le vérifie avant de l’accepter.
     - [ ] Inscrivez vos marchands avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant), le [lot](/fr/enrichment/reference/batch-merchants) ou une [importation](/fr/enrichment/reference/create-merchant-import). Appliquez un retrait dès que le marchand le demande, dans le délai prévu par votre entente.
     - [ ] Décidez comment répondre pour les ventes hors ligne, les retours sans reçu, les cartes-cadeaux et les annulations. Voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
