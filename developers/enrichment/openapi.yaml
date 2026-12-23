@@ -145,12 +145,12 @@ paths:
         - url: https://api.smartbills.io/auth
           description: The authorization server, for production and the sandbox
       description: |
-        `POST https://api.smartbills.io/auth/connect/token`
+        `POST https://api.smartbills.io/auth/connect/token`, for the sandbox and production.
 
         Exchanges a client assertion, a JWT you sign with your private key, for the access token every other call
         needs. This is the OAuth 2.0 client credentials grant with `private_key_jwt` client authentication (RFC 7523).
 
-        The sandbox and production share this URL, each with its own client ID and key.
+        The sandbox and production differ by the client ID and key you sign with.
 
         Send the token as `Authorization: Bearer` on every call, and reuse it until shortly before `expires_in` runs
         out. There is no refresh token: sign a new assertion, with a new `jti`, and ask again.
@@ -201,7 +201,7 @@ paths:
         - url: https://api.smartbills.io/auth
           description: The authorization server, for production and the sandbox
       description: |
-        `GET https://api.smartbills.io/auth/.well-known/oauth-authorization-server`
+        `GET https://api.smartbills.io/auth/.well-known/oauth-authorization-server`, for the sandbox and production.
 
         The addresses and algorithms of the authorization server (RFC 8414). An OAuth library reads the token URL, the
         issuer and the signing algorithms here. The issuer is the `aud` of your client assertion.
