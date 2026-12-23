@@ -1,0 +1,339 @@
+---
+title: 'Fournir des reçus, étape par étape'
+description: 'Une vente, de l’inscription de son marchand à la production : chaque appel, chaque réponse et ce qu’il faut conserver.'
+---
+
+Pour les sources de reçus. Cette page suit une vente, un souper de 27,61 $ chez Example Bistro, à travers toute l’intégration. Chaque étape montre l’appel ou la réponse au complet et renvoie au guide qui détaille les règles.
+
+## Avant de commencer
+
+- Un identifiant client du bac à sable, reçu une fois que Smartbills a votre clé publique. Voir [pour commencer](/fr/enrichment/getting-started#découverte).
+- Un jeton d’accès : [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token). Les exemples le gardent dans `SMARTBILLS_TOKEN`, et l’URL de base du bac à sable dans `SMARTBILLS_BASE_URL`.
+- Pour partir d’un code qui fonctionne, clonez un [projet de départ](/fr/enrichment/sdks). Pour générer des types et des interfaces de serveur, utilisez la [définition OpenAPI](/fr/enrichment/api-overview#définition-openapi).
+
+## 1. Conserver ce dont une recherche a besoin
+
+Vous gardez sans doute déjà l’essentiel. Ajoutez ce qui manque avant d’écrire le point de terminaison.
+
+| Pour chaque | Conservez | Pourquoi |
+| --- | --- | --- |
+| Marchand | Votre identifiant de marchand, les identifiants d’accepteur et de terminal, les libellés de relevé, l’emplacement, le code de catégorie | Smartbills s’en sert pour vous acheminer une transaction. |
+| Paiement par carte | L’heure, le montant, le pourboire, la devise, la marque de la carte, les six premiers et quatre derniers chiffres, le code d’autorisation, le numéro de référence (RRN), l’identifiant de transaction du réseau, le numéro de référence de l’acquéreur (ARN) | Ils décident des [règles d’appariement](/fr/enrichment/guides/matching-rules) que vous pouvez appliquer. Voir [à quoi ressemble chaque identifiant](/fr/enrichment/guides/matching-rules#à-quoi-ressemble-chaque-identifiant). |
+| Vente | Un identifiant de reçu qui ne change jamais, un numéro de version qui monte à chaque changement, et `watchedUntil`, une date | Pour renvoyer le reçu, puis signaler ses changements. |
+| Recherche | Votre réponse, sous son `searchId`, jusqu’à l’échéance de la transaction | Une nouvelle tentative doit recevoir la même réponse. |
+
+Gardez les identifiants en texte. Une colonne numérique perd les zéros de `000441234567`.
+
+## 2. Héberger le point de terminaison
+
+Vous hébergez trois points de terminaison sous une même URL de base HTTPS, ici `https://pos.example.com/smartbills` : la recherche, la récupération de reçu et la vérification d’état. [Construire le point de terminaison de recherche](/fr/enrichment/guides/search-endpoint) contient un gestionnaire complet.
+
+Avant tout, chaque recherche et chaque récupération de reçu doit [prouver qu’elle vient de Smartbills](/fr/enrichment/guides/verify-smartbills-token). Répondez `401` quand le jeton est refusé.
+
+## 3. Inscrire le point de terminaison et le marchand
+
+Smartbills met le point de terminaison à l’essai avant de l’accepter : votre vérification d’état, une recherche pour un marchand que vous n’avez pas, et une recherche avec un mauvais jeton.
+
+```bash Inscrire le point de terminaison
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/endpoint" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{ "baseUrl": "https://pos.example.com/smartbills", "version": "2027-01-15", "maxRequestsPerSecond": 50 }'
+```
+
+Inscrivez ensuite le bistro, avec ce que le réseau de cartes montre de lui :
+
+```bash Inscrire le marchand
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "ACTIVE",
+    "countryCode": "CA",
+    "acceptors": [{
+      "id": "000441234567",
+      "terminalIds": ["T0012"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812"
+    }]
+  }'
+```
+
+Un nouveau marchand répond `201`, un marchand modifié `200`. Pour des milliers de marchands, utilisez [un lot ou une importation](/fr/enrichment/guides/register-merchants).
+
+## 4. Répondre à la recherche
+
+Une personne paie au bistro, et sa plateforme de dépenses demande le reçu à Smartbills. Smartbills reconnaît le terminal et vous envoie ceci :
+
+```json POST /receipts/search
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "attempt": 1,
+  "purpose": "EXPENSE",
+  "locale": "fr-CA",
+  "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
+  "transaction": {
+    "type": "CARD",
+    "direction": "DEBIT",
+    "amounts": { "total": { "amount": "27.61", "currency": "CAD" }, "cardholder": null, "cashback": null },
+    "transactedAt": "2026-11-14T19:42:00-05:00",
+    "settledDate": "2026-11-16",
+    "authorizations": [
+      {
+        "type": "INITIAL",
+        "code": "A1B2C3",
+        "amount": { "amount": "23.00", "currency": "CAD" },
+        "authorizedAt": "2026-11-14T19:42:00-05:00"
+      }
+    ],
+    "merchant": {
+      "id": "MLX0Z8K4QH",
+      "acceptor": {
+        "id": "000441234567",
+        "terminalId": "T0012",
+        "descriptor": "SQ *EXAMPLE BISTRO MTL",
+        "location": { "city": "MONTREAL", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+        "categoryCode": "5812",
+        "facilitator": null
+      }
+    },
+    "card": {
+      "brand": "VISA",
+      "first6": "424242",
+      "last4": "4242",
+      "entryMode": "CONTACTLESS",
+      "wallet": { "type": "APPLE_PAY", "last4": "8871" }
+    },
+    "references": {
+      "retrievalReferenceNumber": "631812345678",
+      "networkTransactionId": null,
+      "acquirerReferenceNumber": null,
+      "merchantReference": null
+    }
+  },
+  "watch": { "until": "2027-05-15T08:12:45Z" }
+}
+```
+
+Vous ne regardez que les ventes de `MLX0Z8K4QH`. Une seule porte le numéro de référence `631812345678` : c’est la bonne. Renvoyez le reçu complet :
+
+```json Votre réponse
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "status": "FOUND",
+  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentIndex": 0 },
+  "receiptVersion": 1,
+  "receipt": {
+    "id": "rcpt_8f41c2",
+    "orderNumber": "1042",
+    "date": "2026-11-14T19:41:37-05:00",
+    "merchant": { "name": "Example Bistro", "website": "https://examplebistro.ca" },
+    "location": { "name": "Example Bistro Plateau", "businessCategoryCode": "5812", "timezone": "America/Toronto" },
+    "lineItems": [
+      {
+        "id": "li_1",
+        "name": "Margherita pizza",
+        "type": "PRODUCT",
+        "product": { "id": "menu-118", "sku": "PIZZA-MARG" },
+        "quantity": "1",
+        "price": { "amount": "16.00", "currency": "CAD" },
+        "subTotal": { "amount": "16.00", "currency": "CAD" },
+        "totalTaxes": { "amount": "2.40", "currency": "CAD" },
+        "total": { "amount": "18.40", "currency": "CAD" }
+      },
+      {
+        "id": "li_2",
+        "name": "Espresso",
+        "type": "PRODUCT",
+        "product": { "id": "menu-204" },
+        "quantity": "2",
+        "price": { "amount": "2.25", "currency": "CAD" },
+        "subTotal": { "amount": "4.50", "currency": "CAD" },
+        "discounts": [{ "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } }],
+        "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
+        "totalTaxes": { "amount": "0.60", "currency": "CAD" },
+        "total": { "amount": "4.60", "currency": "CAD" }
+      }
+    ],
+    "taxes": [
+      { "name": "GST", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false },
+      { "name": "QST", "rate": "9.975", "total": { "amount": "2.00", "currency": "CAD" }, "taxIncluded": false }
+    ],
+    "payments": [
+      {
+        "type": "CARD",
+        "amount": { "amount": "23.00", "currency": "CAD" },
+        "tip": { "amount": "4.61", "currency": "CAD" },
+        "total": { "amount": "27.61", "currency": "CAD" },
+        "card": {
+          "authorizationCode": "A1B2C3",
+          "method": "CONTACTLESS",
+          "paymentMethod": { "brand": "VISA", "last4": "4242" }
+        }
+      }
+    ],
+    "subTotal": { "amount": "20.50", "currency": "CAD" },
+    "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
+    "totalTaxes": { "amount": "3.00", "currency": "CAD" },
+    "totalTip": { "amount": "4.61", "currency": "CAD" },
+    "total": { "amount": "27.61", "currency": "CAD" },
+    "taxesIncluded": false,
+    "returns": { "type": "FINAL_SALE" },
+    "attachment": {
+      "fileName": "receipt-1042.pdf",
+      "contentType": "application/pdf",
+      "url": "https://files.examplepos.com/receipts/8f41c2.pdf"
+    }
+  }
+}
+```
+
+Enregistrez `watch.until` sur la vente. Cette date vous dira plus tard s’il faut signaler un remboursement.
+
+### Quand ce n’est pas aussi simple
+
+Chaque recherche que vous avez pu évaluer répond `200`. Une erreur HTTP veut dire que vous n’avez pas pu chercher.
+
+| Ce que vous trouvez | Réponse | Ensuite, Smartbills |
+| --- | --- | --- |
+| Une vente | `FOUND` avec le reçu | Le livre |
+| Deux ventes qui conviennent autant | `MULTIPLE_FOUND` avec `candidateCount` | Arrête |
+| Aucune vente | `NOT_FOUND`, `NO_MATCHING_SALE` | Arrête |
+| L’addition est encore ouverte, ou le terminal était hors ligne | `NOT_FOUND`, `NOT_READY` | Redemande plus tard |
+| La vente a été annulée | `NOT_FOUND`, `VOIDED` | Arrête |
+| Un marchand que vous ne servez plus | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Retire le marchand |
+| Un marchand qui s’est retiré | `NOT_FOUND`, `MERCHANT_OPTED_OUT` | Le marque comme retiré |
+| Vous êtes surchargé | HTTP `429` avec `Retry-After` | Redemande plus tard |
+| Votre système a échoué | HTTP `500` ou `503` | Redemande plus tard |
+
+<CodeGroup>
+```json Deux ventes conviennent
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "MULTIPLE_FOUND", "candidateCount": 2 }
+```
+
+```json Addition encore ouverte
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 900 }
+```
+
+```json Marchand retiré
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "MERCHANT_OPTED_OUT" }
+```
+</CodeGroup>
+
+Ne choisissez jamais entre deux ventes. Un reçu envoyé à la mauvaise personne est pire que l’absence de reçu. D’autres cas sont dans [les cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
+
+## 5. Signaler ce qui change
+
+### Un remboursement partiel
+
+Six jours plus tard, le bistro rembourse un des deux espressos. La date `watchedUntil` de la vente n’est pas passée : renvoyez tout le reçu, en version 2. Les articles, les paiements et le total restent tels quels; le remboursement s’y ajoute :
+
+```json Ce que la version 2 ajoute au reçu
+{
+  "refunds": [
+    {
+      "id": "rf_1",
+      "refundedAt": "2026-11-20T12:05:00-05:00",
+      "items": [
+        {
+          "lineItemId": "li_2",
+          "name": "Espresso",
+          "quantity": "1",
+          "subTotal": { "amount": "2.00", "currency": "CAD" },
+          "totalTaxes": { "amount": "0.30", "currency": "CAD" },
+          "total": { "amount": "2.30", "currency": "CAD" }
+        }
+      ],
+      "taxes": [
+        { "name": "GST", "rate": "5", "total": { "amount": "0.10", "currency": "CAD" } },
+        { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
+      ],
+      "total": { "amount": "2.30", "currency": "CAD" },
+      "paymentIndex": 0
+    }
+  ]
+}
+```
+
+```bash Envoyer la version 2
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d @receipt-version-2.json
+```
+
+Le fichier contient `receiptVersion`, ici `2`, et le `receipt` complet. La réponse est `204`. Envoyer la version 2 deux fois est sans risque, et une version 1 qui arrive en retard est ignorée. Voir [les mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
+
+### Un retrait
+
+Le reçu est allé à la mauvaise transaction, ou la vente a été annulée après votre réponse. Retirez-le; les plateformes de cartes le suppriment alors.
+
+```bash Retirer le reçu
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+### Un marchand qui se retire
+
+Le bistro ne veut plus partager ses reçus. Inscrivez-le de nouveau comme `OPTED_OUT` dans les 24 heures. Ne le supprimez pas, sinon votre prochaine synchronisation l’ajoute de nouveau.
+
+```bash Retirer le marchand du service
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "OPTED_OUT",
+    "countryCode": "CA",
+    "acceptors": [{
+      "id": "000441234567",
+      "terminalIds": ["T0012"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812"
+    }]
+  }'
+```
+
+## 6. Réussir la certification
+
+Chargez les [ventes de conformité](/fr/enrichment/testing) dans votre bac à sable, puis lancez chaque scénario contre votre point de terminaison :
+
+```bash Lancer un scénario
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: conformance-found-0001" \
+  -H "Content-Type: application/json" \
+  -d '{ "scenario": "FOUND" }'
+```
+
+Vous êtes certifié quand les huit recherches de test et un retrait ont réussi en moins de 30 jours. Les scénarios peuvent rouler dans votre propre intégration continue : `passed` dit si votre réponse respecte le contrat. Voir [tests et certification](/fr/enrichment/testing).
+
+## 7. Passer en production
+
+1. Demandez l’accès à la production à Smartbills. Tant qu’il n’est pas approuvé, la production répond `403` avec `ACCESS_NOT_APPROVED`.
+2. Refaites l’étape 3 avec vos identifiants de production, sur l’[URL de base](/fr/enrichment/api-overview#url-de-base) de production.
+3. Commencez par quelques marchands, puis ajoutez les autres.
+4. Au début, lisez chaque jour votre [journal des recherches](/fr/enrichment/reference/list-searches). Une entrée `REJECTED` est un reçu que Smartbills a refusé, avec les raisons :
+
+```json Une entrée du journal des recherches
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "merchantId": "MLX0Z8K4QH",
+  "status": "REJECTED",
+  "attempts": 1,
+  "durationMs": 212,
+  "httpStatus": 200,
+  "errors": [ { "field": "/receipt/total", "code": "TOTALS_MISMATCH", "message": "total 27.61 doesn't equal subTotal - totalDiscounts + totalTaxes + totalTip + totalFees (23.00)." } ]
+}
+```
+
+`ERROR` est un délai dépassé ou une réponse qui ne respecte pas le contrat. Smartbills réessaie de lui-même : corrigez la cause et les recherches en attente passent.
+
+La liste de vérification complète est dans [pour commencer](/fr/enrichment/getting-started#mise-en-production).

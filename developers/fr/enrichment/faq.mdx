@@ -64,6 +64,18 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
   <Accordion title="Et si nous ne suivons pas?">
     Répondez `429` avec `Retry-After` plutôt que de ralentir. Smartbills réessaie après 30 secondes, 2 minutes, 10 minutes et 30 minutes, puis chaque heure, jusqu’à l’échéance de la transaction. Après 5 recherches en échec de suite, il met en pause les recherches vers vous pendant 30 secondes, et double la pause jusqu’à 5 minutes tant que sa recherche de sondage échoue; les transactions attendent au lieu d’échouer. Votre vérification d’état ne vous retire jamais du routage.
   </Accordion>
+  <Accordion title="Que se passe-t-il si notre système tombe en panne?">
+    Les recherches attendent. Smartbills renvoie chacune jusqu’à l’échéance de sa transaction, 72 heures par défaut; après, elle se termine sans reçu. Quand vous répondez de nouveau, les nouvelles recherches reprennent en 5 minutes environ, et celles que vous avez manquées en une heure environ. Les changements que vous n’avez pas pu signaler, comme des remboursements, peuvent partir à votre retour : envoyez seulement la dernière version de chaque reçu.
+  </Accordion>
+  <Accordion title="Nos mises à jour peuvent arriver deux fois ou dans le désordre. Est-ce un problème?">
+    Non. Chaque version d’un reçu porte un `receiptVersion`, et Smartbills ignore celle qui n’est pas plus élevée que la dernière. Augmentez-le à chaque changement, et renvoyez la mise à jour jusqu’à recevoir `204`.
+  </Accordion>
+  <Accordion title="Notre processeur ne nous donne pas les références du réseau ou de l’acquéreur. Peut-on quand même apparier?">
+    Oui. Le code d’autorisation, les quatre derniers chiffres, la date et le montant suffisent pour un appariement `STRONG`; les six premiers et quatre derniers chiffres, avec la date et le total, pour un appariement `LIKELY`. Les références donnent des appariements `CERTAIN` : demandez-les à votre processeur. Pour voir ce que vous pouvez apparier aujourd’hui, [recherchez de vraies ventes de test](/fr/enrichment/testing#rechercher-une-de-vos-propres-ventes) dans le bac à sable.
+  </Accordion>
+  <Accordion title="Et si Smartbills demande un reçu que nous n’avons plus?">
+    Répondez `404`. Répondez `410` seulement si vous l’avez retiré, car cela le retire pour tous ceux qui l’ont. Smartbills ne demande jamais un reçu après son `watch.until`, ni celui d’un marchand qui s’est retiré.
+  </Accordion>
   <Accordion title="Comment obtenir la certification?">
     Réussissez les huit scénarios de conformité avec [Lancer un scénario de conformité](/fr/enrichment/reference/run-test-search) et retirez un reçu dans le bac à sable avec [Retirer un reçu](/fr/enrichment/reference/withdraw-receipt), dans une même période de 30 jours. [L’état de votre certification](/fr/enrichment/reference/get-certification) montre le dernier passage de chacun et `certifiedUntil`. L’accès en production n’est approuvé que pour une source certifiée.
   </Accordion>

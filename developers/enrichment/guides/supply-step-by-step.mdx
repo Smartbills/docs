@@ -1,0 +1,339 @@
+---
+title: 'Supply receipts, step by step'
+description: 'One sale, from registering its merchant to production: every call, every answer and what to store.'
+---
+
+For receipt sources. This page follows one sale, a 27.61 dinner at Example Bistro, through the whole integration. Each step gives the call or the answer in full and links to the guide with every rule.
+
+## Before you start
+
+- A sandbox client ID, received once Smartbills has your public key. See [getting started](/enrichment/getting-started#discovery).
+- An access token: [Get an access token](/enrichment/reference/create-access-token). The examples keep it in `SMARTBILLS_TOKEN`, and the sandbox base URL in `SMARTBILLS_BASE_URL`.
+- To start from working code, clone a [starter](/enrichment/sdks#receipt-source-starters). To generate types and server interfaces, use the [OpenAPI definition](/enrichment/api-overview#openapi-definition).
+
+## 1. Store what a search needs
+
+You probably keep most of this already. Add what is missing before you write the endpoint.
+
+| For each | Keep | Why |
+| --- | --- | --- |
+| Merchant | Your merchant ID, acceptor IDs, terminal IDs, statement descriptors, location, category code | Smartbills routes a transaction to you with them. |
+| Card payment | Time, amount, tip, currency, card brand, first six and last four, authorization code, retrieval reference number, network transaction ID, acquirer reference number | They decide which [matching rules](/enrichment/guides/matching-rules) you can apply. See [what each identifier looks like](/enrichment/guides/matching-rules#what-each-identifier-looks-like). |
+| Sale | A receipt ID that never changes, a version number that goes up at each change, and `watchedUntil`, a date | To return the receipt, then report its changes. |
+| Search | Your answer, under its `searchId`, until the transaction's deadline | A retry must get the same answer. |
+
+Keep identifiers as text. A number column drops the zeros of `000441234567`.
+
+## 2. Host the endpoint
+
+You host three endpoints under one HTTPS base URL, here `https://pos.example.com/smartbills`: the search, the receipt fetch and the health check. [Build the search endpoint](/enrichment/guides/search-endpoint) has a complete handler.
+
+Before anything else, each search and receipt fetch must [prove it comes from Smartbills](/enrichment/guides/verify-smartbills-token). Answer `401` when the token fails.
+
+## 3. Register the endpoint and the merchant
+
+Smartbills tests the endpoint before it accepts it: your health check, a search for a merchant you do not have, and a search with a bad token.
+
+```bash Register the endpoint
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/endpoint" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{ "baseUrl": "https://pos.example.com/smartbills", "version": "2027-01-15", "maxRequestsPerSecond": 50 }'
+```
+
+Then register the bistro, with what the card network shows about it:
+
+```bash Register the merchant
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "ACTIVE",
+    "countryCode": "CA",
+    "acceptors": [{
+      "id": "000441234567",
+      "terminalIds": ["T0012"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812"
+    }]
+  }'
+```
+
+A new merchant answers `201`, a changed one `200`. For thousands of merchants, use the [batch or an import](/enrichment/guides/register-merchants#choose-how-to-load-merchants).
+
+## 4. Answer the search
+
+A cardholder pays at the bistro, and their expense platform asks Smartbills for the receipt. Smartbills recognizes the terminal and sends you this:
+
+```json POST /receipts/search
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "attempt": 1,
+  "purpose": "EXPENSE",
+  "locale": "fr-CA",
+  "requester": { "id": "cpt_8f2a41c09b", "type": "EXPENSE_PLATFORM" },
+  "transaction": {
+    "type": "CARD",
+    "direction": "DEBIT",
+    "amounts": { "total": { "amount": "27.61", "currency": "CAD" }, "cardholder": null, "cashback": null },
+    "transactedAt": "2026-11-14T19:42:00-05:00",
+    "settledDate": "2026-11-16",
+    "authorizations": [
+      {
+        "type": "INITIAL",
+        "code": "A1B2C3",
+        "amount": { "amount": "23.00", "currency": "CAD" },
+        "authorizedAt": "2026-11-14T19:42:00-05:00"
+      }
+    ],
+    "merchant": {
+      "id": "MLX0Z8K4QH",
+      "acceptor": {
+        "id": "000441234567",
+        "terminalId": "T0012",
+        "descriptor": "SQ *EXAMPLE BISTRO MTL",
+        "location": { "city": "MONTREAL", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+        "categoryCode": "5812",
+        "facilitator": null
+      }
+    },
+    "card": {
+      "brand": "VISA",
+      "first6": "424242",
+      "last4": "4242",
+      "entryMode": "CONTACTLESS",
+      "wallet": { "type": "APPLE_PAY", "last4": "8871" }
+    },
+    "references": {
+      "retrievalReferenceNumber": "631812345678",
+      "networkTransactionId": null,
+      "acquirerReferenceNumber": null,
+      "merchantReference": null
+    }
+  },
+  "watch": { "until": "2027-05-15T08:12:45Z" }
+}
+```
+
+You look only at the sales of `MLX0Z8K4QH`. One sale has the retrieval reference number `631812345678`, so it is the one. Return the whole receipt:
+
+```json Your answer
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "status": "FOUND",
+  "match": { "rule": "RETRIEVAL_REFERENCE_NUMBER", "paymentIndex": 0 },
+  "receiptVersion": 1,
+  "receipt": {
+    "id": "rcpt_8f41c2",
+    "orderNumber": "1042",
+    "date": "2026-11-14T19:41:37-05:00",
+    "merchant": { "name": "Example Bistro", "website": "https://examplebistro.ca" },
+    "location": { "name": "Example Bistro Plateau", "businessCategoryCode": "5812", "timezone": "America/Toronto" },
+    "lineItems": [
+      {
+        "id": "li_1",
+        "name": "Margherita pizza",
+        "type": "PRODUCT",
+        "product": { "id": "menu-118", "sku": "PIZZA-MARG" },
+        "quantity": "1",
+        "price": { "amount": "16.00", "currency": "CAD" },
+        "subTotal": { "amount": "16.00", "currency": "CAD" },
+        "totalTaxes": { "amount": "2.40", "currency": "CAD" },
+        "total": { "amount": "18.40", "currency": "CAD" }
+      },
+      {
+        "id": "li_2",
+        "name": "Espresso",
+        "type": "PRODUCT",
+        "product": { "id": "menu-204" },
+        "quantity": "2",
+        "price": { "amount": "2.25", "currency": "CAD" },
+        "subTotal": { "amount": "4.50", "currency": "CAD" },
+        "discounts": [{ "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } }],
+        "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
+        "totalTaxes": { "amount": "0.60", "currency": "CAD" },
+        "total": { "amount": "4.60", "currency": "CAD" }
+      }
+    ],
+    "taxes": [
+      { "name": "GST", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false },
+      { "name": "QST", "rate": "9.975", "total": { "amount": "2.00", "currency": "CAD" }, "taxIncluded": false }
+    ],
+    "payments": [
+      {
+        "type": "CARD",
+        "amount": { "amount": "23.00", "currency": "CAD" },
+        "tip": { "amount": "4.61", "currency": "CAD" },
+        "total": { "amount": "27.61", "currency": "CAD" },
+        "card": {
+          "authorizationCode": "A1B2C3",
+          "method": "CONTACTLESS",
+          "paymentMethod": { "brand": "VISA", "last4": "4242" }
+        }
+      }
+    ],
+    "subTotal": { "amount": "20.50", "currency": "CAD" },
+    "totalDiscounts": { "amount": "0.50", "currency": "CAD" },
+    "totalTaxes": { "amount": "3.00", "currency": "CAD" },
+    "totalTip": { "amount": "4.61", "currency": "CAD" },
+    "total": { "amount": "27.61", "currency": "CAD" },
+    "taxesIncluded": false,
+    "returns": { "type": "FINAL_SALE" },
+    "attachment": {
+      "fileName": "receipt-1042.pdf",
+      "contentType": "application/pdf",
+      "url": "https://files.examplepos.com/receipts/8f41c2.pdf"
+    }
+  }
+}
+```
+
+Save `watch.until` on the sale. It tells you, later, whether to report a refund.
+
+### When it is not that simple
+
+Every search you could evaluate answers `200`. An HTTP error means you could not look.
+
+| What you find | Answer | Smartbills then |
+| --- | --- | --- |
+| One sale | `FOUND` with the receipt | Delivers it |
+| Two sales that fit equally | `MULTIPLE_FOUND` with `candidateCount` | Stops |
+| No sale | `NOT_FOUND`, `NO_MATCHING_SALE` | Stops |
+| The tab is still open, or the terminal was offline | `NOT_FOUND`, `NOT_READY` | Asks again |
+| The sale was voided | `NOT_FOUND`, `VOIDED` | Stops |
+| A merchant you no longer serve | `NOT_FOUND`, `MERCHANT_UNKNOWN` | Removes the merchant |
+| A merchant that opted out | `NOT_FOUND`, `MERCHANT_OPTED_OUT` | Marks it opted out |
+| You are overloaded | HTTP `429` with `Retry-After` | Asks again |
+| Your system failed | HTTP `500` or `503` | Asks again |
+
+<CodeGroup>
+```json Two sales fit
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "MULTIPLE_FOUND", "candidateCount": 2 }
+```
+
+```json Tab still open
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 900 }
+```
+
+```json Merchant opted out
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "MERCHANT_OPTED_OUT" }
+```
+</CodeGroup>
+
+Never choose between two sales. A receipt sent to the wrong person is worse than no receipt. More cases are in [point-of-sale edge cases](/enrichment/guides/pos-edge-cases).
+
+## 5. Report what changes
+
+### A partial refund
+
+Six days later the bistro refunds one of the two espressos. The sale has a `watchedUntil` that has not passed, so send the whole receipt again as version 2. The items, payments and total stay as they were; the refund is added to them:
+
+```json What version 2 adds to the receipt
+{
+  "refunds": [
+    {
+      "id": "rf_1",
+      "refundedAt": "2026-11-20T12:05:00-05:00",
+      "items": [
+        {
+          "lineItemId": "li_2",
+          "name": "Espresso",
+          "quantity": "1",
+          "subTotal": { "amount": "2.00", "currency": "CAD" },
+          "totalTaxes": { "amount": "0.30", "currency": "CAD" },
+          "total": { "amount": "2.30", "currency": "CAD" }
+        }
+      ],
+      "taxes": [
+        { "name": "GST", "rate": "5", "total": { "amount": "0.10", "currency": "CAD" } },
+        { "name": "QST", "rate": "9.975", "total": { "amount": "0.20", "currency": "CAD" } }
+      ],
+      "total": { "amount": "2.30", "currency": "CAD" },
+      "paymentIndex": 0
+    }
+  ]
+}
+```
+
+```bash Send version 2
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d @receipt-version-2.json
+```
+
+The file holds `receiptVersion`, here `2`, and the full `receipt`. The answer is `204`. Sending version 2 twice is safe, and a version 1 that arrives late is ignored. See [receipt updates](/enrichment/guides/receipt-updates).
+
+### A withdrawal
+
+The receipt went to the wrong transaction, or the sale was voided after you returned it. Withdraw it; card platforms then delete it.
+
+```bash Withdraw the receipt
+curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15"
+```
+
+### An opt-out
+
+The bistro no longer wants to share its receipts. Register it again as `OPTED_OUT` within 24 hours. Do not delete it, or your next sync adds it back.
+
+```bash Opt the merchant out
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "OPTED_OUT",
+    "countryCode": "CA",
+    "acceptors": [{
+      "id": "000441234567",
+      "terminalIds": ["T0012"],
+      "descriptors": ["SQ *EXAMPLE BISTRO MTL"],
+      "location": { "city": "Montreal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" },
+      "categoryCode": "5812"
+    }]
+  }'
+```
+
+## 6. Pass certification
+
+Load the [conformance sales](/enrichment/testing#conformance-sales) in your sandbox, then run each scenario against your endpoint:
+
+```bash Run a scenario
+curl -X POST "$SMARTBILLS_BASE_URL/v1/endpoint/test-searches" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Idempotency-Key: conformance-found-0001" \
+  -H "Content-Type: application/json" \
+  -d '{ "scenario": "FOUND" }'
+```
+
+You are certified once the eight test searches and one withdrawal have passed within 30 days. The scenarios can run in your own CI: `passed` tells you whether your answer followed the contract. See [testing and certification](/enrichment/testing).
+
+## 7. Go live
+
+1. Ask Smartbills for production access. Until it is approved, production answers `403` with `ACCESS_NOT_APPROVED`.
+2. Repeat step 3 with your production credentials, on the production [base URL](/enrichment/api-overview#base-urls).
+3. Start with a few merchants, then add the rest.
+4. Read your [searches log](/enrichment/reference/list-searches) every day at first. An entry `REJECTED` is a receipt Smartbills refused, with the reasons:
+
+```json An entry of the searches log
+{
+  "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD",
+  "merchantId": "MLX0Z8K4QH",
+  "status": "REJECTED",
+  "attempts": 1,
+  "durationMs": 212,
+  "httpStatus": 200,
+  "errors": [ { "field": "/receipt/total", "code": "TOTALS_MISMATCH", "message": "total 27.61 doesn't equal subTotal - totalDiscounts + totalTaxes + totalTip + totalFees (23.00)." } ]
+}
+```
+
+`ERROR` is a timeout or an answer that breaks the contract. Smartbills retries those on its own, so fix the cause and the waiting searches go through.
+
+The full checklist is in [getting started](/enrichment/getting-started#go-live).

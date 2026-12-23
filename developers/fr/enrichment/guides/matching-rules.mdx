@@ -93,6 +93,20 @@ function found(rule, sale, tx) {
 
 Les fonctions appelées représentent votre propre code. Une règle d’indices suivante qui ne trouve aucun des candidats ne les restreint pas; les candidats restent les mêmes.
 
+## À quoi ressemble chaque identifiant
+
+| Champ | Format habituel | Exemple |
+| --- | --- | --- |
+| `references.networkTransactionId` | Visa et American Express : 15 chiffres. Mastercard : une référence de 9 caractères, souvent suivie de la date, `MMJJ`. | `582913374610218` |
+| `references.acquirerReferenceNumber` (ARN) | 23 chiffres. Connu une fois le paiement compensé. | `74537606319123456789012` |
+| `references.retrievalReferenceNumber` (RRN) | 12 lettres ou chiffres, sur la plupart des relevés de terminal. | `631812345678` |
+| `authorizations[].code` | 6 lettres ou chiffres. | `A1B2C3` |
+| `merchant.acceptor.id` (MID) | Jusqu’à 15 lettres ou chiffres. | `000441234567` |
+| `merchant.acceptor.terminalId` | Jusqu’à 8 lettres ou chiffres. | `T0012` |
+
+- Conservez-les en texte, exactement comme votre processeur les donne, zéros du début compris.
+- Chaque processeur les nomme à sa façon dans ses rapports. Dans le doute, demandez au vôtre les champs ISO 8583 : 37 pour le RRN, 38 pour le code d’autorisation, 41 pour le terminal, 42 pour le MID.
+
 ## Ce qui compte comme égal
 
 | Sujet | Règle |

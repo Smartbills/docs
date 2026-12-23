@@ -30,6 +30,35 @@ The API version is a date, sent in the `Smartbills-Version` header. The current 
 
 Errors follow RFC 9457 (`application/problem+json`). Branch on `code`: every value is in [Codes and formats](/enrichment/codes-and-formats). [Get an access token](/enrichment/reference/create-access-token) is the exception: it returns OAuth errors.
 
+## What you can rely on
+
+| Topic | In short | Details |
+| --- | --- | --- |
+| Webhooks | Delivered at least once, possibly out of order. Retried for 72 hours, and you can send any event again. | [Webhooks and events](/enrichment/guides/webhooks-and-events) |
+| Idempotency | A `POST` sent again with the same key is done once. | [Idempotency](/enrichment/conventions#idempotency) |
+| Rate limits | 100 requests a second for transactions, 20 for the rest. `429` carries `Retry-After`. | [Rate limits](/enrichment/conventions#rate-limits) |
+| Versions | Only additions within a version. 6 months to move when one is deprecated. | [Versioning](/enrichment/conventions#versioning) |
+| Errors | One stable `code` for each cause, and what to do about it. | [Retry, fix or stop](/enrichment/codes-and-formats#retry-fix-or-stop) |
+| Tracing | Every response has a `Smartbills-Request-Id`, and every search a `searchId`. | [Headers](/enrichment/conventions#headers) |
+| Testing | A fixed outcome for each test descriptor, and nine conformance scenarios for sources. | [Testing](/enrichment/testing) |
+
+## OpenAPI definition
+
+The whole contract is one OpenAPI 3.1 file, for both sides, webhooks and the endpoints a receipt source hosts included. This reference is built from it.
+
+```bash Download it
+curl -O https://developers.smartbills.io/docs/enrichment/openapi.yaml
+```
+
+Use it to generate types, server interfaces and contract tests, or to check your answers in CI. For example, in TypeScript:
+
+```bash Generate types
+npx openapi-typescript https://developers.smartbills.io/docs/enrichment/openapi.yaml -o smartbills.d.ts
+```
+
+- `info.version` is the API version, `2027-01-15`. Within a version the file only gains optional fields, values and endpoints, so accept fields you do not know.
+- The endpoints you host are `/receipts/search`, `/receipts/{receiptId}` and `/health`, on your own base URL.
+
 ## Code samples
 
 Every operation shows the call with the [SDKs](/enrichment/sdks), in six languages. [Set up the client](/enrichment/authentication#with-an-sdk) once; it gets the tokens and adds the headers.

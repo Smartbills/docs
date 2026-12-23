@@ -26,6 +26,18 @@ Every error body carries one of these in `code`. Branch on `code`, not on `title
 
 <ErrorCodes />
 
+### Retry, fix or stop
+
+| Do this | Codes |
+| --- | --- |
+| **Send the same request again**, with the same idempotency key, after `Retry-After` or with a growing delay | `RATE_LIMITED`, `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`, and any connection that drops |
+| **Send it again once**, with a new token | `UNAUTHORIZED` |
+| **Read the resource first**, then decide | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `DELETION_COUNT_MISMATCH`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
+| **Fix the setup**, then send it again | `BILLING_SUSPENDED`, `FORBIDDEN`, `ACCESS_NOT_APPROVED`, `WEBHOOK_NOT_REGISTERED`, `ENDPOINT_NOT_REGISTERED`, `ENDPOINT_VERIFICATION_FAILED` |
+| **Fix the request.** The same one always fails | Every other code |
+
+A receipt that is not found is not an error. The call answers `200` with a transaction `NOT_FOUND` or `MULTIPLE_FOUND`, and a [reason](#transaction-reasons).
+
 ## Field error codes
 
 On `VALIDATION_FAILED`, and in rejected receipts in the searches log, `errors[]` lists each invalid field with a JSON Pointer in `field` and one of these in `code`.

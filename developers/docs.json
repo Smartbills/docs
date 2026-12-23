@@ -113,6 +113,7 @@
               {
                 "group": "Supply receipts",
                 "pages": [
+                  "enrichment/guides/supply-step-by-step",
                   "enrichment/guides/search-endpoint",
                   "enrichment/guides/verify-smartbills-token",
                   "enrichment/guides/matching-rules",
@@ -313,6 +314,7 @@
               {
                 "group": "Fournir des reçus",
                 "pages": [
+                  "fr/enrichment/guides/supply-step-by-step",
                   "fr/enrichment/guides/search-endpoint",
                   "fr/enrichment/guides/verify-smartbills-token",
                   "fr/enrichment/guides/matching-rules",

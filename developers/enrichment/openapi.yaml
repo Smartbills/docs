@@ -387,9 +387,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '409': { $ref: '#/components/responses/TransactionConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '422': { $ref: '#/components/responses/TransactionInvalid' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -651,7 +651,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '409': { $ref: '#/components/responses/BatchConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -719,7 +719,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/TransactionNotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -870,9 +870,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/StateConflict' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/TransactionNotFound' }
+        '409': { $ref: '#/components/responses/TransactionCancelled' }
+        '422': { $ref: '#/components/responses/TransactionInvalid' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -942,8 +942,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/StateConflict' }
+        '404': { $ref: '#/components/responses/TransactionNotFound' }
+        '409': { $ref: '#/components/responses/ReceiptNotAvailable' }
         '410': { $ref: '#/components/responses/ReceiptGone' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1015,8 +1015,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/StateConflict' }
+        '404': { $ref: '#/components/responses/TransactionNotFound' }
+        '409': { $ref: '#/components/responses/TransactionEnded' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -1151,7 +1151,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EventSummary' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
         '409': { $ref: '#/components/responses/IdempotencyConflict' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402': { $ref: '#/components/responses/BillingSuspended' }
@@ -1218,7 +1218,7 @@ paths:
               schema: { $ref: '#/components/schemas/Endpoint' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/EndpointNotRegistered' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -1409,8 +1409,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TestSearchResult' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/SandboxOnly' }
+        '404': { $ref: '#/components/responses/EndpointNotRegistered' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1622,7 +1622,7 @@ paths:
               schema: { $ref: '#/components/schemas/Merchant' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/MerchantNotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -1783,7 +1783,7 @@ paths:
         '204': { description: "Removed." }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/MerchantNotFound' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -2143,7 +2143,7 @@ paths:
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/ImportNotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -2217,7 +2217,7 @@ paths:
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/ImportNotFound' }
         '409': { $ref: '#/components/responses/StateConflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
@@ -2291,9 +2291,9 @@ paths:
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/ImportNotFound' }
         '409': { $ref: '#/components/responses/StateConflict' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '422': { $ref: '#/components/responses/DeletionCountMismatch' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -2349,7 +2349,7 @@ paths:
               schema: { $ref: '#/components/schemas/MerchantImport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404': { $ref: '#/components/responses/ImportNotFound' }
         '409': { $ref: '#/components/responses/StateConflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -3340,62 +3340,89 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
-            badRequest: { value: { type: 'https://api.smartbills.io/problems/bad-request', title: Bad request, status: 400, code: BAD_REQUEST, detail: The body is not valid JSON., requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            badRequest: { summary: "The body is not valid JSON", value: { type: 'https://api.smartbills.io/problems/bad-request', title: Bad request, status: 400, code: BAD_REQUEST, detail: The body is not valid JSON., requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            version: { summary: "Unknown API version", value: { type: 'https://api.smartbills.io/problems/unsupported-version', title: Unsupported version, status: 400, code: UNSUPPORTED_VERSION, detail: "Supported versions: 2027-01-15.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            keyRequired: { summary: "A POST without an idempotency key", value: { type: 'https://api.smartbills.io/problems/idempotency-key-required', title: Bad request, status: 400, code: IDEMPOTENCY_KEY_REQUIRED, detail: "Send an Idempotency-Key header of 8 to 255 characters on every POST.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     Unauthorized:
       description: The token is missing, expired or invalid.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unauthorized: { summary: "No valid token", value: { type: 'https://api.smartbills.io/problems/unauthorized', title: Unauthorized, status: 401, code: UNAUTHORIZED, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     BillingSuspended:
       description: The client's developer team is on hold, for billing or by Smartbills. See Billing in the developer console.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            billingSuspended: { summary: "The team is on hold", value: { type: 'https://api.smartbills.io/problems/billing-suspended', title: Billing suspended, status: 402, code: BILLING_SUSPENDED, detail: "This card platform's team is on hold. See Billing in the developer console.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     Forbidden:
       description: The token lacks the scope, the client has the wrong role, or production access isn't approved.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            scope: { summary: "The token lacks the scope", value: { type: 'https://api.smartbills.io/problems/forbidden', title: Forbidden, status: 403, code: FORBIDDEN, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            notApproved: { summary: "Production is not approved yet", value: { type: 'https://api.smartbills.io/problems/access-not-approved', title: Forbidden, status: 403, code: ACCESS_NOT_APPROVED, detail: "This client can't supply receipts to the Enrichment API. Set it up in the developer console.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     NotFound:
       description: No such resource for this client.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound: { summary: "Unknown resource", value: { type: 'https://api.smartbills.io/problems/not-found', title: Not found, status: 404, code: NOT_FOUND, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     IdempotencyConflict:
       description: The idempotency key was reused with another body, or its first request is still running; or the `clientReference` belongs to another transaction; or, when sending a transaction, no webhook is registered.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            keyReused: { summary: "The key was used for something else", value: { type: 'https://api.smartbills.io/problems/idempotency-key-reused', title: Conflict, status: 409, code: IDEMPOTENCY_KEY_REUSED, detail: "This Idempotency-Key was used with a different request.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            stillRunning: { summary: "The first request is still running", value: { type: 'https://api.smartbills.io/problems/idempotency-request-in-progress', title: Conflict, status: 409, code: IDEMPOTENCY_REQUEST_IN_PROGRESS, detail: "The first request with this Idempotency-Key is still running.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     StateConflict:
-      description: The resource is not in a state that allows this action.
+      description: The resource is not in a state that allows this action, or the idempotency key clashes.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            importState: { summary: "The import is in another state", value: { type: 'https://api.smartbills.io/problems/import-state-conflict', title: Conflict, status: 409, code: IMPORT_STATE_CONFLICT, detail: "The import is COMPLETED; files are accepted only while AWAITING_UPLOAD.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     ReceiptGone:
       description: The source withdrew the receipt, or can no longer be asked for it.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            withdrawn: { summary: "The source withdrew it", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "The receipt source withdrew this receipt.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            unavailable: { summary: "It can no longer be asked for", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, detail: "This receipt is no longer available.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     HostedReceiptGone:
       description: The receipt was withdrawn. Smartbills revokes it for the card platforms that have it.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            withdrawn: { summary: "You withdrew it", value: { type: 'https://api.smartbills.io/problems/receipt-gone', title: Gone, status: 410, code: RECEIPT_GONE, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     PreconditionFailed:
       description: '`If-Match` did not match the current `ETag`.'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            changed: { summary: "It changed since you read it", value: { type: 'https://api.smartbills.io/problems/precondition-failed', title: Precondition failed, status: 412, code: PRECONDITION_FAILED, detail: "If-Match doesn't match the merchant's current ETag.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     PayloadTooLarge:
       description: Over a size or count limit.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            tooLarge: { summary: "The body is too large", value: { type: 'https://api.smartbills.io/problems/payload-too-large', title: Payload too large, status: 413, code: PAYLOAD_TOO_LARGE, detail: "The body is over the limit for this endpoint.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     UnsupportedMediaType:
       description: Wrong `Content-Type`.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            contentType: { summary: "Wrong Content-Type", value: { type: 'https://api.smartbills.io/problems/unsupported-media-type', title: Unsupported media type, status: 415, code: UNSUPPORTED_MEDIA_TYPE, detail: "Upload the file as application/x-ndjson.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     ValidationFailed:
       description: One or more fields are invalid; see `errors`.
       content:
@@ -3418,6 +3445,8 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            checks: { summary: "One check failed", value: { type: 'https://api.smartbills.io/problems/endpoint-verification-failed', title: Endpoint verification failed, status: 422, code: ENDPOINT_VERIFICATION_FAILED, detail: "One or more checks failed; your previous endpoint stays live.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD, checks: [ { name: HEALTH, passed: true }, { name: PROBE_SEARCH, passed: true }, { name: INVALID_TOKEN_PROBE, passed: false, detail: A search with an invalid token answered 200; expected 401. } ] } }
     RateLimited:
       description: Too many requests. Retry after `Retry-After` seconds.
       headers:
@@ -3425,11 +3454,15 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            rateLimited: { summary: "Over the limit", value: { type: 'https://api.smartbills.io/problems/rate-limited', title: Too many requests, status: 429, code: RATE_LIMITED, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     InternalError:
       description: An unexpected error. Safe to retry with the same idempotency key.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            internal: { summary: "An unexpected error", value: { type: 'https://api.smartbills.io/problems/internal-server-error', title: Internal server error, status: 500, code: INTERNAL_SERVER_ERROR, detail: "Try again with the same idempotency key. If it keeps failing, contact Smartbills with the requestId.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     Unavailable:
       description: Temporarily unavailable. Retry after `Retry-After` when present.
       headers:
@@ -3437,6 +3470,115 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unavailable: { summary: "Down for a moment", value: { type: 'https://api.smartbills.io/problems/service-unavailable', title: Service unavailable, status: 503, code: SERVICE_UNAVAILABLE, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    SandboxOnly:
+      description: Called in production, or the token lacks the scope.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            sandboxOnly: { summary: "Called in production", value: { type: 'https://api.smartbills.io/problems/sandbox-only', title: Forbidden, status: 403, code: SANDBOX_ONLY, detail: "Test searches run only in the sandbox.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    TransactionNotFound:
+      description: "No such resource for this client."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            transaction: { summary: "Unknown transaction", value: { type: 'https://api.smartbills.io/problems/transaction-not-found', title: Not found, status: 404, code: TRANSACTION_NOT_FOUND, detail: "You have no transaction with this ID.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    EventNotFound:
+      description: "No such resource for this client."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            event: { summary: "Unknown event", value: { type: 'https://api.smartbills.io/problems/not-found', title: Not found, status: 404, code: NOT_FOUND, detail: "You have no event with this ID.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    MerchantNotFound:
+      description: "No such resource for this client."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            merchant: { summary: "Unknown merchant", value: { type: 'https://api.smartbills.io/problems/merchant-not-found', title: Not found, status: 404, code: MERCHANT_NOT_FOUND, detail: "You have no merchant with this ID.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    ImportNotFound:
+      description: "No such resource for this client."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            import: { summary: "Unknown import", value: { type: 'https://api.smartbills.io/problems/import-not-found', title: Not found, status: 404, code: IMPORT_NOT_FOUND, detail: "You have no import with this ID.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    EndpointNotRegistered:
+      description: "You have no endpoint yet."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            endpoint: { summary: "No endpoint yet", value: { type: 'https://api.smartbills.io/problems/endpoint-not-registered', title: Not found, status: 404, code: ENDPOINT_NOT_REGISTERED, detail: "Register your endpoint with PUT /v1/endpoint first.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    TransactionConflict:
+      description: "The idempotency key was reused with another body, or its first request is still running; or the `clientReference` belongs to another transaction; or no webhook is registered."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            keyReused: { summary: "The key was used for something else", value: { type: 'https://api.smartbills.io/problems/idempotency-key-reused', title: Conflict, status: 409, code: IDEMPOTENCY_KEY_REUSED, detail: "This Idempotency-Key was used with a different request.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            stillRunning: { summary: "The first request is still running", value: { type: 'https://api.smartbills.io/problems/idempotency-request-in-progress', title: Conflict, status: 409, code: IDEMPOTENCY_REQUEST_IN_PROGRESS, detail: "The first request with this Idempotency-Key is still running.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            clientReference: { summary: "The clientReference is taken", value: { type: 'https://api.smartbills.io/problems/client-reference-reused', title: Conflict, status: 409, code: CLIENT_REFERENCE_REUSED, detail: "You sent another transaction with this clientReference: txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F. To send new details of the same transaction, update it with PUT /v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            noWebhook: { summary: "No webhook is registered", value: { type: 'https://api.smartbills.io/problems/webhook-not-registered', title: Conflict, status: 409, code: WEBHOOK_NOT_REGISTERED, detail: "Register a webhook in the developer console first: a result that isn't ready in time is sent there.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    BatchConflict:
+      description: "The idempotency key was reused with another body, or its first request is still running; or no webhook is registered."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            keyReused: { summary: "The key was used for something else", value: { type: 'https://api.smartbills.io/problems/idempotency-key-reused', title: Conflict, status: 409, code: IDEMPOTENCY_KEY_REUSED, detail: "This Idempotency-Key was used with a different request.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            stillRunning: { summary: "The first request is still running", value: { type: 'https://api.smartbills.io/problems/idempotency-request-in-progress', title: Conflict, status: 409, code: IDEMPOTENCY_REQUEST_IN_PROGRESS, detail: "The first request with this Idempotency-Key is still running.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            noWebhook: { summary: "No webhook is registered", value: { type: 'https://api.smartbills.io/problems/webhook-not-registered', title: Conflict, status: 409, code: WEBHOOK_NOT_REGISTERED, detail: "Register a webhook in the developer console first: a result that isn't ready in time is sent there.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    TransactionCancelled:
+      description: "You stopped the search of this transaction."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            cancelled: { summary: "You stopped this search", value: { type: 'https://api.smartbills.io/problems/transaction-cancelled', title: Conflict, status: 409, code: TRANSACTION_CANCELLED, detail: "You stopped this search. Send the transaction again with a new clientReference to look for its receipt.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    ReceiptNotAvailable:
+      description: "The transaction has no receipt."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            noReceipt: { summary: "Still pending", value: { type: 'https://api.smartbills.io/problems/receipt-not-available', title: Conflict, status: 409, code: RECEIPT_NOT_AVAILABLE, detail: "This transaction has no receipt: it is PENDING.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    TransactionEnded:
+      description: "The search of this transaction already ended, or the idempotency key clashes."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            ended: { summary: "The search already ended", value: { type: 'https://api.smartbills.io/problems/transaction-ended', title: Conflict, status: 409, code: TRANSACTION_ENDED, detail: "There is no search to stop: the transaction is FOUND.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    TransactionInvalid:
+      description: "A field is invalid, or no matching rule can use what was sent."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            validation:
+              value:
+                type: 'https://api.smartbills.io/problems/validation-failed'
+                title: Validation failed
+                status: 422
+                code: VALIDATION_FAILED
+                detail: 2 fields are invalid.
+                requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD
+                errors:
+                  - { field: /transaction/amounts/total/currency, code: REQUIRED_FIELD, message: currency is required. }
+                  - { field: /transaction/card/last4, code: INVALID_FORMAT, message: Must be 4 digits. }
+            cannotMatch: { summary: "Not enough to match on", value: { type: 'https://api.smartbills.io/problems/insufficient-transaction-data', title: Unprocessable, status: 422, code: INSUFFICIENT_TRANSACTION_DATA, detail: "No matching rule can be evaluated: send an ARN, network transaction ID, merchant reference, RRN, an authorization code with the card's last four, or first six and last four.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+    DeletionCountMismatch:
+      description: "The count confirmed is not the number of merchants the import would remove."
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            count: { summary: "Another count", value: { type: 'https://api.smartbills.io/problems/deletion-count-mismatch', title: Unprocessable, status: 422, code: DELETION_COUNT_MISMATCH, detail: "Confirm with pendingDeletions 1240, the number this import would remove.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
 
   schemas:
     AccessTokenRequest:
@@ -4229,8 +4371,7 @@ components:
             receipt again for a new one.
 
             **When you supply receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
-            signing in. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
-            stop working 24 hours later. Card platforms never see it.
+            signing in for as long as you can be asked for the receipt. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
       type: object

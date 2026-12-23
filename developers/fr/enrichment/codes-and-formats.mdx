@@ -26,6 +26,18 @@ Chaque corps d’erreur porte un de ces codes dans `code`. Fiez-vous à `code`, 
 
 <ErrorCodes />
 
+### Réessayer, corriger ou arrêter
+
+| Quoi faire | Codes |
+| --- | --- |
+| **Renvoyer la même requête**, avec la même clé d’idempotence, après `Retry-After` ou avec un délai croissant | `RATE_LIMITED`, `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`, et toute connexion coupée |
+| **La renvoyer une fois**, avec un nouveau jeton | `UNAUTHORIZED` |
+| **Lire d’abord la ressource**, puis décider | `PRECONDITION_FAILED`, `IMPORT_STATE_CONFLICT`, `DELETION_COUNT_MISMATCH`, `TRANSACTION_ENDED`, `TRANSACTION_CANCELLED`, `RECEIPT_NOT_AVAILABLE`, `RECEIPT_GONE`, `CLIENT_REFERENCE_REUSED` |
+| **Corriger la configuration**, puis la renvoyer | `BILLING_SUSPENDED`, `FORBIDDEN`, `ACCESS_NOT_APPROVED`, `WEBHOOK_NOT_REGISTERED`, `ENDPOINT_NOT_REGISTERED`, `ENDPOINT_VERIFICATION_FAILED` |
+| **Corriger la requête.** La même échouera toujours | Tous les autres codes |
+
+Un reçu introuvable n’est pas une erreur. L’appel répond `200` avec une transaction `NOT_FOUND` ou `MULTIPLE_FOUND`, et une [raison](#raisons-des-transactions).
+
 ## Erreurs de champ
 
 Sur `VALIDATION_FAILED`, et dans les reçus refusés du journal des recherches, `errors[]` liste chaque champ invalide avec un pointeur JSON dans `field` et un de ces codes dans `code`.

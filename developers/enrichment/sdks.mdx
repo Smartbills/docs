@@ -9,6 +9,23 @@ Smartbills maintains an SDK for each side of the Enrichment API, and a starter p
 The SDKs and starters are private GitHub repositories for now, and are not on package registries yet. Ask your Smartbills contact for access, then install from the repository at a release tag. Each README has the install command for its language.
 </Note>
 
+## Versions and support
+
+Smartbills writes and maintains the SDKs. You do not need one: the API is plain HTTPS and JSON, and its contract is the [OpenAPI definition](/enrichment/api-overview#openapi-definition).
+
+- Each SDK has its own version number and release tags, separate from the API version it follows.
+- Before 1.0, a minor version such as 0.2 can rename things. Pin the exact version, and read its changes before you upgrade.
+- Every change runs the SDK's tests on these versions:
+
+| Language | Tested on |
+| --- | --- |
+| Node.js | 20, 22, 24 |
+| .NET | 8, 10 |
+| Python | 3.10 to 3.13 |
+| Go | 1.23, 1.24 |
+| Java | 17, 21 |
+| PHP | 8.1 to 8.4 |
+
 ## Card platform SDK
 
 For card platforms: issuers, processors and expense platforms. Send transactions, get receipts with their line items, every tax, the tip and the total, and verify the signed webhooks that deliver them.
