@@ -43,7 +43,8 @@ info:
     merchant's `/receipts`, where a batch counts each of its transactions; 20 a second with bursts of 40 on every other endpoint. The sandbox
     allows 10 a second with bursts of 20 on all of them. Over the limit: `429 RATE_LIMITED`; wait for the seconds
     in `Retry-After`. Need more? Smartbills raises the transaction limit for your application on request.
-    In the other direction, Smartbills never sends a receipt provider more than its `maxRequestsPerSecond`.
+    In the other direction, Smartbills sets how many searches a second it sends a receipt provider, 50 to start:
+    `maxRequestsPerSecond` of `GET /v1/endpoint`.
 
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a receipt provider answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
@@ -144,6 +145,8 @@ paths:
         - url: https://api.smartbills.io/auth
           description: The authorization server, for production and the sandbox
       description: |
+        `POST https://api.smartbills.io/auth/connect/token`
+
         Exchanges a client assertion, a JWT you sign with your private key, for the access token every other call
         needs. This is the OAuth 2.0 client credentials grant with `private_key_jwt` client authentication (RFC 7523).
 
@@ -188,6 +191,31 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AccessTokenError' }
               example: { error: slow_down }
+
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [Authentication]
+      operationId: getAuthorizationServerMetadata
+      summary: Get the OAuth server metadata
+      servers:
+        - url: https://api.smartbills.io/auth
+          description: The authorization server, for production and the sandbox
+      description: |
+        `GET https://api.smartbills.io/auth/.well-known/oauth-authorization-server`
+
+        The addresses and algorithms of the authorization server (RFC 8414). An OAuth library reads the token URL, the
+        issuer and the signing algorithms here. The issuer is the `aud` of your client assertion.
+
+        The server has other clients than the Enrichment API, so the answer has more fields than you need. Your scopes
+        are on each operation, not in it.
+      security: []
+      responses:
+        '200':
+          description: The metadata. Fields you do not need are left out of the example.
+          content:
+            application/json:
+              examples: { example: { $ref: '#/components/examples/AuthorizationServerMetadata' } }
+              schema: { $ref: '#/components/schemas/AuthorizationServerMetadata' }
 
   /v1/transactions:
     post:
@@ -1137,7 +1165,6 @@ paths:
             await smartbills.endpoint.update({
               baseUrl: 'https://pos.example.com/smartbills',
               version: API_VERSION,
-              maxRequestsPerSecond: 50,
             });
         - lang: python
           label: Python
@@ -1145,7 +1172,6 @@ paths:
             smartbills.endpoint.update({
                 "baseUrl": "https://pos.example.com/smartbills",
                 "version": API_VERSION,
-                "maxRequestsPerSecond": 50,
             })
         - lang: csharp
           label: .NET
@@ -1154,19 +1180,17 @@ paths:
             {
                 BaseUrl = "https://pos.example.com/smartbills",
                 Version = SmartbillsEnvironment.ApiVersion,
-                MaxRequestsPerSecond = 50,
             });
         - lang: java
           label: Java
           source: |
-            smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
+            smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION));
         - lang: go
           label: Go
           source: |
             _, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
-                BaseURL:              "https://pos.example.com/smartbills",
-                Version:              rp.APIVersion,
-                MaxRequestsPerSecond: 50,
+                BaseURL: "https://pos.example.com/smartbills",
+                Version: rp.APIVersion,
             }, nil)
             if err != nil {
                 return err
@@ -1177,7 +1201,6 @@ paths:
             $smartbills->endpoint->update([
                 'baseUrl' => 'https://pos.example.com/smartbills',
                 'version' => Environment::API_VERSION,
-                'maxRequestsPerSecond' => 50,
             ]);
       summary: Register or replace your endpoint
       description: |
@@ -3363,6 +3386,15 @@ components:
             count: { summary: "Another count", value: { type: 'https://api.smartbills.io/problems/deletion-count-mismatch', title: Unprocessable, status: 422, code: DELETION_COUNT_MISMATCH, detail: "Confirm with pendingDeletions 1240, the number this import would remove.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
 
   schemas:
+    AuthorizationServerMetadata:
+      title: AuthorizationServerMetadata
+      type: object
+      required: [issuer, token_endpoint]
+      properties:
+        issuer: { type: string, format: uri, description: "The `aud` of your client assertion." }
+        token_endpoint: { type: string, format: uri }
+        jwks_uri: { type: string, format: uri, description: "The keys that sign access tokens. Treat a token as opaque: you do not need them." }
+        token_endpoint_auth_signing_alg_values_supported: { type: array, items: { type: string }, description: "The algorithms you can sign the client assertion with." }
     AccessTokenRequest:
       title: AccessTokenRequest
       type: object
@@ -3627,7 +3659,6 @@ components:
       properties:
         baseUrl: { type: string, format: uri, pattern: '^https://', description: "Smartbills calls `{baseUrl}/receipts/search`, `{baseUrl}/receipts/{receiptId}` and `{baseUrl}/health`. Also the `aud` of every token." }
         version: { type: string, examples: ["2027-01-15"] }
-        maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50, description: "The most searches Smartbills sends you in a second. Those over it wait their turn." }
     EndpointWrite:
       title: EndpointWrite
       allOf: [ { $ref: '#/components/schemas/EndpointFields' } ]
@@ -3638,6 +3669,7 @@ components:
         - $ref: '#/components/schemas/EndpointFields'
         - type: object
           properties:
+            maxRequestsPerSecond: { type: integer, readOnly: true, description: "The most searches Smartbills sends you in a second. Smartbills sets it; those over it wait their turn." }
             status: { type: string, enum: [ACTIVE, SUSPENDED] }
             health:
               title: EndpointHealth
@@ -4410,6 +4442,7 @@ components:
       enum: [BAD_REQUEST, UNSUPPORTED_VERSION, IDEMPOTENCY_KEY_REQUIRED, UNAUTHORIZED, BILLING_SUSPENDED, FORBIDDEN, ACCESS_NOT_APPROVED, NOT_FOUND, TRANSACTION_NOT_FOUND, MERCHANT_NOT_FOUND, IMPORT_NOT_FOUND, ENDPOINT_NOT_REGISTERED, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_REQUEST_IN_PROGRESS, CLIENT_REFERENCE_REUSED, TRANSACTION_CANCELLED, WEBHOOK_NOT_REGISTERED, RECEIPT_NOT_AVAILABLE, TRANSACTION_ENDED, IMPORT_STATE_CONFLICT, RECEIPT_GONE, PRECONDITION_FAILED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_FAILED, INSUFFICIENT_TRANSACTION_DATA, DELETION_COUNT_MISMATCH, ENDPOINT_VERIFICATION_FAILED, SANDBOX_ONLY, RATE_LIMITED, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE]
 
   examples:
+    AuthorizationServerMetadata: { value: { issuer: "https://api.smartbills.io/auth", token_endpoint: "https://api.smartbills.io/auth/connect/token", jwks_uri: "https://api.smartbills.io/auth/.well-known/openid-configuration/jwks", token_endpoint_auth_signing_alg_values_supported: [ES256, PS256] } }
     AccessToken: { value: { access_token: "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2FwaS5zbWFydGJpbGxzLmlvL2F1dGgifQ.c2lnbmF0dXJl", token_type: "Bearer", expires_in: 600, scope: "receipts.endpoint.write receipts.merchants.write" } }
     TransactionList: { value: { data: [ { id: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", clientReference: "card-8f2a41c0", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:02Z", deadlineAt: "2026-11-19T09:00:00Z", status: "FOUND", match: { rule: "AUTHORIZATION_CODE", confidence: "STRONG", paymentId: "pay_1", routingTier: "TERMINAL" }, cost: { amount: "1.00", currency: "CAD" }, completedAt: "2026-11-16T09:00:02Z" }, { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } ], nextCursor: null } }
     TransactionBatchResult: { value: { results: [ { index: 0, result: "CREATED", transaction: { id: "txn_01JF3ZQ4B7D1F5H8K2M6P9R3T7", clientReference: "card-77b10e", purpose: "EXPENSE", createdAt: "2026-11-16T09:00:00Z", updatedAt: "2026-11-16T09:00:00Z", deadlineAt: "2026-11-19T09:00:00Z", status: "PENDING", reason: "NOT_READY", nextAttemptAt: "2026-11-16T09:15:00Z" } } ], counts: { total: 1, created: 1, existing: 0, failed: 0 } } }
@@ -4417,7 +4450,7 @@ components:
     EventList: { value: { data: [ { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "DELIVERED", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", deliveredAt: "2026-11-16T09:00:03Z" } ], nextCursor: null } }
     EventRedelivered: { value: { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "PENDING", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", nextAttemptAt: "2026-11-16T10:00:00Z" } }
     EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", maxRequestsPerSecond: 50, status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
-    EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", maxRequestsPerSecond: 50 } }
+    EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15" } }
     TestSearch: { value: { scenario: "FOUND" } }
     TestSearchPassed: { value: { scenario: "FOUND", passed: true, durationMs: 412, httpStatus: 200, response: { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", status: "FOUND" }, errors: [] } }
     CertificationPassed: { value: { certified: true, certifiedUntil: "2027-01-16T14:20:00Z", scenarios: [ { scenario: "FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NO_MATCHING_SALE", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NOT_READY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MULTIPLE_FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MERCHANT_UNKNOWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "INVALID_TOKEN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "SAME_SEARCH_ID_RETRY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "UNKNOWN_FIELDS", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "RECEIPT_WITHDRAWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] } ] } }

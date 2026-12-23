@@ -26,7 +26,6 @@ object sale = new();
     {
         BaseUrl = "https://pos.example.com/smartbills",
         Version = SmartbillsEnvironment.ApiVersion,
-        MaxRequestsPerSecond = 50,
     });
     // [end putEndpoint]
 }

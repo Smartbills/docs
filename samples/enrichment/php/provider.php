@@ -28,7 +28,6 @@ echo $endpoint['baseUrl'], ' ', $endpoint['status'], PHP_EOL;
 $smartbills->endpoint->update([
     'baseUrl' => 'https://pos.example.com/smartbills',
     'version' => Environment::API_VERSION,
-    'maxRequestsPerSecond' => 50,
 ]);
 // [end putEndpoint]
 

@@ -5,7 +5,6 @@
 await smartbills.endpoint.update({
   baseUrl: 'https://pos.example.com/smartbills',
   version: API_VERSION,
-  maxRequestsPerSecond: 50,
 });
 ```
 
@@ -13,7 +12,6 @@ await smartbills.endpoint.update({
 smartbills.endpoint.update({
     "baseUrl": "https://pos.example.com/smartbills",
     "version": API_VERSION,
-    "maxRequestsPerSecond": 50,
 })
 ```
 
@@ -22,19 +20,17 @@ await smartbills.Endpoint.UpdateAsync(new EndpointWrite
 {
     BaseUrl = "https://pos.example.com/smartbills",
     Version = SmartbillsEnvironment.ApiVersion,
-    MaxRequestsPerSecond = 50,
 });
 ```
 
 ```java Java
-smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
+smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION));
 ```
 
 ```go Go
 _, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
-    BaseURL:              "https://pos.example.com/smartbills",
-    Version:              rp.APIVersion,
-    MaxRequestsPerSecond: 50,
+    BaseURL: "https://pos.example.com/smartbills",
+    Version: rp.APIVersion,
 }, nil)
 if err != nil {
     return err
@@ -45,7 +41,6 @@ if err != nil {
 $smartbills->endpoint->update([
     'baseUrl' => 'https://pos.example.com/smartbills',
     'version' => Environment::API_VERSION,
-    'maxRequestsPerSecond' => 50,
 ]);
 ```
 </CodeGroup>

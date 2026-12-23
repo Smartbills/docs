@@ -46,7 +46,7 @@ Un lot compte chacune de ses transactions. Besoin de plus en production? Smartbi
 
 Le bac à sable sert à bâtir et à certifier une intégration, pas aux tests de charge.
 
-Les recherches que Smartbills envoie à un fournisseur suivent le `maxRequestsPerSecond` inscrit par ce fournisseur.
+Smartbills fixe le nombre de recherches par seconde qu’il envoie à un fournisseur, 50 au départ. `maxRequestsPerSecond` dans [votre point de terminaison](/fr/enrichment/reference/get-endpoint) l’indique. S’il y en a trop pour vous, répondez `429` avec `Retry-After`.
 
 ## Nouvelles tentatives de Smartbills
 

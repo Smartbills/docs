@@ -72,7 +72,7 @@ Seulement si aucun SDK ne convient à votre langage. Vous signez alors l’asser
 
 Une assertion refusée reçoit `400` avec l’erreur OAuth `invalid_client`, sans la raison : vérifiez d’abord `aud` et `typ`. Les erreurs de l’URL du jeton suivent le format OAuth, `{ "error": "invalid_client" }`, et non le format RFC 9457 du reste de l’API.
 
-Une bibliothèque client OAuth peut lire l’URL du jeton, l’émetteur et les algorithmes de signature dans les métadonnées du serveur d’autorisation (RFC 8414), à `$SMARTBILLS_AUTH_ISSUER/.well-known/oauth-authorization-server`.
+Une bibliothèque client OAuth peut lire l’URL du jeton, l’émetteur et les algorithmes de signature dans les [métadonnées du serveur](/fr/enrichment/reference/get-authorization-server-metadata) (RFC 8414).
 
 ```js Node.js
 import { SignJWT, importPKCS8 } from 'jose';

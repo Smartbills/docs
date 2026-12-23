@@ -46,7 +46,7 @@ A batch counts each of its transactions. Need more in production? Smartbills rai
 
 The sandbox is for building and certifying an integration, not for load tests.
 
-Searches Smartbills sends to a provider follow the `maxRequestsPerSecond` the provider registered.
+Smartbills sets how many searches a second it sends a provider, 50 to start. `maxRequestsPerSecond` in [your endpoint](/enrichment/reference/get-endpoint) shows it. When they are too many for you, answer `429` with `Retry-After`.
 
 ## Retries Smartbills makes
 

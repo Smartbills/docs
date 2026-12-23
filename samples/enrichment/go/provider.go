@@ -44,9 +44,8 @@ func getEndpoint(ctx context.Context, smartbills *rp.Client) error {
 func putEndpoint(ctx context.Context, smartbills *rp.Client) error {
 	// [start putEndpoint]
 	_, err := smartbills.Endpoint.Update(ctx, rp.EndpointWrite{
-		BaseURL:              "https://pos.example.com/smartbills",
-		Version:              rp.APIVersion,
-		MaxRequestsPerSecond: 50,
+		BaseURL: "https://pos.example.com/smartbills",
+		Version: rp.APIVersion,
 	}, nil)
 	if err != nil {
 		return err

@@ -27,7 +27,6 @@ print(endpoint["baseUrl"], endpoint["status"])
 smartbills.endpoint.update({
     "baseUrl": "https://pos.example.com/smartbills",
     "version": API_VERSION,
-    "maxRequestsPerSecond": 50,
 })
 # [end putEndpoint]
 

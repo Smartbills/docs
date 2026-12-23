@@ -25,7 +25,7 @@ Agree with Smartbills on what you will build and what you need from each other.
     - [ ] Give Smartbills the public key you will sign client assertions with. Receive your sandbox client ID.
   </Tab>
   <Tab title="Receipt provider">
-    - [ ] Estimate your daily card payments. Search traffic scales with them: for example, 2 million card payments a day with 30% searched is about 7 searches per second on average and 50 or more at peak. Agree on `maxRequestsPerSecond`.
+    - [ ] Estimate your daily card payments. Search traffic scales with them: for example, 2 million card payments a day with 30% searched is about 7 searches per second on average and 50 or more at peak. Smartbills sets how many it sends you from this.
     - [ ] Check that your merchant terms allow sharing a receipt with the issuer or expense platform of the cardholder who paid, with every merchant included by default and free to opt out.
     - [ ] List the identifiers your sales store keeps for each card payment: network transaction ID, acquirer reference number, folio or agreement number, retrieval reference number, authorization code, first six and last four. They decide which [matching rules](/enrichment/guides/matching-rules) you can apply.
     - [ ] Check that you keep 13 months of sales searchable, and that a sale is searchable within 60 seconds of payment.

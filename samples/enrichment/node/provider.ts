@@ -28,7 +28,6 @@ const smartbills = new ReceiptProviderClient({
   await smartbills.endpoint.update({
     baseUrl: 'https://pos.example.com/smartbills',
     version: API_VERSION,
-    maxRequestsPerSecond: 50,
   });
   // [end putEndpoint]
 }

@@ -48,6 +48,8 @@ if (!checkOnly) {
 // The samples the guides show, each as the snippet sdk-{name}.
 const GUIDE_SAMPLES = ['putEndpoint', 'putMerchant', 'runTestSearch', 'updateReceipt', 'withdrawReceipt', 'updateTransaction', 'hostedReceiptSearch', 'guideFindSale', 'guideOptOut', 'guideTestFound', 'guideTestTransaction', 'guideWithdrawTest'];
 const guideCode = {};
+// Standard OAuth: a library reads it, and the SDKs have no need for it.
+const NO_SDK = ['getAuthorizationServerMetadata'];
 const sdkSetup = { card: [], provider: [] };
 hostedAsPaths();
 addSamples();
@@ -128,6 +130,7 @@ function addSamples() {
   paths = paths.replace(/^      operationId: (\w+)\n/gm, (line, id) => {
     used.add(id);
     const list = samples[id] || [];
+    if (NO_SDK.includes(id)) return line;
     for (const l of LANGUAGES) if (!list.some(s => s.dir === l.dir)) fail(`${id} has no ${l.label} sample`);
     return `${line}      x-codeSamples:\n` + list.map(s => `        - lang: ${s.lang}\n          label: ${s.label}\n          source: |\n`
       + s.source.split('\n').map(x => (x ? `            ${x}` : '')).join('\n') + '\n').join('');
@@ -251,6 +254,7 @@ const HOSTED_TITLES = {
 };
 const FR_TITLES = {
   createAccessToken: 'Obtenir un jeton d’accès',
+  getAuthorizationServerMetadata: 'Obtenir les métadonnées du serveur OAuth',
   findReceipt: 'Trouver le reçu d’une transaction',
   findReceipts: 'Trouver les reçus de jusqu’à 100 transactions',
   listTransactions: 'Lister les transactions',
