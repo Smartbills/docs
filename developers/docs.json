@@ -152,7 +152,7 @@
                 ]
               },
               {
-                "group": "Access tokens",
+                "group": "OAuth API",
                 "pages": [
                   "enrichment/reference/create-access-token"
                 ]
@@ -356,7 +356,7 @@
                 ]
               },
               {
-                "group": "Jetons d’accès",
+                "group": "API OAuth",
                 "pages": [
                   "fr/enrichment/reference/create-access-token"
                 ]

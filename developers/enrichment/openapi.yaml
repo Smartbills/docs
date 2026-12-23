@@ -426,6 +426,7 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/TransactionList' } }
               schema:
+                title: TransactionPage
                 type: object
                 required: [data, nextCursor]
                 properties:
@@ -564,6 +565,7 @@ paths:
           application/json:
             examples: { example: { $ref: '#/components/examples/TransactionBatch' } }
             schema:
+              title: TransactionBatchRequest
               type: object
               required: [transactions]
               properties:
@@ -579,12 +581,14 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/TransactionBatchResult' } }
               schema:
+                title: TransactionBatchResult
                 type: object
                 required: [results, counts]
                 properties:
                   results:
                     type: array
                     items:
+                      title: TransactionBatchItem
                       type: object
                       required: [index]
                       properties:
@@ -592,6 +596,7 @@ paths:
                         transaction: { $ref: '#/components/schemas/TransactionResult' }
                         error: { $ref: '#/components/schemas/Problem' }
                   counts:
+                    title: TransactionBatchCounts
                     type: object
                     properties:
                       total: { type: integer }
@@ -996,6 +1001,7 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/EventList' } }
               schema:
+                title: EventPage
                 type: object
                 required: [data, nextCursor]
                 properties:
@@ -1275,6 +1281,7 @@ paths:
           application/json:
             examples: { example: { $ref: '#/components/examples/TestSearch' } }
             schema:
+              title: TestSearchRequest
               type: object
               properties:
                 scenario: { $ref: '#/components/schemas/TestScenario' }
@@ -1420,6 +1427,7 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/MerchantList' } }
               schema:
+                title: MerchantPage
                 type: object
                 required: [data, nextCursor]
                 properties:
@@ -1755,6 +1763,7 @@ paths:
           application/json:
             examples: { example: { $ref: '#/components/examples/MerchantBatch' } }
             schema:
+              title: MerchantBatchRequest
               type: object
               required: [operations]
               properties:
@@ -1837,6 +1846,7 @@ paths:
           application/json:
             examples: { example: { $ref: '#/components/examples/MerchantImportCreate' } }
             schema:
+              title: MerchantImportRequest
               type: object
               required: [mode]
               properties:
@@ -1911,6 +1921,7 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/MerchantImportList' } }
               schema:
+                title: MerchantImportPage
                 type: object
                 required: [data, nextCursor]
                 properties:
@@ -2093,6 +2104,7 @@ paths:
           application/json:
             examples: { example: { $ref: '#/components/examples/MerchantImportConfirm' } }
             schema:
+              title: MerchantImportConfirmation
               type: object
               required: [pendingDeletions]
               properties:
@@ -2226,6 +2238,7 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/SearchList' } }
               schema:
+                title: SearchLogPage
                 type: object
                 required: [data, nextCursor]
                 properties:
@@ -2410,10 +2423,11 @@ paths:
             application/json:
               examples: { example: { $ref: '#/components/examples/Jwks' } }
               schema:
+                title: JsonWebKeySet
                 type: object
                 required: [keys]
                 properties:
-                  keys: { type: array, items: { type: object } }
+                  keys: { type: array, items: { title: JsonWebKey, type: object } }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/Unavailable' }
@@ -3350,6 +3364,7 @@ components:
 
   schemas:
     AccessTokenRequest:
+      title: AccessTokenRequest
       type: object
       required: [grant_type, client_id, client_assertion_type, client_assertion]
       properties:
@@ -3370,6 +3385,7 @@ components:
           description: "The scopes you need, separated by spaces. When absent, the token carries every scope your client holds."
           examples: ["receipts.transactions.write receipts.transactions.read"]
     AccessToken:
+      title: AccessToken
       type: object
       required: [access_token, expires_in, token_type, scope]
       properties:
@@ -3378,6 +3394,7 @@ components:
         token_type: { type: string, const: Bearer, description: "Always `Bearer`." }
         scope: { type: string, description: "The scopes the token carries, separated by spaces, in any order.", examples: ["receipts.transactions.read receipts.transactions.write"] }
     AccessTokenError:
+      title: AccessTokenError
       type: object
       required: [error]
       properties:
@@ -3393,6 +3410,7 @@ components:
             - `slow_down`: too many token requests (`429`).
           enum: [invalid_client, invalid_scope, invalid_request, unsupported_grant_type, slow_down]
     Money:
+      title: Money
       type: object
       required: [amount, currency]
       properties:
@@ -3403,6 +3421,7 @@ components:
           examples: ["27.61"]
         currency: { type: string, pattern: '^[A-Z]{3}$', description: "ISO 4217." }
     Location:
+      title: NetworkLocation
       type: object
       properties:
         city: { type: string, maxLength: 64 }
@@ -3410,11 +3429,13 @@ components:
         postalCode: { type: string, maxLength: 10, description: "First three characters in Canada, five digits in the US." }
         countryCode: { type: string, pattern: '^[A-Z]{2}$' }
     Facilitator:
+      title: Facilitator
       type: object
       properties:
         id: { type: string, maxLength: 32, description: "Payment facilitator ID." }
         subMerchantId: { type: string, maxLength: 64, description: "The merchant's ID at the facilitator." }
     Transaction:
+      title: Transaction
       type: object
       description: The same object card platforms send and receipt providers receive. `merchant.id` is absent from card platforms and always present for the provider.
       required: [type, amounts, transactedAt, merchant]
@@ -3422,6 +3443,7 @@ components:
         type: { type: string, enum: [CARD, BANK] }
         direction: { type: string, enum: [DEBIT, CREDIT], default: DEBIT, description: "`CREDIT` is money given back to the card; its amounts stay positive." }
         amounts:
+          title: TransactionAmounts
           type: object
           required: [total]
           properties:
@@ -3434,6 +3456,7 @@ components:
           type: array
           maxItems: 20
           items:
+            title: TransactionAuthorization
             type: object
             required: [amount]
             properties:
@@ -3442,10 +3465,12 @@ components:
               amount: { $ref: '#/components/schemas/Money' }
               authorizedAt: { type: string, format: date-time }
         merchant:
+          title: TransactionMerchant
           type: object
           properties:
             id: { type: string, maxLength: 128, description: "The provider's merchant ID. Set by Smartbills after routing; forbidden from card platforms." }
             acceptor:
+              title: TransactionAcceptor
               type: object
               description: How the card network identifies the merchant. Mirrors an entry of `acceptors[]`.
               properties:
@@ -3456,6 +3481,7 @@ components:
                 categoryCode: { type: string, pattern: '^\d{4}$', description: "MCC." }
                 facilitator: { anyOf: [ { $ref: '#/components/schemas/Facilitator' }, { type: 'null' } ] }
         card:
+          title: TransactionCard
           type: object
           properties:
             brand: { type: string, enum: [VISA, MASTERCARD, AMEX, DISCOVER, INTERAC, OTHER] }
@@ -3464,12 +3490,14 @@ components:
             entryMode: { type: string, enum: [MANUAL, SWIPED, EMV, ON_FILE, CONTACTLESS] }
             wallet:
               anyOf:
-                - type: object
+                - title: Wallet
+                  type: object
                   properties:
                     type: { type: string, enum: [APPLE_PAY, GOOGLE_PAY, SAMSUNG_PAY, OTHER] }
                     last4: { type: string, pattern: '^\d{4}$', description: "Last four of the wallet token." }
                 - { type: 'null' }
         references:
+          title: TransactionReferences
           type: object
           properties:
             retrievalReferenceNumber: { type: [string, 'null'], maxLength: 12, description: "DE 37." }
@@ -3477,6 +3505,7 @@ components:
             acquirerReferenceNumber: { type: [string, 'null'], pattern: '^\d{23}$' }
             merchantReference: { type: [string, 'null'], maxLength: 64, description: "Folio, rental agreement, ticket or invoice number from industry addendum data." }
     TransactionCreate:
+      title: TransactionRequest
       type: object
       required: [purpose, transaction]
       additionalProperties: false
@@ -3487,6 +3516,7 @@ components:
         deadlineAt: { type: string, format: date-time, description: "When Smartbills stops retrying a sale that isn't ready. Default 72 hours, at most 7 days." }
         transaction: { $ref: '#/components/schemas/Transaction' }
     TransactionUpdate:
+      title: TransactionUpdate
       type: object
       required: [transaction]
       additionalProperties: false
@@ -3545,6 +3575,7 @@ components:
       type: string
       enum: [SUB_MERCHANT, TERMINAL, ACCEPTOR, DESCRIPTOR_LOCATION, DESCRIPTOR]
     TransactionResult:
+      title: TransactionResult
       type: object
       description: A transaction you sent, with the status of its receipt search, the match and the receipt.
       required: [id, status, purpose, createdAt, updatedAt]
@@ -3556,7 +3587,8 @@ components:
         purpose: { $ref: '#/components/schemas/Purpose' }
         match:
           anyOf:
-            - type: object
+            - title: TransactionMatch
+              type: object
               properties:
                 rule: { $ref: '#/components/schemas/MatchRule' }
                 confidence: { $ref: '#/components/schemas/MatchConfidence' }
@@ -3580,6 +3612,7 @@ components:
         updatedAt: { type: string, format: date-time, description: "When the status or the receipt last changed. Webhooks can arrive out of order: keep the transaction with the latest one." }
         completedAt: { type: [string, 'null'], format: date-time }
     TransactionEvent:
+      title: TransactionEvent
       type: object
       required: [id, type, createdAt, data]
       properties:
@@ -3596,15 +3629,18 @@ components:
         version: { type: string, examples: ["2027-01-15"] }
         maxRequestsPerSecond: { type: integer, minimum: 1, maximum: 5000, default: 50, description: "The most searches Smartbills sends you in a second. Those over it wait their turn." }
     EndpointWrite:
+      title: EndpointWrite
       allOf: [ { $ref: '#/components/schemas/EndpointFields' } ]
       unevaluatedProperties: false
     Endpoint:
+      title: Endpoint
       allOf:
         - $ref: '#/components/schemas/EndpointFields'
         - type: object
           properties:
             status: { type: string, enum: [ACTIVE, SUSPENDED] }
             health:
+              title: EndpointHealth
               type: object
               properties:
                 status: { $ref: '#/components/schemas/HealthStatus' }
@@ -3616,6 +3652,7 @@ components:
       type: string
       enum: [UP, DEGRADED, DOWN]
     Health:
+      title: Health
       type: object
       required: [status, checkedAt]
       properties:
@@ -3627,6 +3664,7 @@ components:
       description: The eight conformance scenarios Smartbills can run. All eight, and one withdrawal of your own, within 30 days certify a provider (`GET /v1/endpoint/certification`).
       enum: [FOUND, NO_MATCHING_SALE, NOT_READY, MULTIPLE_FOUND, MERCHANT_UNKNOWN, INVALID_TOKEN, SAME_SEARCH_ID_RETRY, UNKNOWN_FIELDS]
     TestSearchResult:
+      title: TestSearchResult
       type: object
       required: [scenario, passed]
       properties:
@@ -3642,6 +3680,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/FieldError' }
     Certification:
+      title: Certification
       type: object
       required: [certified, scenarios]
       properties:
@@ -3650,6 +3689,7 @@ components:
         scenarios:
           type: array
           items:
+            title: CertificationScenario
             type: object
             required: [scenario, status]
             properties:
@@ -3663,6 +3703,7 @@ components:
       enum: [PENDING, DELIVERED, FAILED]
       description: "`PENDING`: not delivered yet, still retrying. `DELIVERED`: your endpoint answered 2XX. `FAILED`: every retry failed."
     EventSummary:
+      title: EventSummary
       type: object
       required: [id, type, transactionId, deliveryStatus, attempts, createdAt]
       properties:
@@ -3688,6 +3729,7 @@ components:
         it (see `lastSearchAt`). `EXCLUDED`: never routed, as for a sensitive category code (MCC) or a merchant
         that opted out.
     Acceptor:
+      title: Acceptor
       type: object
       description: One card acceptor - a MID, or a sub-merchant at a payment facilitator. Mirrors `transaction.merchant.acceptor`. At least one of `id`, `facilitator.subMerchantId` or `descriptors`.
       properties:
@@ -3698,12 +3740,14 @@ components:
         categoryCode: { type: string, pattern: '^\d{4}$' }
         facilitator: { $ref: '#/components/schemas/Facilitator' }
         contact:
+          title: AcceptorContact
           type: object
           description: Only for online descriptors that carry a phone or website where the city would be.
           properties:
             phoneNumber: { type: string, maxLength: 20 }
             website: { type: string, maxLength: 100 }
         routing:
+          title: AcceptorRouting
           readOnly: true
           type: object
           properties:
@@ -3724,9 +3768,11 @@ components:
           description: "The uses an `ACTIVE` merchant refuses, such as `DISPUTE`. Smartbills sends you no search for them. Leave it out, or empty, when it refuses none."
         acceptors: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/Acceptor' } }
     MerchantWrite:
+      title: MerchantWrite
       allOf: [ { $ref: '#/components/schemas/MerchantFields' } ]
       unevaluatedProperties: false
     Merchant:
+      title: Merchant
       allOf:
         - type: object
           required: [id]
@@ -3736,6 +3782,7 @@ components:
             updatedAt: { type: string, format: date-time }
         - $ref: '#/components/schemas/MerchantFields'
     MerchantOperation:
+      title: MerchantOperation
       type: object
       required: [operation, id]
       properties:
@@ -3743,12 +3790,14 @@ components:
         id: { type: string, minLength: 1, maxLength: 128 }
         merchant: { $ref: '#/components/schemas/MerchantWrite' }
     MerchantBatchResult:
+      title: MerchantBatchResult
       type: object
       required: [results, counts]
       properties:
         results:
           type: array
           items:
+            title: MerchantBatchItem
             type: object
             required: [index, id, result]
             properties:
@@ -3758,6 +3807,7 @@ components:
               error: { $ref: '#/components/schemas/Problem' }
         counts: { $ref: '#/components/schemas/MerchantCounts' }
     MerchantCounts:
+      title: MerchantCounts
       type: object
       properties:
         total: { type: integer }
@@ -3770,6 +3820,7 @@ components:
       type: string
       enum: [UPSERT, REPLACE]
     MerchantImport:
+      title: MerchantImport
       type: object
       required: [id, mode, status, createdAt]
       properties:
@@ -3777,6 +3828,7 @@ components:
         mode: { $ref: '#/components/schemas/ImportMode' }
         status: { type: string, enum: [AWAITING_UPLOAD, PROCESSING, AWAITING_CONFIRMATION, COMPLETED, FAILED, CANCELLED, EXPIRED] }
         upload:
+          title: ImportUpload
           type: [object, 'null']
           properties:
             method: { type: string, enum: [PUT] }
@@ -3792,6 +3844,7 @@ components:
           type: array
           description: The first 100 failed lines, with their line number in your file. There is no error file; fix those lines and import again.
           items:
+            title: ImportLineError
             type: object
             properties:
               line: { type: integer }
@@ -3802,6 +3855,7 @@ components:
         completedAt: { type: [string, 'null'], format: date-time }
 
     SearchRequest:
+      title: SearchRequest
       type: object
       required: [searchId, attempt, purpose, requester, transaction, watch]
       properties:
@@ -3810,12 +3864,14 @@ components:
         purpose: { $ref: '#/components/schemas/Purpose' }
         locale: { type: [string, 'null'] }
         requester:
+          title: Requester
           type: object
           properties:
             id: { type: string, description: "Stable pseudonymous ID of the card platform." }
             type: { type: string, enum: [ISSUER, PROCESSOR, EXPENSE_PLATFORM] }
         transaction: { $ref: '#/components/schemas/Transaction' }
         watch:
+          title: SearchWatch
           type: object
           required: [until]
           description: If you answer `FOUND`, save it on the sale and report its changes, or its withdrawal, until then.
@@ -3828,6 +3884,7 @@ components:
       type: string
       enum: [NO_MATCHING_SALE, NOT_READY, VOIDED, TOO_OLD, MERCHANT_OPTED_OUT, MERCHANT_UNKNOWN]
     SearchResponse:
+      title: SearchResponse
       type: object
       required: [searchId, status]
       properties:
@@ -3836,6 +3893,7 @@ components:
         reason: { $ref: '#/components/schemas/SearchReason' }
         retryAfterSeconds: { type: integer, minimum: 60, maximum: 86400 }
         match:
+          title: SearchMatch
           type: object
           required: [paymentId]
           properties:
@@ -3847,12 +3905,14 @@ components:
       type: string
       enum: [FOUND, NOT_FOUND, MULTIPLE_FOUND, REJECTED, ERROR]
     SearchLogEntry:
+      title: SearchLogEntry
       type: object
       properties:
         searchId: { type: string }
         merchantId: { type: string }
         purpose: { $ref: '#/components/schemas/Purpose' }
         requester:
+          title: Requester
           type: object
           properties:
             id: { type: string }
@@ -3860,6 +3920,7 @@ components:
         status: { $ref: '#/components/schemas/SearchLogStatus' }
         reason: { type: [string, 'null'] }
         match:
+          title: SearchLogMatch
           type: [object, 'null']
           properties:
             rule: { $ref: '#/components/schemas/MatchRule' }
@@ -3874,12 +3935,14 @@ components:
           items: { $ref: '#/components/schemas/FieldError' }
         createdAt: { type: string, format: date-time }
     ReceiptWrite:
+      title: ReceiptWrite
       type: object
       required: [receipt]
       properties:
         receipt: { $ref: '#/components/schemas/Receipt' }
 
     Receipt:
+      title: Receipt
       type: object
       description: |
         The Smartbills receipt. Every amount is in the currency of `total`. Never contains customer email,
@@ -3894,6 +3957,7 @@ components:
         orderNumber: { type: string, maxLength: 64, description: "The order number as printed. A store may use it again: recognize a receipt by its `id`." }
         date: { type: string, format: date-time, description: "When the sale was made, with the store's offset. When the card was authorized or settled is on the transaction, not here." }
         merchant:
+          title: ReceiptMerchant
           type: object
           required: [name]
           description: Who charged the card. For an order placed through a delivery app or a marketplace, the app; who sold it is `seller`.
@@ -3904,6 +3968,7 @@ components:
             phoneNumber: { type: string }
             address: { $ref: '#/components/schemas/Address' }
             support:
+              title: MerchantSupport
               type: object
               properties:
                 phoneNumber: { type: string }
@@ -3911,6 +3976,7 @@ components:
                 website: { type: string }
                 instructions: { type: string, maxLength: 250 }
             policies:
+              title: MerchantPolicies
               type: object
               properties:
                 returns: { $ref: '#/components/schemas/Policy' }
@@ -3920,6 +3986,7 @@ components:
           $ref: '#/components/schemas/Seller'
           description: Who sold it, when that isn't the merchant that charged the card, such as the restaurant of a delivery order.
         location:
+          title: ReceiptLocation
           type: object
           properties:
             name: { type: string }
@@ -3932,6 +3999,7 @@ components:
           type: array
           description: Every tax of the sale, one entry for each name and rate. An empty list when it has none. How much of each is on an item is in `lineItems[].taxes`.
           items:
+            title: Tax
             type: object
             required: [name, total]
             properties:
@@ -3944,6 +4012,7 @@ components:
         fees:
           type: array
           items:
+            title: Fee
             type: object
             properties:
               name: { type: string }
@@ -3952,6 +4021,7 @@ components:
           type: array
           description: How the sale was paid. A refund, an exchange and the match name a payment by its `id`.
           items:
+            title: ReceiptPayment
             type: object
             required: [id, type, total]
             properties:
@@ -3965,22 +4035,26 @@ components:
               authorized: { $ref: '#/components/schemas/Money', description: "What the card issuer approved for this payment, every increment included, when it is not `total`: before the tip, or a hold at a hotel, a rental or a fuel pump. A transaction for this amount matches the payment." }
               statementDescriptor: { type: string }
               currencyConversion:
+                title: CurrencyConversion
                 type: object
                 properties:
                   originalAmount: { $ref: '#/components/schemas/Money' }
                   rate: { type: string }
                   markup: { type: string }
               card:
+                title: PaymentCard
                 type: object
                 properties:
                   authorizationCode: { type: string }
                   method: { type: string, enum: [MANUAL, SWIPED, EMV, ON_FILE, CONTACTLESS] }
                   paymentMethod:
+                    title: PaymentMethod
                     type: object
                     properties:
                       brand: { type: string }
                       last4: { type: string, pattern: '^\d{4}$' }
                   emv:
+                    title: Emv
                     type: object
                     properties:
                       applicationId: { type: string }
@@ -4018,6 +4092,7 @@ components:
         fulfillments: { type: array, items: { $ref: '#/components/schemas/Fulfillment' } }
         subscriptions: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
     Refund:
+      title: Refund
       type: object
       required: [id, refundedAt, total]
       properties:
@@ -4029,6 +4104,7 @@ components:
         total: { $ref: '#/components/schemas/Money', description: "What was given back, taxes included." }
         paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` it was given back on. Absent when it went to cash or store credit." }
     Exchange:
+      title: Exchange
       type: object
       required: [id, exchangedAt, returnedItems, newItems]
       properties:
@@ -4040,6 +4116,7 @@ components:
         difference: { $ref: '#/components/schemas/Money', description: "What the customer paid on top, taxes included; negative when money was given back, `0.00` for an even exchange." }
         paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` the difference went on." }
     ReturnedItem:
+      title: ReturnedItem
       type: object
       required: [name, total]
       properties:
@@ -4050,6 +4127,7 @@ components:
         totalTaxes: { $ref: '#/components/schemas/Money' }
         total: { $ref: '#/components/schemas/Money' }
     ReturnedTax:
+      title: ReturnedTax
       type: object
       required: [name, total]
       properties:
@@ -4057,6 +4135,7 @@ components:
         rate: { type: string }
         total: { $ref: '#/components/schemas/Money' }
     Address:
+      title: Address
       type: object
       properties:
         line1: { type: string }
@@ -4066,12 +4145,14 @@ components:
         postalCode: { type: string }
         countryCode: { type: string, pattern: '^[A-Z]{2}$' }
     Policy:
+      title: Policy
       type: object
       properties:
         summary: { type: string, maxLength: 250 }
         url: { type: string }
         text: { type: string, maxLength: 200000 }
     LineItem:
+      title: LineItem
       type: object
       required: [name, total]
       properties:
@@ -4102,6 +4183,7 @@ components:
           description: Whether this item can be returned, when that differs from the rest of the receipt.
         relatedId: { type: string, description: "The `id` of a stay, flight, rental, ride, fulfillment or subscription." }
     LineItemTax:
+      title: LineItemTax
       type: object
       required: [name, total]
       description: The share of one of the receipt's `taxes`, with the same `name` and `rate`.
@@ -4110,6 +4192,7 @@ components:
         rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
         total: { $ref: '#/components/schemas/Money' }
     Product:
+      title: Product
       type: object
       description: What the item is. Leave it out for a service, a fee, or an item with neither an ID nor a barcode.
       properties:
@@ -4125,6 +4208,7 @@ components:
         sku: { type: string, maxLength: 128, description: "The merchant's stock number, passed on as it is." }
         gtin: { type: string, maxLength: 128, description: "The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. One that isn't a valid barcode number is taken out." }
     Discount:
+      title: Discount
       type: object
       required: [name, total]
       properties:
@@ -4132,6 +4216,7 @@ components:
         percentage: { type: string, description: "Percent as a decimal string, e.g. \"25\"." }
         total: { $ref: '#/components/schemas/Money', description: "What was taken off." }
     Seller:
+      title: Seller
       type: object
       required: [name]
       properties:
@@ -4140,6 +4225,7 @@ components:
         phoneNumber: { type: string }
         address: { $ref: '#/components/schemas/Address' }
     ReturnPolicy:
+      title: ReturnPolicy
       type: object
       required: [type]
       properties:
@@ -4152,6 +4238,7 @@ components:
         `RETURNABLE`: for the money back. `STORE_CREDIT`: for store credit only. `EXCHANGE_ONLY`: for another item
         only. `FINAL_SALE`: not at all. The conditions in words are in `merchant.policies.returns`.
     Attachment:
+      title: Attachment
       type: object
       required: [contentType, url]
       properties:
@@ -4168,11 +4255,13 @@ components:
             stop working 24 hours later: a signed, temporary one is best. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }
     TravelPoint:
+      title: TravelPoint
       type: object
       properties:
         at: { type: string, format: date-time }
         timezone: { type: string }
         location:
+          title: PlaceLocation
           type: object
           description: For rides, only city, region, postal prefix and country unless `purpose` is `EXPENSE`.
           properties:
@@ -4183,6 +4272,7 @@ components:
             postalCode: { type: string }
             countryCode: { type: string }
     Stay:
+      title: Stay
       type: object
       required: [id]
       properties:
@@ -4199,8 +4289,9 @@ components:
         rooms: { type: integer }
         roomType: { type: string }
         nightlyRate: { $ref: '#/components/schemas/Money' }
-        guests: { type: array, items: { type: object, properties: { name: { type: string } } } }
+        guests: { type: array, items: { title: PersonName, type: object, properties: { name: { type: string } } } }
     Flight:
+      title: Flight
       type: object
       required: [id]
       properties:
@@ -4208,10 +4299,11 @@ components:
         bookingReference: { type: string }
         passengers:
           type: array
-          items: { type: object, properties: { name: { type: string }, ticketNumber: { type: string } } }
+          items: { title: Passenger, type: object, properties: { name: { type: string }, ticketNumber: { type: string } } }
         segments:
           type: array
           items:
+            title: FlightSegment
             type: object
             properties:
               carrierCode: { type: string }
@@ -4224,19 +4316,21 @@ components:
               fareClass: { type: string }
               status: { type: string }
     Rental:
+      title: Rental
       type: object
       required: [id]
       properties:
         id: { type: string }
         agreementNumber: { type: string }
-        vehicle: { type: object, properties: { class: { type: string }, make: { type: string }, model: { type: string } } }
+        vehicle: { title: Vehicle, type: object, properties: { class: { type: string }, make: { type: string }, model: { type: string } } }
         pickup: { $ref: '#/components/schemas/TravelPoint' }
         return: { $ref: '#/components/schemas/TravelPoint' }
-        distance: { type: object, properties: { value: { type: string }, unit: { type: string, enum: [KILOMETER, MILE] } } }
+        distance: { title: Distance, type: object, properties: { value: { type: string }, unit: { type: string, enum: [KILOMETER, MILE] } } }
         fuelLevelOut: { type: string }
         fuelLevelIn: { type: string }
-        drivers: { type: array, items: { type: object, properties: { name: { type: string } } } }
+        drivers: { type: array, items: { title: PersonName, type: object, properties: { name: { type: string } } } }
     Ride:
+      title: Ride
       type: object
       required: [id]
       properties:
@@ -4244,9 +4338,10 @@ components:
         serviceLevel: { type: string }
         pickup: { $ref: '#/components/schemas/TravelPoint' }
         dropoff: { $ref: '#/components/schemas/TravelPoint' }
-        distance: { type: object, properties: { value: { type: string }, unit: { type: string, enum: [KILOMETER, MILE] } } }
+        distance: { title: Distance, type: object, properties: { value: { type: string }, unit: { type: string, enum: [KILOMETER, MILE] } } }
         durationSeconds: { type: integer }
     Fulfillment:
+      title: Fulfillment
       type: object
       required: [id, type, status]
       properties:
@@ -4261,20 +4356,22 @@ components:
         deliveredAt: { type: string, format: date-time }
         lineItemIds: { type: array, items: { type: string } }
     Subscription:
+      title: Subscription
       type: object
       required: [id]
       properties:
         id: { type: string }
         plan: { type: string }
-        interval: { type: object, properties: { unit: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }, count: { type: integer } } }
+        interval: { title: SubscriptionInterval, type: object, properties: { unit: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }, count: { type: integer } } }
         currentPeriodStart: { type: string, format: date }
         currentPeriodEnd: { type: string, format: date }
         nextBillingDate: { type: string, format: date }
-        trial: { type: object, properties: { start: { type: string, format: date }, end: { type: string, format: date } } }
+        trial: { title: DateRange, type: object, properties: { start: { type: string, format: date }, end: { type: string, format: date } } }
         status: { type: string, enum: [TRIALING, ACTIVE, PAST_DUE, CANCELLED, EXPIRED] }
         cancellationUrl: { type: string }
 
     FieldError:
+      title: FieldError
       type: object
       required: [field, code]
       properties:
@@ -4285,6 +4382,7 @@ components:
       type: string
       enum: [REQUIRED_FIELD, INVALID_FORMAT, INVALID_ENUM, INVALID_DATE, INVALID_URL, INVALID_AMOUNT, INVALID_CURRENCY_CODE, FIELD_TOO_LONG, TOO_MANY_ITEMS, OUT_OF_RANGE, UNKNOWN_FIELD, FORBIDDEN_FIELD, PAN_DETECTED, FORBIDDEN_CONTENT, CURRENCY_MISMATCH, TOTALS_MISMATCH, PAYMENT_MISMATCH, CONFLICTING_FIELDS, DUPLICATE, RESERVED_VALUE]
     Problem:
+      title: Problem
       type: object
       description: RFC 9457 problem details. `code` is stable; `title` and `detail` may change.
       required: [type, title, status, code]
@@ -4301,6 +4399,7 @@ components:
           type: array
           description: For `ENDPOINT_VERIFICATION_FAILED`.
           items:
+            title: ProblemCheck
             type: object
             properties:
               name: { type: string, enum: [HEALTH, PROBE_SEARCH, INVALID_TOKEN_PROBE] }
