@@ -48,9 +48,12 @@ if (!checkOnly) {
 // The samples the guides show, each as the snippet sdk-{name}.
 const GUIDE_SAMPLES = ['putEndpoint', 'putMerchant', 'runTestSearch', 'updateReceipt', 'withdrawReceipt', 'updateTransaction', 'hostedReceiptSearch', 'guideFindSale', 'guideOptOut', 'guideTestFound', 'guideTestTransaction', 'guideWithdrawTest'];
 const guideCode = {};
+// Standard OAuth: a library reads it, and the SDKs have no need for it.
+const NO_SDK = ['getAuthorizationServerMetadata'];
 const sdkSetup = { card: [], provider: [] };
 hostedAsPaths();
 addSamples();
+addTitles();
 const spec = YAML.parse(fs.readFileSync(SPEC_COPY, 'utf8'));
 
 // ---------- 1b. endpoints a receipt provider hosts ----------
@@ -127,6 +130,7 @@ function addSamples() {
   paths = paths.replace(/^      operationId: (\w+)\n/gm, (line, id) => {
     used.add(id);
     const list = samples[id] || [];
+    if (NO_SDK.includes(id)) return line;
     for (const l of LANGUAGES) if (!list.some(s => s.dir === l.dir)) fail(`${id} has no ${l.label} sample`);
     return `${line}      x-codeSamples:\n` + list.map(s => `        - lang: ${s.lang}\n          label: ${s.label}\n          source: |\n`
       + s.source.split('\n').map(x => (x ? `            ${x}` : '')).join('\n') + '\n').join('');
@@ -139,6 +143,77 @@ function addSamples() {
   for (const id of Object.keys(samples)) if (!used.has(id) && !GUIDE_SAMPLES.includes(id)) fail(`samples/enrichment has a sample for ${id}, which is no operation`);
   const out = (paths + rest).replace(/\n/g, eol);
   if (out !== raw) fs.writeFileSync(SPEC_COPY, out);
+}
+
+// ---------- 1d. entity names ----------
+// Mintlify shows a schema's title next to its type; without one, every entity reads "object". A named schema gets its
+// own name, and an object written in place gets the name the SDKs give it.
+function addTitles() {
+  const RENAMED = { Location: 'NetworkLocation', TransactionCreate: 'TransactionRequest', EndpointFields: null, MerchantFields: null };
+  const IN_PLACE = {
+    'Transaction.amounts': 'TransactionAmounts', 'Transaction.authorizations.[]': 'TransactionAuthorization', 'Transaction.merchant': 'TransactionMerchant',
+    'Transaction.merchant.acceptor': 'TransactionAcceptor', 'Transaction.card': 'TransactionCard', 'Transaction.card.wallet': 'Wallet', 'Transaction.references': 'TransactionReferences',
+    'TransactionResult.match': 'TransactionMatch', 'Endpoint.health': 'EndpointHealth', 'Certification.scenarios.[]': 'CertificationScenario',
+    'Acceptor.contact': 'AcceptorContact', 'Acceptor.routing': 'AcceptorRouting', 'MerchantBatchResult.results.[]': 'MerchantBatchItem',
+    'MerchantImport.upload': 'ImportUpload', 'MerchantImport.upload.headers': null, 'MerchantImport.errors.[]': 'ImportLineError',
+    'SearchRequest.requester': 'Requester', 'SearchRequest.watch': 'SearchWatch', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
+    'Receipt.merchant': 'ReceiptMerchant', 'Receipt.merchant.support': 'MerchantSupport', 'Receipt.merchant.policies': 'MerchantPolicies', 'Receipt.location': 'ReceiptLocation',
+    'Receipt.taxes.[]': 'Tax', 'Receipt.fees.[]': 'Fee', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
+    'Receipt.payments.[].card': 'PaymentCard', 'Receipt.payments.[].card.paymentMethod': 'PaymentMethod', 'Receipt.payments.[].card.emv': 'Emv',
+    'TravelPoint.location': 'PlaceLocation', 'Stay.guests.[]': 'PersonName', 'Flight.passengers.[]': 'Passenger', 'Flight.segments.[]': 'FlightSegment',
+    'Rental.vehicle': 'Vehicle', 'Rental.distance': 'Distance', 'Rental.drivers.[]': 'PersonName', 'Ride.distance': 'Distance',
+    'Subscription.interval': 'SubscriptionInterval', 'Subscription.trial': 'DateRange', 'Problem.checks.[]': 'ProblemCheck',
+    // operationId, then the status of the answer or "request"
+    'listTransactions.200': 'TransactionPage', 'findReceipts.200': 'TransactionBatchResult', 'findReceipts.200.results.[]': 'TransactionBatchItem', 'findReceipts.200.counts': 'TransactionBatchCounts',
+    'findReceipts.request': 'TransactionBatchRequest', 'listEvents.200': 'EventPage', 'runTestSearch.request': 'TestSearchRequest', 'listMerchants.200': 'MerchantPage',
+    'batchMerchants.request': 'MerchantBatchRequest', 'createMerchantImport.request': 'MerchantImportRequest', 'listMerchantImports.200': 'MerchantImportPage',
+    'confirmMerchantImport.request': 'MerchantImportConfirmation', 'listSearches.200': 'SearchLogPage', 'getJwks.200': 'JsonWebKeySet', 'getJwks.200.keys.[]': 'JsonWebKey',
+  };
+  const raw = fs.readFileSync(SPEC_COPY, 'utf8');
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const text = raw.replace(/\r\n/g, '\n');
+  const doc = YAML.parseDocument(text);
+  const inserts = [];
+  const seen = new Set();
+  const name = (node, title) => {
+    if (!title || node.has('title')) return;
+    const first = node.items[0].key.range[0];
+    if (node.flow) inserts.push([first, `title: ${title}, `]);
+    else inserts.push([first, `title: ${title}\n${' '.repeat(first - text.lastIndexOf('\n', first - 1) - 1)}`]);
+  };
+  const walk = (node, trail) => {
+    if (!YAML.isMap(node) || node.has('$ref')) return;
+    const type = node.get('type');
+    const isObject = type === 'object' || (YAML.isSeq(type) && type.toJSON().includes('object'));
+    if (trail.length === 1) {
+      const own = trail[0] in RENAMED ? RENAMED[trail[0]] : trail[0];
+      if (!node.has('enum')) name(node, own);
+    } else if (isObject) {
+      const at = trail.join('.');
+      if (!(at in IN_PLACE)) fail(`${at} is an object without a name: add it to IN_PLACE`);
+      seen.add(at);
+      name(node, IN_PLACE[at]);
+    }
+    for (const p of node.get('properties')?.items || []) walk(p.value, [...trail, String(p.key)]);
+    if (node.has('items')) walk(node.get('items'), [...trail, '[]']);
+    for (const k of ['allOf', 'anyOf', 'oneOf']) for (const x of node.get(k)?.items || []) {
+      if (k === 'allOf') for (const p of (YAML.isMap(x) && x.get('properties')?.items) || []) walk(p.value, [...trail, String(p.key)]);
+      else walk(x, trail);
+    }
+  };
+  for (const s of doc.getIn(['components', 'schemas']).items) walk(s.value, [String(s.key)]);
+  for (const p of doc.get('paths').items) for (const o of p.value.items) {
+    if (!YAML.isMap(o.value) || !o.value.has('operationId')) continue;
+    const bodies = [['request', o.value.get('requestBody')], ...(o.value.get('responses')?.items || []).map(x => [String(x.key), x.value])];
+    for (const [part, body] of bodies) for (const m of (YAML.isMap(body) && body.get('content')?.items) || []) {
+      const schema = m.value.get('schema');
+      if (YAML.isMap(schema)) walk(schema, [o.value.get('operationId'), part]);
+    }
+  }
+  for (const at of Object.keys(IN_PLACE)) if (!seen.has(at)) fail(`IN_PLACE names ${at}, which the spec does not have`);
+  let out = text;
+  for (const [at, x] of inserts.sort((a, b) => b[0] - a[0])) out = out.slice(0, at) + x + out.slice(at);
+  if (out !== text) fs.writeFileSync(SPEC_COPY, out.replace(/\n/g, eol));
 }
 
 // ---------- helpers ----------
@@ -179,6 +254,7 @@ const HOSTED_TITLES = {
 };
 const FR_TITLES = {
   createAccessToken: 'Obtenir un jeton d’accès',
+  getAuthorizationServerMetadata: 'Obtenir les métadonnées du serveur OAuth',
   findReceipt: 'Trouver le reçu d’une transaction',
   findReceipts: 'Trouver les reçus de jusqu’à 100 transactions',
   listTransactions: 'Lister les transactions',
@@ -216,7 +292,7 @@ const SOURCE_TAGS = ['Endpoint', 'Merchants', 'Merchant imports', 'Searches', 'R
 // The operation groups of the API reference tab. Each one is a group of docs.json, found by name in the
 // tab, whose pages this script writes; the groups around them and their order are set in docs.json.
 const LEAVES = [
-  { key: 'auth', en: 'Access tokens', fr: 'Jetons d’accès', has: o => o.tag === 'Authentication' },
+  { key: 'auth', en: 'OAuth API', fr: 'API OAuth', has: o => o.tag === 'Authentication' },
   { key: 'transactions', en: 'Transactions', fr: 'Transactions', has: o => o.tag === 'Transactions' },
   { key: 'card-events', en: 'Event deliveries', fr: 'Livraison des événements', has: o => o.tag === 'Events' && o.kind === 'path' },
   { key: 'endpoint', en: 'Endpoint and certification', fr: 'Point de terminaison et certification', has: o => o.tag === 'Endpoint' },

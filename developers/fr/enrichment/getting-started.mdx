@@ -25,7 +25,7 @@ Entendez-vous avec Smartbills sur ce que vous allez construire et sur ce dont ch
     - [ ] Donnez à Smartbills la clé publique qui signera vos assertions client. Recevez votre identifiant client du bac à sable.
   </Tab>
   <Tab title="Fournisseur de reçus">
-    - [ ] Estimez vos paiements par carte quotidiens. Le trafic de recherche en dépend : par exemple, 2 millions de paiements par carte par jour, dont 30 % recherchés, donnent environ 7 recherches par seconde en moyenne et 50 ou plus en pointe. Convenez de `maxRequestsPerSecond`.
+    - [ ] Estimez vos paiements par carte quotidiens. Le trafic de recherche en dépend : par exemple, 2 millions de paiements par carte par jour, dont 30 % recherchés, donnent environ 7 recherches par seconde en moyenne et 50 ou plus en pointe. Smartbills s’en sert pour fixer combien il vous en envoie.
     - [ ] Vérifiez que vos conditions avec les marchands permettent de transmettre un reçu à l’émetteur ou à la plateforme de dépenses du titulaire qui a payé, chaque marchand étant inclus par défaut et libre de se retirer.
     - [ ] Listez les identifiants que votre système de vente garde pour chaque paiement par carte : identifiant de transaction du réseau, numéro de référence de l’acquéreur, numéro de folio ou de contrat, numéro de référence de récupération, code d’autorisation, six premiers et quatre derniers chiffres. Ils déterminent les [règles d’appariement](/fr/enrichment/guides/matching-rules) que vous pouvez appliquer.
     - [ ] Vérifiez que 13 mois de ventes restent consultables, et qu’une vente l’est dans les 60 secondes suivant le paiement.

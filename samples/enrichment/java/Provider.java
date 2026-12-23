@@ -26,7 +26,7 @@ class Provider {
 
     static void putEndpoint(ReceiptProviderClient smartbills) throws Exception {
         // [start putEndpoint]
-        smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION, 50));
+        smartbills.endpoint().update(new EndpointWrite("https://pos.example.com/smartbills", SmartbillsEnvironment.API_VERSION));
         // [end putEndpoint]
     }
 

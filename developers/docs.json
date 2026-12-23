@@ -65,6 +65,7 @@
     }
   },
   "api": {
+    "url": "full",
     "examples": {
       "prefill": true,
       "languages": [
@@ -152,9 +153,10 @@
                 ]
               },
               {
-                "group": "Access tokens",
+                "group": "OAuth API",
                 "pages": [
-                  "enrichment/reference/create-access-token"
+                  "enrichment/reference/create-access-token",
+                  "enrichment/reference/get-authorization-server-metadata"
                 ]
               },
               {
@@ -356,9 +358,10 @@
                 ]
               },
               {
-                "group": "Jetons d’accès",
+                "group": "API OAuth",
                 "pages": [
-                  "fr/enrichment/reference/create-access-token"
+                  "fr/enrichment/reference/create-access-token",
+                  "fr/enrichment/reference/get-authorization-server-metadata"
                 ]
               },
               {
