@@ -28,8 +28,8 @@ For receipt sources building receipts, and card platforms reading them. Every `F
     "timezone": "America/Toronto"
   },
   "lineItems": [
-    { "id": "li_1", "name": "Margherita pizza", "type": "PRODUCT", "product": { "id": "menu-118", "sku": "PIZZA-MARG" }, "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
-    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "product": { "id": "menu-204" }, "quantity": "2", "price": { "amount": "2.25", "currency": "CAD" }, "subTotal": { "amount": "4.50", "currency": "CAD" }, "discounts": [ { "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } } ], "totalDiscounts": { "amount": "0.50", "currency": "CAD" }, "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
+    { "id": "li_1", "name": "Margherita pizza", "type": "PRODUCT", "product": { "id": "menu-118", "sku": "PIZZA-MARG" }, "quantity": "1", "price": { "amount": "16.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" }, "taxes": [ { "name": "GST", "rate": "5", "total": { "amount": "0.80", "currency": "CAD" } }, { "name": "QST", "rate": "9.975", "total": { "amount": "1.60", "currency": "CAD" } } ], "totalTaxes": { "amount": "2.40", "currency": "CAD" }, "total": { "amount": "18.40", "currency": "CAD" } },
+    { "id": "li_2", "name": "Espresso", "type": "PRODUCT", "product": { "id": "menu-204" }, "quantity": "2", "price": { "amount": "2.25", "currency": "CAD" }, "subTotal": { "amount": "4.50", "currency": "CAD" }, "discounts": [ { "name": "Happy hour", "total": { "amount": "0.50", "currency": "CAD" } } ], "totalDiscounts": { "amount": "0.50", "currency": "CAD" }, "taxes": [ { "name": "GST", "rate": "5", "total": { "amount": "0.20", "currency": "CAD" } }, { "name": "QST", "rate": "9.975", "total": { "amount": "0.40", "currency": "CAD" } } ], "totalTaxes": { "amount": "0.60", "currency": "CAD" }, "total": { "amount": "4.60", "currency": "CAD" } }
   ],
   "taxes": [
     { "name": "GST", "rate": "5", "total": { "amount": "1.00", "currency": "CAD" }, "taxIncluded": false, "taxIdentificationNumber": "123456789 RT0001" },
@@ -52,11 +52,60 @@ For receipt sources building receipts, and card platforms reading them. Every `F
   "total": { "amount": "27.61", "currency": "CAD" },
   "taxesIncluded": false,
   "returns": { "type": "FINAL_SALE" },
-  "attachment": { "fileName": "receipt-1042.pdf", "contentType": "application/pdf", "url": "https://files.examplepos.com/receipts/8f41c2.pdf" }
+  "attachment": { "fileName": "receipt-1042.pdf", "contentType": "application/pdf", "url": "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
 }
 ```
 
-The totals add up: `20.50` of line items, less a `0.50` discount, plus `3.00` of taxes is `23.00` paid, plus a `4.61` tip makes the `27.61` the card was charged.
+## How the amounts add up
+
+| For | `total` is |
+| --- | --- |
+| An item | `subTotal` (`price` times `quantity`) - `totalDiscounts` + `totalTaxes` |
+| The receipt | `subTotal` - `totalDiscounts` + `totalTaxes` + `totalTip` + `totalFees` |
+| A payment | `amount` + `tip` + `cashback` + `surcharge` |
+
+In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt is `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
+
+- **Discounts come first.** Send each tax as the store charged it, on the price after discounts. Smartbills never works out a tax itself: it only checks the sums.
+- **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again.
+- **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to `0.02`. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).
+
+### Which amount is which
+
+| Amount | Where it is |
+| --- | --- |
+| Authorized, often before the tip | `authorizations[].amount` of the transaction |
+| Settled by the card network | `amounts.total` of the transaction |
+| The part of the sale one payment covers, before its tip | `payments[].amount` |
+| What that payment charged in the end | `payments[].total` |
+| Given back later | `refunds[].total`. The payment stays as it was. |
+
+`date` is when the sale was made. The time of the authorization and the settlement date are on the transaction.
+
+## Taxes on each item
+
+`taxes[]` on the receipt has the total of each tax. `lineItems[].taxes[]` says how much of it is on each item, so an accountant can tell which items carry which tax. Send it whenever your system knows it.
+
+```json Two VAT rates, included in the prices
+{
+  "lineItems": [
+    { "name": "Baguette", "subTotal": { "amount": "2.11", "currency": "EUR" }, "taxes": [ { "name": "VAT", "rate": "5.5", "total": { "amount": "0.11", "currency": "EUR" } } ], "totalTaxes": { "amount": "0.11", "currency": "EUR" }, "total": { "amount": "2.11", "currency": "EUR" } },
+    { "name": "Wine, one glass", "subTotal": { "amount": "12.00", "currency": "EUR" }, "taxes": [ { "name": "VAT", "rate": "20", "total": { "amount": "2.00", "currency": "EUR" } } ], "totalTaxes": { "amount": "2.00", "currency": "EUR" }, "total": { "amount": "12.00", "currency": "EUR" } }
+  ],
+  "taxes": [
+    { "name": "VAT", "rate": "5.5", "total": { "amount": "0.11", "currency": "EUR" }, "taxIncluded": true },
+    { "name": "VAT", "rate": "20", "total": { "amount": "2.00", "currency": "EUR" }, "taxIncluded": true }
+  ],
+  "subTotal": { "amount": "14.11", "currency": "EUR" },
+  "totalTaxes": { "amount": "2.11", "currency": "EUR" },
+  "total": { "amount": "14.11", "currency": "EUR" },
+  "taxesIncluded": true
+}
+```
+
+- Use the same `name` and `rate` as on the receipt. `rate` is in percent: `"5.5"` is 5.5%.
+- Send an empty list for an item that is not taxed. Leave `taxes` out when you do not split taxes by item.
+- The taxes of an item make up its `totalTaxes`. The items need not add up to the receipt's taxes exactly: fees may be taxed too, and shares are rounded.
 
 ## Core fields
 
@@ -65,11 +114,11 @@ The totals add up: `20.50` of line items, less a `0.50` discount, plus `3.00` of
 | Required | Field | How to fill it |
 | --- | --- | --- |
 | Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you send new versions under it. |
-| Expected | `orderNumber` | The store's own order number. |
-| Required | `date` | Sale date and time, with its offset. |
+| Expected | `orderNumber` | The store's own order number, as printed. It may be used again: only `id` identifies a receipt. |
+| Required | `date` | When the sale was made, with its offset. |
 | Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
 | Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
+| Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
 | Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
 | Required | `payments[]` | `type`; `amount`, before tip, cash back and surcharge (when absent, `total` minus those); `tip`; `total`, what the payment charged; `cashback` and `surcharge` when present; `currencyConversion` when the terminal converted the currency; for a card, `card` with `authorizationCode`, `method` and `paymentMethod`. |
 | Required | `total` | What the sale came to. |
@@ -152,6 +201,8 @@ Smartbills validates every `FOUND` before it delivers it. A receipt that fails r
 | Every amount is in the currency of `total`. | `CURRENCY_MISMATCH` |
 | At least one line item, and the list of taxes. | `REQUIRED_FIELD` |
 | `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 0.02. | `TOTALS_MISMATCH` |
+| `taxes` add up to `totalTaxes`, on the receipt and on each item that has both, within 0.02. | `TOTALS_MISMATCH` |
+| A tax on an item is one of the receipt's `taxes`, with the same name and rate. | `CONFLICTING_FIELDS` |
 | `payments[match.paymentIndex]` agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
 | No forbidden data. | `FORBIDDEN_CONTENT` |
 | No full card number anywhere. | `PAN_DETECTED` |
