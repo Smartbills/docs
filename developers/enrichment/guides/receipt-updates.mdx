@@ -1,7 +1,6 @@
 ---
 title: 'Receipt updates'
 description: 'How a source sends refunds, exchanges and corrections of the receipts it returned, or withdraws one.'
-noindex: true
 ---
 
 Receipts change after the sale: a refund, an exchange, a corrected line, a shipment delivered, a flight rebooked. Sometimes a receipt must be withdrawn. The source sends the new version of the whole receipt, and Smartbills passes it to the card platforms that have it.
@@ -26,7 +25,7 @@ sequenceDiagram
 
 ### Know which receipts to report
 
-You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, a date 180 days ahead. When you answer `FOUND`, save it on the sale:
+You report only the receipts you returned, not every refund you process. Each search carries `watch.until`, a date. When you answer `FOUND`, save it on the sale:
 
 ```js Node.js
 if (result.kind === 'one') {
@@ -61,7 +60,7 @@ curl -X PUT "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c2" 
 {
   "receiptVersion": 2,
   "receipt": {
-    "receiptId": "rcpt_8f41c2",
+    "id": "rcpt_8f41c2",
     "date": "2026-11-14T19:41:37-05:00",
     "merchant": { "name": "Example Bistro" },
     "refunds": [
@@ -94,21 +93,10 @@ curl -X DELETE "$SMARTBILLS_BASE_URL/v1/merchants/MLX0Z8K4QH/receipts/rcpt_8f41c
   -H "Smartbills-Version: 2027-01-15"
 ```
 
-Smartbills deletes its copy and tells every card platform that has the receipt to delete theirs. A withdrawal is final: later versions of that receipt are ignored. A refund is not a withdrawal; send a new version for it.
+Smartbills tells every card platform that has the receipt. A withdrawal is final: later versions of that receipt are ignored. A refund is not a withdrawal; send a new version for it.
 
 ### Serve the current version
 
-When a card platform asks for a receipt after 72 hours, Smartbills no longer has a copy and calls [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt)`?merchantId=` with the merchant ID. Answer with the receipt as it now stands, in the same shape as the `PUT` above.
+Smartbills can ask you again for a receipt you returned. It calls [`GET {baseUrl}/receipts/{receiptId}`](/enrichment/reference/hosted-get-receipt)`?merchantId=` with the merchant ID. Answer with the receipt as it now stands, in the same shape as the `PUT` above.
 
 Answer `404` if you do not know the receipt. Answer `410` if you withdrew it: Smartbills then treats it as withdrawn for everyone who has it. Verify the token as you do for searches; this is a `GET`, so the token has no `body_sha256`, and `htu` includes the `merchantId` query.
-
-## For card platforms
-
-There is nothing to turn on. For 180 days after the receipt was issued, until `receipt.updatesUntilAt`, you get:
-
-| Event | What to do |
-| --- | --- |
-| [`receipt.updated`](/enrichment/reference/event-receipt-updated) | Replace your stored receipt with `data.receipt.content`, the full receipt with its new `version`. |
-| [`receipt.revoked`](/enrichment/reference/event-receipt-revoked) | Delete your stored receipt. Do not show it again. |
-
-You get them even when you [deleted](/enrichment/reference/delete-receipt) Smartbills' copy.

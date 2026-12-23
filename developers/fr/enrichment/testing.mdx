@@ -1,7 +1,6 @@
 ---
 title: 'Tests et certification'
 description: 'Descripteurs du bac à sable pour les plateformes de cartes, scénarios de conformité et certification pour les sources, et les cibles.'
-noindex: true
 ---
 
 import SandboxScenarios from '/snippets/enrichment/fr/sandbox-scenarios.mdx';
@@ -42,7 +41,7 @@ curl -X POST "$SMARTBILLS_BASE_URL/v1/transactions" \
 - [ ] `SBTEST *REVOKED` supprime votre reçu conservé.
 - [ ] `SBTEST *NOT READY` et `SBTEST *FOUND SLOW` restent `PENDING` dans votre système, sans erreur ni délai dépassé.
 - [ ] `SBTEST *HOTEL` et `SBTEST *RIDE` affichent correctement leurs blocs sectoriels.
-- [ ] [Supprimer le reçu](/fr/enrichment/reference/delete-receipt) d’une transaction `FOUND` le laisse `DELETED`; pour une transaction `PENDING`, elle devient `CANCELLED`.
+- [ ] [Annuler](/fr/enrichment/reference/cancel-transaction) une transaction `PENDING` la laisse `CANCELLED`.
 
 ## Scénarios de conformité pour les sources
 
@@ -147,13 +146,13 @@ Relancez les scénarios avant `certifiedUntil` pour rester certifié, et gardez 
 | Taille d’une réponse de recherche | Source de reçus | 1 Mo au plus, reçu compris |
 | Latence de la vérification d’état | Source de reçus | Moins de 1 seconde |
 | Disponibilité | Source de reçus | 99,9 % par mois, mesurée à partir des vraies recherches |
-| Fraîcheur | Source de reçus | Une vente est consultable dans les 60 secondes suivant le paiement |
+| Fraîcheur | Source de reçus | Une vente est consultable dans les 60 secondes suivant le paiement, ou son téléversement si elle a été faite hors ligne |
 | Historique | Source de reçus | 13 mois de ventes consultables |
 | Retraits appliqués | Source de reçus | Dans les 24 heures |
 | Écart d’horloge | Source de reçus | Moins de 30 secondes, selon `/health` |
 | Préavis d’arrêt planifié | Source de reçus | 72 heures |
-| Signalement d’incident à l’équipe de garde de Smartbills | Source de reçus | Dans l’heure |
-| Réponse `2XX` au webhook | Plateforme de cartes | Avant la dernière tentative, environ 65 heures après la première |
+| Signalement d’incident à support@smartbills.ca | Source de reçus | Dans l’heure |
+| Réponse `2XX` au webhook | Plateforme de cartes | Avant la dernière tentative, 72 heures après la première |
 | Limite de débit | Plateforme de cartes | 100 requêtes par seconde, pointes de 200 |
 | Limite de débit | Source de reçus | 20 requêtes par seconde, pointes de 40; mises à jour de reçus : 100 par seconde, pointes de 200 |
 | Migration vers une nouvelle version de l’API | Les deux | Dans les 6 mois suivant un avis de dépréciation |
@@ -163,4 +162,4 @@ Après 5 recherches en échec de suite, Smartbills met en pause les recherches v
 ## Journaux utiles
 
 - Les sources de reçus lisent [Lister les recherches qui vous ont été envoyées](/fr/enrichment/reference/list-searches) : les 30 derniers jours, avec statut, raison, règle et confiance de l’appariement, niveau de routage, tentatives, durée et statut HTTP. Les entrées `REJECTED` disent pourquoi Smartbills a refusé votre reçu. Ce journal ne garde aucune donnée de transaction ni de carte.
-- Les plateformes de cartes lisent [Lister les transactions](/fr/enrichment/reference/list-transactions), filtrées par `status`, `receiptStatus` ou `clientReference`, et [Lister les événements webhook](/fr/enrichment/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.
+- Les plateformes de cartes lisent [Lister les transactions](/fr/enrichment/reference/list-transactions), filtrées par `status` ou `clientReference`, et [Lister les événements webhook](/fr/enrichment/reference/list-events) pour chaque livraison, ses tentatives et le dernier code de statut de votre point de terminaison.

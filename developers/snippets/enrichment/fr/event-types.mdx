@@ -2,6 +2,7 @@
 
 | Événement | Quand |
 | --- | --- |
-| [`receipt.completed`](/fr/enrichment/reference/event-receipt-completed) | Une transaction `PENDING` a atteint un statut final. N’est pas envoyé quand la réponse à l’envoi de la transaction l’a déjà indiqué. Si elle est `FOUND`, elle contient le reçu complet. |
-| [`receipt.updated`](/fr/enrichment/reference/event-receipt-updated) | La source a envoyé une nouvelle version du reçu : un remboursement, un échange, une correction, une livraison ou un changement d’abonnement. L’événement la contient au complet. |
-| [`receipt.revoked`](/fr/enrichment/reference/event-receipt-revoked) | La source a retiré le reçu. Supprimez votre copie. |
+| [`receipt.found`](/fr/enrichment/reference/event-receipt-found) | Le reçu d’une transaction `PENDING` a été trouvé. La transaction porte le reçu complet et ce qu’il a coûté : aucun autre appel n’est nécessaire. N’est pas envoyé quand la réponse à votre requête le contenait déjà. |
+| [`receipt.not_found`](/fr/enrichment/reference/event-receipt-not-found) | La recherche d’une transaction `PENDING` s’est terminée sans reçu. `status` dit comment : `NOT_FOUND`, `MULTIPLE_FOUND` quand plusieurs ventes correspondent, ou `FAILED`; `reason` dit pourquoi. Rien n’est facturé. N’est pas envoyé quand la réponse à votre requête l’a déjà indiqué. |
+| [`receipt.updated`](/fr/enrichment/reference/event-receipt-updated) | Un reçu que vous avez a changé : un remboursement, un échange ou une correction. La transaction porte le reçu complet tel qu’il est maintenant; remplacez le vôtre. |
+| [`receipt.revoked`](/fr/enrichment/reference/event-receipt-revoked) | La source a retiré un reçu que vous avez : mauvaise correspondance, ou reprise par le marchand. La transaction est `REVOKED` et n’a plus de reçu. N’utilisez plus le vôtre. |

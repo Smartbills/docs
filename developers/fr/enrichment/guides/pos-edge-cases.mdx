@@ -1,0 +1,107 @@
+---
+title: 'Cas particuliers en point de vente'
+description: 'Comment une source de reçus répond pour les ventes hors ligne, les retours sans reçu, les cartes-cadeaux, l’arrondi, les échanges et les annulations.'
+---
+
+Pour les sources de reçus. La plupart des ventes sont simples. Cette page couvre les autres. Les règles générales sont dans les [règles d’appariement](/fr/enrichment/guides/matching-rules) et le [guide des champs du reçu](/fr/enrichment/guides/receipt-fields).
+
+| Cas | Que faire |
+| --- | --- |
+| L’addition est encore ouverte | Répondez `NOT_READY`. |
+| Le magasin ou le terminal était hors ligne | Répondez `NOT_READY` jusqu’à sa synchronisation. |
+| Retour sans le reçu d’origine | Renvoyez le reçu du retour lui-même, avec des montants négatifs. |
+| Payé en partie par carte-cadeau | Listez les deux paiements. La carte-cadeau est `EXTERNAL`. |
+| Comptant arrondi à 5 cents | Gardez un `total` exact. N’arrondissez que le paiement comptant. |
+| Annulée avant la recherche | Répondez `VOIDED`. |
+| Annulée après l’envoi du reçu | [Retirez le reçu](/fr/enrichment/reference/withdraw-receipt). |
+
+## Ventes hors ligne
+
+Un terminal qui a perdu sa connexion téléverse ses ventes plus tard. Une recherche peut arriver avant.
+
+`NO_MATCHING_SALE` termine la recherche : ne l’utilisez pas tant que des ventes peuvent manquer. Quand le magasin, ou le terminal de `merchant.acceptor.terminalId`, ne s’est pas synchronisé depuis `transactedAt`, répondez :
+
+```json
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 3600 }
+```
+
+Smartbills redemande après `retryAfterSeconds`, jusqu’à l’échéance de la transaction, 72 heures par défaut. Une fois tout téléversé, répondez comme d’habitude. Si vous ne pouvez pas savoir qu’un magasin est hors ligne, répondez `NO_MATCHING_SALE` : la plateforme de cartes peut mettre sa transaction à jour une fois réglée, et vous recevez alors une nouvelle recherche.
+
+Mettez dans `date` l’heure de la vente, pas celle du téléversement.
+
+## Retours sans le reçu d’origine
+
+Quand vous connaissez la vente d’origine, un retour est un remboursement : il va dans `refunds[]` du reçu de cette vente.
+
+Sinon, le retour est son propre reçu. Le client n’avait pas de reçu, ou la vente est trop ancienne. Donnez-lui son propre `id`, mettez ses montants en négatif et gardez des quantités positives :
+
+```json Un chandail retourné sans son reçu
+{
+  "id": "rcpt_return_77",
+  "date": "2026-11-20T12:05:00-05:00",
+  "merchant": { "name": "Example Shop" },
+  "lineItems": [
+    { "id": "li_1", "name": "Chandail de laine, M", "type": "PRODUCT", "quantity": "1", "price": { "amount": "-80.00", "currency": "CAD" }, "subTotal": { "amount": "-80.00", "currency": "CAD" }, "totalTaxes": { "amount": "-11.98", "currency": "CAD" }, "total": { "amount": "-91.98", "currency": "CAD" } }
+  ],
+  "taxes": [
+    { "name": "TPS", "rate": "5", "total": { "amount": "-4.00", "currency": "CAD" }, "taxIncluded": false },
+    { "name": "TVQ", "rate": "9.975", "total": { "amount": "-7.98", "currency": "CAD" }, "taxIncluded": false }
+  ],
+  "payments": [
+    { "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+  ],
+  "subTotal": { "amount": "-80.00", "currency": "CAD" },
+  "totalTaxes": { "amount": "-11.98", "currency": "CAD" },
+  "total": { "amount": "-91.98", "currency": "CAD" }
+}
+```
+
+La recherche porte `direction` `CREDIT` et un montant positif, `91.98`.
+
+- **Remboursé sur une autre carte.** Les quatre derniers chiffres du crédit ne sont pas ceux du paiement de la vente, et la carte appartient peut-être à quelqu’un d’autre. Répondez `NO_MATCHING_SALE`.
+- **Remboursé comptant ou en crédit en magasin.** Aucune carte n’est créditée, donc aucune recherche n’arrive. Envoyez quand même la nouvelle version du reçu de la vente, avec le remboursement dans `refunds[]` et sans `paymentIndex`.
+
+## Cartes-cadeaux et autres modes de paiement
+
+- **Une carte-cadeau est vendue.** C’est une ligne de type `GIFT_CARD`. Elle n’a en général aucune taxe : envoyez une liste `taxes` vide si rien d’autre n’a été vendu.
+- **Une carte-cadeau sert à payer.** C’est un paiement de type `EXTERNAL`, comme un crédit en magasin ou des points. N’envoyez jamais son numéro.
+
+```json 23.00 payés avec une carte-cadeau de 10.00 et une carte
+{
+  "payments": [
+    { "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+  ]
+}
+```
+
+La transaction est de 13,00 : `match.paymentIndex` est donc `1`. Le `total` du reçu reste 23,00.
+
+Comparez la transaction au paiement par carte, pas au total de la vente. Une vente payée entièrement par carte-cadeau n’est jamais cherchée.
+
+## Arrondi
+
+- **Lignes et taxes.** Envoyez les montants imprimés. Smartbills accepte un écart d’au plus 0,02 entre `total` et `subTotal`, moins `totalDiscounts`, plus `totalTaxes`, `totalTip` et `totalFees`. Au-delà, il refuse le reçu avec `TOTALS_MISMATCH`.
+- **Taxe par ligne ou par reçu.** Les deux conviennent. `taxes[]` contient ce que le magasin a facturé pour chaque taxe.
+- **Comptant.** Au Canada, c’est le paiement comptant qui est arrondi à 5 cents, pas la vente. Gardez un `total` de 23,02 et envoyez un paiement de 23,00.
+
+## Échanges
+
+Un échange va dans `exchanges[]` du reçu d’origine, avec la `difference`. Les `payments[]` et le `total` de la vente ne changent pas.
+
+| Différence | Ce que la plateforme de cartes peut envoyer | À comparer avec |
+| --- | --- | --- |
+| Positive : le client a payé plus | Une transaction du montant de la différence | `difference` |
+| Nulle | Rien | |
+| Négative : de l’argent a été rendu | Un `CREDIT` du montant de la différence | `difference`, sans son signe |
+
+Mettez dans le `paymentIndex` de l’échange, et dans le `match.paymentIndex` de votre réponse, le paiement d’origine fait avec cette carte.
+
+## Annulations
+
+- **Avant la recherche.** Répondez `NOT_FOUND` avec `VOIDED`.
+- **Après avoir répondu `FOUND`.** Le client n’a jamais été débité, donc le reçu doit disparaître : [retirez-le](/fr/enrichment/reference/withdraw-receipt). Chaque plateforme de cartes qui le détient reçoit `receipt.revoked` et supprime sa copie.
+- **Un article annulé avant le paiement.** Omettez-le. Le reçu montre ce qui a été vendu.
+- **Annulée après le règlement du paiement.** C’est un remboursement, pas une annulation : envoyez une nouvelle version avec `refunds[]`.
+
+Un retrait est définitif. Si vous ne savez pas encore si le débit sera réglé, attendez la réponse de votre processeur.

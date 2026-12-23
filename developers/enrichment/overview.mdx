@@ -2,7 +2,6 @@
 title: 'How the Enrichment API works'
 sidebarTitle: 'How it works'
 description: 'Itemized receipts for card and bank transactions, straight from the point of sale that issued them.'
-noindex: true
 ---
 
 import Environments from '/snippets/enrichment/en/environments.mdx';
@@ -25,14 +24,9 @@ sequenceDiagram
         SB-->>CP: 200, FOUND with the receipt
     else Sale not final yet, or slow source
         SB-->>CP: 202, PENDING
-        SB->>CP: receipt.completed webhook, later
+        SB->>CP: receipt.found webhook, later
     end
     Note over CP: Store the receipt
-    Note over SB: Delete its copy after 72 hours
-    opt The sale changes within 180 days
-        RS->>SB: PUT the new version of the receipt
-        SB->>CP: receipt.updated webhook
-    end
 ```
 
 ## Who does what
@@ -40,7 +34,7 @@ sequenceDiagram
 | Role | Who they are | What they build |
 | --- | --- | --- |
 | Card platform | Card issuers, processors and expense platforms. | Send transactions from their own records, receive the receipt in the answer or by webhook, and store it. |
-| Smartbills | The service between them. | Routes each transaction to the receipt source that registered the merchant, checks the receipt, delivers it and deletes its copy. |
+| Smartbills | The service between them. | Routes each transaction to the receipt source that registered the merchant, checks the receipt and delivers it. |
 | Receipt source | Point-of-sale systems, and every other system that issues receipts: hotel and property systems, car rental systems, ride apps, airlines and booking platforms, online shops. | Host a search endpoint, register their merchants' routing values, and send the new versions of the receipts they returned. |
 
 ## How a search works
@@ -56,13 +50,10 @@ sequenceDiagram
     The source applies [Smartbills' matching rules](/enrichment/guides/matching-rules) and answers with the full itemized receipt, or says why it can't.
   </Step>
   <Step title="Smartbills delivers the receipt">
-    Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds or less. Otherwise it answers `202` with the transaction `PENDING`, and sends the result in a signed [`receipt.completed`](/enrichment/reference/event-receipt-completed) webhook. [Get a transaction](/enrichment/reference/get-transaction) returns the same transaction for reconciliation.
+    Smartbills validates the receipt and returns it in the answer, `200`, when that takes about 4 seconds or less. Otherwise it answers `202` with the transaction `PENDING`, and sends the result in a signed webhook, [`receipt.found`](/enrichment/reference/event-receipt-found) or [`receipt.not_found`](/enrichment/reference/event-receipt-not-found). [Get a transaction](/enrichment/reference/get-transaction) returns the same transaction for reconciliation.
   </Step>
   <Step title="The card platform stores it">
-    Smartbills keeps a copy for 72 hours, in case the card platform missed it, then deletes it. The card platform can [delete it](/enrichment/reference/delete-receipt) sooner.
-  </Step>
-  <Step title="The receipt stays up to date">
-    For 180 days, the source sends each new version of the receipt, after a refund, an exchange or a correction, or [withdraws](/enrichment/reference/withdraw-receipt) it. The card platform gets the full new receipt by webhook. See [receipt updates](/enrichment/guides/receipt-updates).
+    Store the receipt with your transaction, and use `match.confidence` to decide how to attach it.
   </Step>
 </Steps>
 
@@ -70,7 +61,7 @@ sequenceDiagram
 
 - **The receipt comes back in real time when it can.** When the sale isn't final or its source is slow, the result comes by signed webhook instead. You get it one way or the other, never both.
 - **Transactions are sent automatically.** Card platforms send transactions from their own records, for example when a transaction posts. A request never carries free text or other input from the cardholder, and is never sent because a cardholder asked a question or tapped a button.
-- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers, and each receipt for 72 hours at most. After that it keeps the transaction, without what was bought, to deliver updates and withdrawals for 180 days.
+- **Smartbills keeps as little as it can.** All sales data stays with the source. Smartbills holds the routing values each source registers and the IDs of the products it sells, never who bought them.
 - **Sources report only what matters.** A source sends updates for the receipts it returned, never for its other sales, and is never told who has them.
 - **Nobody guesses.** When more than one sale fits, the answer is `MULTIPLE_FOUND` with a count and no receipt. A wrong receipt sent to someone else's bank is the one failure with no remedy.
 - **Card platforms never learn which source served a merchant**, the source's merchant ID, or that a merchant opted out. All of those reach them as `NOT_ROUTABLE`.

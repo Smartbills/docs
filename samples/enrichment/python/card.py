@@ -41,8 +41,8 @@ transaction = smartbills.transactions.find_receipt(
 
 receipt = transaction.get("receipt")
 if transaction["status"] == "FOUND" and receipt:
-    store(transaction["id"], receipt["content"])
-# PENDING: the result arrives in a receipt.completed webhook.
+    store(transaction["id"], receipt)
+# PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
 # [end findReceipt]
 
 # [start findReceipts]
@@ -72,21 +72,35 @@ for transaction in page["data"]:
 
 # [start getTransaction]
 transaction = smartbills.transactions.get_by_id("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-print(transaction["status"], transaction.get("receipt"))
+print(transaction["status"], transaction.get("cost"), transaction.get("receipt"))
 # [end getTransaction]
+
+# [start updateTransaction]
+# The transaction settled, tip included: send it whole, as you know it now.
+transaction = smartbills.transactions.update(
+    "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F",
+    {
+        "type": "CARD",
+        "amounts": {"total": {"amount": "27.61", "currency": "CAD"}},
+        "transactedAt": "2026-11-14T19:42:00-05:00",
+        "settledDate": "2026-11-16",
+        "merchant": {"acceptor": {"id": "000441234567", "descriptor": "SQ *EXAMPLE BISTRO MTL"}},
+        "card": {"brand": "VISA", "first6": "424242", "last4": "4242"},
+        "references": {"acquirerReferenceNumber": "74537606319123456789012"},
+    },
+)
+print(transaction["status"])  # PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+# [end updateTransaction]
 
 # [start getReceipt]
 receipt = smartbills.transactions.get_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
-print(receipt["content"])
-
-# The same receipt as a PDF:
-Path("receipt.pdf").write_bytes(smartbills.transactions.get_receipt_pdf("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"))
+print(receipt["lineItems"], receipt.get("attachment"))
 # [end getReceipt]
 
-# [start deleteReceipt]
-# Pass the version you stored: a newer one is never deleted unseen.
-smartbills.transactions.delete_receipt("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", 1)
-# [end deleteReceipt]
+# [start cancelTransaction]
+# Stops the search, for example when the authorization was reversed.
+smartbills.transactions.cancel("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F")
+# [end cancelTransaction]
 
 # [start listEvents]
 page = smartbills.events.list(delivery_status="FAILED", limit=50)

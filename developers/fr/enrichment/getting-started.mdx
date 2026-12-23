@@ -1,7 +1,6 @@
 ---
 title: 'Pour commencer'
 description: 'Les quatre étapes d’une intégration, avec une liste de vérification pour les plateformes de cartes et une pour les sources de reçus.'
-noindex: true
 ---
 
 Toute intégration passe par quatre étapes : découverte, intégration, tests et mise en production. Chaque étape se termine par une liste de vérification; terminez-la avant de passer à la suivante.
@@ -22,7 +21,6 @@ Entendez-vous avec Smartbills sur ce que vous allez construire et sur ce dont ch
     - [ ] Choisissez vos usages : `EXPENSE` pour les rapports de dépenses et la comptabilité, `CARDHOLDER_VIEW` pour les reçus montrés dans une application bancaire ou de carte, `DISPUTE` pour un dossier de litige. Voir les [cas d’usage](/fr/enrichment/use-cases).
     - [ ] Décidez quand votre système envoie les transactions. Ce doit être automatique, à partir de vos données, par exemple à la comptabilisation ou au règlement. Jamais en réponse à une question d’un titulaire.
     - [ ] Faites correspondre vos données de transaction à l’objet transaction de [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt), et comparez-les aux [recommandations de champs](/fr/enrichment/field-recommendations). Plus vous envoyez d’identifiants, plus vous obtenez de reçus.
-    - [ ] Décidez comment un reçu conservé change dans votre système : pendant 180 jours, vous recevez ses remboursements, ses échanges, ses corrections et tout retrait.
     - [ ] Signez l’entente de partenariat et l’entente de traitement des données.
     - [ ] Donnez à Smartbills la clé publique qui signera vos assertions client. Recevez votre identifiant client du bac à sable.
   </Tab>
@@ -47,9 +45,10 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] Obtenez un jeton d’accès avec `private_key_jwt` et les portées `receipts.transactions.write` et `receipts.transactions.read`. Voir l’[authentification](/fr/enrichment/authentication).
     - [ ] Traitez les deux réponses : `200` avec le résultat, et `202`, `PENDING`, dont le résultat arrive par webhook. Prévoyez au moins 10 secondes avant d’abandonner l’appel.
     - [ ] Appelez [Trouver le reçu d’une transaction](/fr/enrichment/reference/find-receipt) depuis votre traitement des transactions, avec votre propre `clientReference` et une `Idempotency-Key` par transaction. Utilisez [Trouver les reçus de 100 transactions au plus](/fr/enrichment/reference/find-receipts) pour un rattrapage.
+    - [ ] [Mettez la transaction à jour](/fr/enrichment/reference/update-transaction) quand elle change avant que son reçu soit trouvé : elle est réglée, un pourboire s’ajoute. Voir le [cycle de vie d’une transaction par carte](/fr/enrichment/guides/card-lifecycle).
     - [ ] Hébergez un point de terminaison de webhook et inscrivez son URL dans la [console développeur](https://developers.smartbills.io) (la page Webhooks de votre intégration) avant d’envoyer des transactions. Conservez le secret de signature, affiché une seule fois.
     - [ ] Vérifiez `X-Smartbills-Signature-V2`, refusez les livraisons de plus de 5 minutes, dédoublonnez sur `X-Smartbills-Event-Id`. Voir [webhooks et événements](/fr/enrichment/guides/webhooks-and-events).
-    - [ ] Conservez le reçu. Smartbills en garde une copie pendant 72 heures; [supprimez-la](/fr/enrichment/reference/delete-receipt) plus tôt si vous préférez. Servez-vous de `match.confidence` pour décider comment rattacher le reçu.
+    - [ ] Conservez le reçu. Servez-vous de `match.confidence` pour décider comment rattacher le reçu.
     - [ ] Traitez chaque statut final : `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` et `CANCELLED`, et chaque [raison](/fr/enrichment/codes-and-formats#raisons-des-transactions).
     - [ ] Traitez `receipt.updated`, qui remplace le reçu conservé, et `receipt.revoked`, qui le supprime.
     - [ ] Faites un rapprochement quotidien avec [Lister les transactions](/fr/enrichment/reference/list-transactions) et [Lister les événements webhook](/fr/enrichment/reference/list-events).
@@ -64,6 +63,7 @@ Développez dans le bac à sable. Il a ses propres identifiants et clés; son UR
     - [ ] Obtenez un jeton d’accès avec les portées `receipts.endpoint.read`, `receipts.endpoint.write`, `receipts.merchants.write`, `receipts.merchants.read`, `receipts.searches.read` et `receipts.receipt_changes.write`.
     - [ ] [Inscrivez votre point de terminaison](/fr/enrichment/reference/put-endpoint). Smartbills le vérifie avant de l’accepter.
     - [ ] Inscrivez vos marchands avec [Créer ou remplacer un marchand](/fr/enrichment/reference/put-merchant), le [lot](/fr/enrichment/reference/batch-merchants) ou une [importation](/fr/enrichment/reference/create-merchant-import). Appliquez les retraits dans les 24 heures.
+    - [ ] Décidez comment répondre pour les ventes hors ligne, les retours sans reçu, les cartes-cadeaux et les annulations. Voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases).
     - [ ] Quand une vente suivie change, [envoyez la nouvelle version](/fr/enrichment/reference/update-receipt); quand son reçu est erroné, [retirez-le](/fr/enrichment/reference/withdraw-receipt). Voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
     - [ ] Restez sous les limites de débit : 100 mises à jour de reçus par seconde, pointes de 200, et 20 requêtes par seconde, pointes de 40, sur les autres points de terminaison.
   </Tab>
@@ -97,13 +97,13 @@ L’accès en production s’ouvre une fois approuvé par Smartbills et, pour un
     - [ ] Recevez vos identifiants de production et inscrivez votre URL de webhook de production dans la console pour obtenir son secret. Les clés de production diffèrent de celles du bac à sable.
     - [ ] Commencez par une montée progressive convenue avec Smartbills, par exemple un programme de cartes, puis tous.
     - [ ] Surveillez votre part de `FOUND`, `NOT_ROUTABLE` et `FAILED`.
-    - [ ] Abonnez-vous au journal des modifications et à la page d’état.
+    - [ ] Abonnez-vous à la [page d’état](https://smartbills.statuspage.io) et suivez l’[historique des versions](/fr/enrichment/release-history).
   </Tab>
   <Tab title="Source de reçus">
     - [ ] Inscrivez votre point de terminaison et vos marchands de production.
     - [ ] Commencez par une montée progressive convenue avec Smartbills, un groupe de marchands puis tous, en surveillant la latence, les erreurs et le taux d’appariement.
     - [ ] Gardez votre point de terminaison du bac à sable actif, avec des données de test seulement, pour les tests de non-régression.
-    - [ ] Annoncez les arrêts planifiés 72 heures à l’avance et signalez les incidents à l’équipe de garde de Smartbills dans l’heure.
-    - [ ] Abonnez-vous au journal des modifications et à la page d’état. Passez à une nouvelle version de l’API dans les 6 mois suivant un avis de dépréciation.
+    - [ ] Annoncez les arrêts planifiés 72 heures à l’avance et signalez les incidents dans l’heure, dans les deux cas à [support@smartbills.ca](mailto:support@smartbills.ca).
+    - [ ] Abonnez-vous à la [page d’état](https://smartbills.statuspage.io) et suivez l’[historique des versions](/fr/enrichment/release-history). Passez à une nouvelle version de l’API dans les 6 mois suivant un avis de dépréciation.
   </Tab>
 </Tabs>

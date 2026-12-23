@@ -15,15 +15,15 @@
 | `MERCHANT_NOT_FOUND` | 404 | No such merchant for this receipt source. | Check the merchant ID: it is case-sensitive and URL-encoded. |
 | `IMPORT_NOT_FOUND` | 404 | No such import for this receipt source. | Check the import ID returned when you created the import. |
 | `ENDPOINT_NOT_REGISTERED` | 404 | The receipt source has no endpoint yet. | Register your endpoint with PUT /v1/endpoint first. |
-| `FORMAT_NOT_AVAILABLE` | 406 | The requested format (PDF) isn't enabled. | Ask for application/json, or ask Smartbills to turn on PDF for your client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | The key was used with a different body. | Use a new key for a different request. Reuse a key only to retry the exact same request. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | The first request with this key is still running. | Wait a moment and retry with the same key. |
-| `CLIENT_REFERENCE_REUSED` | 409 | This clientReference belongs to another transaction you sent. | Send each transaction with its own clientReference. To read the first one, list transactions with that clientReference. |
+| `CLIENT_REFERENCE_REUSED` | 409 | This clientReference belongs to another transaction you sent. | Send each transaction with its own clientReference. To send new details of the first one, update it. |
+| `TRANSACTION_CANCELLED` | 409 | Updating a transaction whose search you stopped. | Nothing to do if you meant to stop. To look for the receipt after all, send the transaction with a new clientReference. |
 | `WEBHOOK_NOT_REGISTERED` | 409 | Sending a transaction before a webhook is registered for this client. | Register a webhook in the developer console, then send the transaction again with a new idempotency key. |
 | `RECEIPT_NOT_AVAILABLE` | 409 | The transaction has no receipt: it is still pending, or ended without one. | Read the transaction. Only a FOUND transaction has a receipt. |
-| `RECEIPT_VERSION_MISMATCH` | 409 | Deleting a receipt with a version that isn't the current one. | A newer version arrived. Store it, then delete with its receipt.version. |
+| `TRANSACTION_ENDED` | 409 | Cancelling a transaction whose search already ended. | Nothing to stop. Read the transaction to see how its search ended. |
 | `IMPORT_STATE_CONFLICT` | 409 | Upload, confirm or cancel in the wrong import state. | Read the import and act on its current status. |
-| `RECEIPT_GONE` | 410 | You deleted the receipt, the source withdrew it, or it can no longer be asked for. | Read the transaction: receipt.status says why. When it is REVOKED, delete your stored copy too. |
+| `RECEIPT_GONE` | 410 | The source withdrew the receipt, or can no longer be asked for it. | Read the transaction. When it is REVOKED, stop using the receipt you have. |
 | `PRECONDITION_FAILED` | 412 | If-Match doesn't match the ETag. | Read the resource, take its current ETag and retry with that If-Match. |
 | `PAYLOAD_TOO_LARGE` | 413 | Over a size or item-count limit. | Split the request: 100 transactions or 1,000 merchant operations per batch, 2 GB per import file. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Wrong Content-Type for the endpoint. | Send application/json, or the Content-Type in upload.headers for an import file. |

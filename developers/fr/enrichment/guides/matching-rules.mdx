@@ -1,7 +1,6 @@
 ---
 title: 'Règles d’appariement de Smartbills'
 description: 'Comment une source décide à quelle vente une transaction appartient, et à quel point l’appariement est sûr.'
-noindex: true
 ---
 
 Pour les sources de reçus. L’appariement décide à quelle vente appartient une transaction. Il se fait dans le seul marchand vers lequel Smartbills a acheminé la recherche, avec les mêmes règles pour chaque source : les plateformes de cartes obtiennent ainsi la même réponse, peu importe où le titulaire a payé.
@@ -94,6 +93,20 @@ function found(rule, sale, tx) {
 
 Les fonctions appelées représentent votre propre code. Une règle d’indices suivante qui ne trouve aucun des candidats ne les restreint pas; les candidats restent les mêmes.
 
+## À quoi ressemble chaque identifiant
+
+| Champ | Format habituel | Exemple |
+| --- | --- | --- |
+| `references.networkTransactionId` | Visa et American Express : 15 chiffres. Mastercard : une référence de 9 caractères, souvent suivie de la date, `MMJJ`. | `582913374610218` |
+| `references.acquirerReferenceNumber` (ARN) | 23 chiffres. Connu une fois le paiement compensé. | `74537606319123456789012` |
+| `references.retrievalReferenceNumber` (RRN) | 12 lettres ou chiffres, sur la plupart des relevés de terminal. | `631812345678` |
+| `authorizations[].code` | 6 lettres ou chiffres. | `A1B2C3` |
+| `merchant.acceptor.id` (MID) | Jusqu’à 15 lettres ou chiffres. | `000441234567` |
+| `merchant.acceptor.terminalId` | Jusqu’à 8 lettres ou chiffres. | `T0012` |
+
+- Conservez-les en texte, exactement comme votre processeur les donne, zéros du début compris.
+- Chaque processeur les nomme à sa façon dans ses rapports. Dans le doute, demandez au vôtre les champs ISO 8583 : 37 pour le RRN, 38 pour le code d’autorisation, 41 pour le terminal, 42 pour le MID.
+
 ## Ce qui compte comme égal
 
 | Sujet | Règle |
@@ -111,10 +124,10 @@ Les fonctions appelées représentent votre propre code. Une règle d’indices 
     Les restaurants autorisent le montant avant pourboire et règlent le montant avec pourboire. Les deux concordent : le total avant pourboire de la vente égale l’autorisation, et son total égale le montant réglé. Si le pourboire est encore ouvert, répondez `NOT_FOUND` avec `NOT_READY` et un `retryAfterSeconds`.
   </Accordion>
   <Accordion title="Paiements fractionnés">
-    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise, quatre derniers chiffres et date, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
+    Appariez le paiement, renvoyez le reçu complet et mettez dans `match.paymentIndex` le paiement apparié de `receipt.payments[]`. Smartbills vérifie que ce paiement concorde avec la transaction en montant, devise et quatre derniers chiffres, et refuse le reçu avec `PAYMENT_MISMATCH` sinon.
   </Accordion>
   <Accordion title="Remboursements">
-    Une transaction avec `direction` `CREDIT` est un remboursement. Appariez le remboursement dans la vente d’origine et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`.
+    Une transaction avec `direction` `CREDIT` est un remboursement. Comparez sa date et son montant au remboursement, pas à la vente, et renvoyez le reçu de la vente tel qu’il est maintenant, remboursement compris dans `refunds[]`. Pour un retour qui n’est lié à aucune vente, voir les [cas particuliers en point de vente](/fr/enrichment/guides/pos-edge-cases#retours-sans-le-reçu-d’origine).
   </Accordion>
   <Accordion title="Séjours et locations">
     Un folio ou un contrat de location peut porter plusieurs autorisations : arrivée, incrémentales, départ. Appariez sur le folio ou le contrat (`MERCHANT_REFERENCE`) et renvoyez-le tel qu’il est. La fenêtre de dates est le séjour ou la location, plus 2 jours.

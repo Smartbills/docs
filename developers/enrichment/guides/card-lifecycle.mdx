@@ -1,0 +1,99 @@
+---
+title: 'Card transaction lifecycle'
+description: 'What to send when a card transaction is authorized, cleared, tipped, captured in parts, reversed or refunded.'
+---
+
+For card platforms. A card transaction changes between the tap and the statement. This page says what to send at each step, and what comes back.
+
+## When to send
+
+Send each transaction once it posts. Its amount is final, the tip is in it, and most identifiers are there: that is when a match is most certain.
+
+If you want the receipt sooner, send it when it is authorized, then [update it](/enrichment/reference/update-transaction) when it clears.
+
+| What happens | What you do | What you get |
+| --- | --- | --- |
+| Authorized | Optional: [send it](/enrichment/reference/find-receipt) with the authorized amount. | The receipt if the sale is final, otherwise `PENDING`. |
+| Cleared | [Update it](/enrichment/reference/update-transaction), or send it if you did not before. | A new search, unless the receipt was already found. |
+| Tip added | The same: the cleared amount includes the tip. | The receipt with its tip. |
+| One more authorization | Update it, with every authorization in `authorizations[]`. | A new search with the new details. |
+| Captured in several parts | Send one transaction per capture. | The same receipt for each, with a different `match.paymentIndex`. |
+| Reversed, never cleared | [Cancel the transaction](/enrichment/reference/cancel-transaction) while it is `PENDING`. | `CANCELLED`. |
+| Refunded | Nothing, or send the credit as its own transaction. | `receipt.updated`, or the sale's receipt with the refund in it. |
+
+## Update a transaction
+
+Send the whole transaction as you know it now. Smartbills erases what you sent as soon as a search ends, so there is nothing to merge a part into.
+
+```bash
+curl -X PUT "$SMARTBILLS_BASE_URL/v1/transactions/txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F" \
+  -H "Authorization: Bearer $SMARTBILLS_TOKEN" \
+  -H "Smartbills-Version: 2027-01-15" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction": {
+      "type": "CARD",
+      "amounts": { "total": { "amount": "27.61", "currency": "CAD" } },
+      "transactedAt": "2026-11-14T19:42:00-05:00",
+      "settledDate": "2026-11-16",
+      "authorizations": [ { "type": "INITIAL", "code": "A1B2C3", "amount": { "amount": "23.00", "currency": "CAD" } } ],
+      "merchant": { "acceptor": { "id": "000441234567", "terminalId": "T0012", "descriptor": "SQ *EXAMPLE BISTRO MTL" } },
+      "card": { "brand": "VISA", "first6": "424242", "last4": "4242" },
+      "references": { "acquirerReferenceNumber": "74537606319123456789012" }
+    }
+  }'
+```
+
+| Status before | What the update does |
+| --- | --- |
+| `PENDING` | The search starts over with the new details. The same details again change nothing. |
+| `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` | Smartbills searches again. Send the same details to simply try again. |
+| `FOUND` | Nothing. You get the transaction back with its receipt, so you can send every clearing without checking first. |
+| `CANCELLED` | `409` with `TRANSACTION_CANCELLED`. You stopped the search. |
+
+- The ID and the `clientReference` stay the same, and so do `purpose` and `locale`.
+- The answer is the same as for a new transaction: `200` with the result, or `202` with `PENDING` and a webhook later. Expect one result per search.
+- A new search has a new `deadlineAt`: 72 hours, or up to 7 days if you ask.
+- A transaction that ended without a receipt can be updated for 30 days.
+
+## Tips
+
+A restaurant authorizes the amount before the tip and clears the amount with it. Put the cleared amount in `amounts.total` and the first one in `authorizations[]`. Both help the match.
+
+Sent at authorization, the transaction usually stays `PENDING` with `NOT_READY` until the restaurant closes the bill. The receipt you then get has its tip, whether or not you updated the transaction.
+
+## Hotels, rentals and other growing authorizations
+
+Send every authorization in `authorizations[]`: `INITIAL`, then each `INCREMENTAL` one. A stay can last longer than the 7-day limit of `deadlineAt`. Send the transaction when it posts, at check-out, or update it then: the update starts a new search.
+
+## Partial captures and split shipments
+
+An online shop authorizes 100.00 once, ships in two boxes and captures 60.00, then 40.00. Your cardholder has two transactions for one purchase.
+
+1. Send each capture as its own transaction, with its own `clientReference` and its own amount in `amounts.total`.
+2. Put the one authorization, 100.00, in `authorizations[]` of both.
+3. Both can end `FOUND` with the same receipt: the same `receipt.id`. `match.paymentIndex` says which entry of `payments[]` is the capture you sent.
+
+<Warning>
+Do not expense the receipt's `total` twice. When two transactions have the same `receipt.id`, book `payments[match.paymentIndex].total` for each.
+</Warning>
+
+When only a part is captured and the rest never ships, send the captured amount in `amounts.total`. The shop returns the sale as it now stands.
+
+## Reversals
+
+A reversed authorization never clears, so there is nothing to expense.
+
+- Still `PENDING`: call [Cancel a transaction](/enrichment/reference/cancel-transaction). The search stops and the transaction becomes `CANCELLED`. It never touches the payment.
+- Already `FOUND`: drop the receipt on your side. If the shop voided the sale, you also get `receipt.revoked`.
+- Reversed in part: update the transaction with the amount that is left.
+
+## Refunds
+
+A refund comes to you in `receipt.updated`, in the `refunds[]` of the sale's receipt. You do not have to send anything.
+
+You can also send the credit on the statement as its own transaction, for example when you never had the purchase:
+
+- Set `direction` to `CREDIT` and keep the amount positive.
+- You get the receipt of the original sale. Your credit is the entry of `refunds[]` on `match.paymentIndex` with the same amount.
+- A return the shop did not tie to a sale comes back as [its own receipt](/enrichment/guides/pos-edge-cases#returns-without-the-original-receipt), with negative amounts.

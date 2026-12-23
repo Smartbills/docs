@@ -1,7 +1,6 @@
 ---
 title: 'Register merchants'
 description: 'Register what the card network shows about each merchant, one at a time, in batches or with imports.'
-noindex: true
 ---
 
 For receipt sources. Smartbills routes a transaction to you only if you registered the merchant. You register what the card network already shows about each merchant, and nothing else: no merchant name, street address or owner.
@@ -31,6 +30,7 @@ Register every merchant you serve, not only volunteers. Each merchant has one or
 | --- | --- |
 | `merchantId` (path) | Your own merchant ID, up to 128 characters, case-sensitive, URL-encoded. It comes back as `transaction.merchant.id` in every search. `batch` and `imports` are reserved. |
 | `status` | `ACTIVE`, the default for every merchant, or `OPTED_OUT`. An opted-out merchant stays registered so your next sync does not add it back. |
+| `optedOutPurposes[]` | The uses an `ACTIVE` merchant refuses: `EXPENSE`, `CARDHOLDER_VIEW` or `DISPUTE`. Leave it out when it refuses none. |
 | `countryCode` | ISO 3166-1 alpha-2. Used for data residency and sensitive-category rules. |
 | `acceptors[]` | 1 to 50 entries. Each needs at least one of `id`, `facilitator.subMerchantId` or `descriptors`. |
 | `acceptors[].id` | Card acceptor ID (DE 42). |
@@ -133,15 +133,17 @@ sequenceDiagram
 ```text merchants.ndjson
 {"operation":"UPSERT","id":"MLX0Z8K4QH","merchant":{"status":"ACTIVE","countryCode":"CA","acceptors":[{"id":"000441234567","terminalIds":["T0012"]}]}}
 {"operation":"UPSERT","id":"MLX0Z8K4QJ","merchant":{"status":"OPTED_OUT","countryCode":"CA","acceptors":[{"descriptors":["EXAMPLE CAFE*"]}]}}
+{"operation":"UPSERT","id":"MLX0Z8K4QK","merchant":{"status":"ACTIVE","optedOutPurposes":["DISPUTE"],"countryCode":"CA","acceptors":[{"id":"000441234568"}]}}
 {"operation":"DELETE","id":"MLX0OLD1"}
 ```
 
 ## Opt-outs and sensitive categories
 
 - A merchant can opt out in your settings or on request. Apply it within 24 hours by setting `status` to `OPTED_OUT`. Do not delete the merchant: a deleted merchant comes back on your next sync.
+- A merchant can refuse only some uses. Keep it `ACTIVE` and list them in `optedOutPurposes`, within 24 hours too: a shop that refuses `DISPUTE` still sends receipts for expenses and banking apps. Smartbills then sends you no search for that use. Until your change is in, answer such a search `NOT_FOUND` with `NO_MATCHING_SALE`, not `MERCHANT_OPTED_OUT`, which opts the merchant out of everything.
 - A search for an opted-out merchant you have not updated yet answers `NOT_FOUND` with `MERCHANT_OPTED_OUT`; Smartbills marks the merchant opted out.
 - Sensitive categories are excluded by default unless the merchant opts in: medical and dental (MCC 8011 to 8099), pharmacies (5912), counselling and social services (8351, 8398), legal services (8111), dating (7273), gambling (7995) and adult content.
-- Card platforms never learn that a merchant opted out or was excluded. They see `NOT_ROUTABLE`.
+- Card platforms never learn that a merchant opted out, of everything or of one use, or was excluded. They see `NOT_ROUTABLE`.
 
 ## Removing a merchant
 

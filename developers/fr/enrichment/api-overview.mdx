@@ -30,6 +30,35 @@ La version de l’API est une date, envoyée dans l’en-tête `Smartbills-Versi
 
 Les erreurs suivent la RFC 9457 (`application/problem+json`). Fiez-vous à `code` : chaque valeur figure dans [Codes et formats](/fr/enrichment/codes-and-formats). [Obtenir un jeton d’accès](/fr/enrichment/reference/create-access-token) fait exception : il renvoie des erreurs OAuth.
 
+## Ce sur quoi vous pouvez compter
+
+| Sujet | En bref | Détails |
+| --- | --- | --- |
+| Webhooks | Livrés au moins une fois, parfois dans le désordre. Réessayés pendant 72 heures, et vous pouvez renvoyer un événement. | [Webhooks et événements](/fr/enrichment/guides/webhooks-and-events) |
+| Idempotence | Un `POST` renvoyé avec la même clé n’est exécuté qu’une fois. | [Idempotence](/fr/enrichment/conventions#idempotence) |
+| Limites de débit | 100 requêtes par seconde pour les transactions, 20 pour le reste. `429` porte `Retry-After`. | [Limites de débit](/fr/enrichment/conventions#limites-de-débit) |
+| Versions | Seulement des ajouts dans une même version. 6 mois pour changer quand une version est dépréciée. | [Versions](/fr/enrichment/conventions#versions) |
+| Erreurs | Un `code` stable pour chaque cause, et quoi faire. | [Réessayer, corriger ou arrêter](/fr/enrichment/codes-and-formats#réessayer-corriger-ou-arrêter) |
+| Suivi | Chaque réponse porte un `Smartbills-Request-Id`, et chaque recherche un `searchId`. | [En-têtes](/fr/enrichment/conventions#en-têtes) |
+| Tests | Un résultat fixe pour chaque descripteur de test, et neuf scénarios de conformité pour les sources. | [Tests](/fr/enrichment/testing) |
+
+## Définition OpenAPI
+
+Tout le contrat tient dans un seul fichier OpenAPI 3.1, pour les deux côtés, y compris les webhooks et les points de terminaison qu’une source de reçus héberge. Cette référence est générée à partir de lui.
+
+```bash Le télécharger
+curl -O https://developers.smartbills.io/docs/enrichment/openapi.yaml
+```
+
+Servez-vous-en pour générer des types, des interfaces de serveur et des tests de contrat, ou pour vérifier vos réponses en intégration continue. Par exemple, en TypeScript :
+
+```bash Générer des types
+npx openapi-typescript https://developers.smartbills.io/docs/enrichment/openapi.yaml -o smartbills.d.ts
+```
+
+- `info.version` est la version de l’API, `2027-01-15`. Dans une même version, le fichier ne gagne que des champs facultatifs, des valeurs et des points de terminaison : acceptez les champs inconnus.
+- Les points de terminaison que vous hébergez sont `/receipts/search`, `/receipts/{receiptId}` et `/health`, sur votre propre URL de base.
+
 ## Exemples de code
 
 Chaque opération montre l’appel avec les [SDK](/fr/enrichment/sdks), en six langages. [Configurez le client](/fr/enrichment/authentication#avec-un-sdk) une seule fois; il obtient les jetons et ajoute les en-têtes.

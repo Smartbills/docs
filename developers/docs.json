@@ -106,16 +106,19 @@
                 "pages": [
                   "enrichment/use-cases",
                   "enrichment/field-recommendations",
+                  "enrichment/guides/card-lifecycle",
                   "enrichment/guides/webhooks-and-events"
                 ]
               },
               {
                 "group": "Supply receipts",
                 "pages": [
+                  "enrichment/guides/supply-step-by-step",
                   "enrichment/guides/search-endpoint",
                   "enrichment/guides/verify-smartbills-token",
                   "enrichment/guides/matching-rules",
                   "enrichment/guides/receipt-fields",
+                  "enrichment/guides/pos-edge-cases",
                   "enrichment/guides/register-merchants",
                   "enrichment/guides/receipt-updates"
                 ]
@@ -160,8 +163,9 @@
                       "enrichment/reference/find-receipt",
                       "enrichment/reference/find-receipts",
                       "enrichment/reference/get-transaction",
+                      "enrichment/reference/update-transaction",
                       "enrichment/reference/get-receipt",
-                      "enrichment/reference/delete-receipt"
+                      "enrichment/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -238,7 +242,8 @@
               {
                 "group": "Webhook events",
                 "pages": [
-                  "enrichment/reference/event-receipt-completed",
+                  "enrichment/reference/event-receipt-found",
+                  "enrichment/reference/event-receipt-not-found",
                   "enrichment/reference/event-receipt-updated",
                   "enrichment/reference/event-receipt-revoked"
                 ]
@@ -302,16 +307,19 @@
                 "pages": [
                   "fr/enrichment/use-cases",
                   "fr/enrichment/field-recommendations",
+                  "fr/enrichment/guides/card-lifecycle",
                   "fr/enrichment/guides/webhooks-and-events"
                 ]
               },
               {
                 "group": "Fournir des reçus",
                 "pages": [
+                  "fr/enrichment/guides/supply-step-by-step",
                   "fr/enrichment/guides/search-endpoint",
                   "fr/enrichment/guides/verify-smartbills-token",
                   "fr/enrichment/guides/matching-rules",
                   "fr/enrichment/guides/receipt-fields",
+                  "fr/enrichment/guides/pos-edge-cases",
                   "fr/enrichment/guides/register-merchants",
                   "fr/enrichment/guides/receipt-updates"
                 ]
@@ -356,8 +364,9 @@
                       "fr/enrichment/reference/find-receipt",
                       "fr/enrichment/reference/find-receipts",
                       "fr/enrichment/reference/get-transaction",
+                      "fr/enrichment/reference/update-transaction",
                       "fr/enrichment/reference/get-receipt",
-                      "fr/enrichment/reference/delete-receipt"
+                      "fr/enrichment/reference/cancel-transaction"
                     ]
                   },
                   {
@@ -434,7 +443,8 @@
               {
                 "group": "Événements webhook",
                 "pages": [
-                  "fr/enrichment/reference/event-receipt-completed",
+                  "fr/enrichment/reference/event-receipt-found",
+                  "fr/enrichment/reference/event-receipt-not-found",
                   "fr/enrichment/reference/event-receipt-updated",
                   "fr/enrichment/reference/event-receipt-revoked"
                 ]
@@ -483,6 +493,22 @@
       "destination": "/fr/enrichment/introduction"
     },
     {
+      "source": "/enrichment/reference/delete-receipt",
+      "destination": "/enrichment/reference/cancel-transaction"
+    },
+    {
+      "source": "/fr/enrichment/reference/delete-receipt",
+      "destination": "/fr/enrichment/reference/cancel-transaction"
+    },
+    {
+      "source": "/enrichment/reference/event-receipt-completed",
+      "destination": "/enrichment/reference/event-receipt-found"
+    },
+    {
+      "source": "/fr/enrichment/reference/event-receipt-completed",
+      "destination": "/fr/enrichment/reference/event-receipt-found"
+    },
+    {
       "source": "/receipt-network/guides/receipt-changes",
       "destination": "/enrichment/guides/receipt-updates"
     },
@@ -492,19 +518,19 @@
     },
     {
       "source": "/receipt-network/reference/acknowledge-lookup",
-      "destination": "/enrichment/reference/delete-receipt"
+      "destination": "/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/fr/receipt-network/reference/acknowledge-lookup",
-      "destination": "/fr/enrichment/reference/delete-receipt"
+      "destination": "/fr/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/receipt-network/reference/cancel-lookup",
-      "destination": "/enrichment/reference/delete-receipt"
+      "destination": "/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/fr/receipt-network/reference/cancel-lookup",
-      "destination": "/fr/enrichment/reference/delete-receipt"
+      "destination": "/fr/enrichment/reference/cancel-transaction"
     },
     {
       "source": "/receipt-network/reference/create-lookup",
@@ -524,19 +550,19 @@
     },
     {
       "source": "/receipt-network/reference/event-lookup-completed",
-      "destination": "/enrichment/reference/event-receipt-completed"
+      "destination": "/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/fr/receipt-network/reference/event-lookup-completed",
-      "destination": "/fr/enrichment/reference/event-receipt-completed"
+      "destination": "/fr/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/receipt-network/reference/event-receipt-expired",
-      "destination": "/enrichment/reference/event-receipt-completed"
+      "destination": "/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/fr/receipt-network/reference/event-receipt-expired",
-      "destination": "/fr/enrichment/reference/event-receipt-completed"
+      "destination": "/fr/enrichment/reference/event-receipt-found"
     },
     {
       "source": "/receipt-network/reference/get-lookup",

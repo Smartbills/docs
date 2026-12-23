@@ -1,7 +1,6 @@
 ---
 title: 'Historique des versions'
 description: 'Chaque version de l’API d’enrichissement et ce qu’elle contient.'
-noindex: true
 ---
 
 Chaque version de l’API est une date. Dans une même version, Smartbills n’ajoute que des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
@@ -10,19 +9,19 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 
 **Obtenir des reçus**
 
-- Transactions : en envoyer une ou jusqu’à 100, les obtenir, les lister; obtenir le reçu et le supprimer. `clientReference` est unique par transaction.
+- Transactions : en envoyer une ou jusqu’à 100, les mettre à jour, les annuler, les obtenir, les lister; obtenir le reçu. `clientReference` est unique par transaction.
 - Usages `EXPENSE`, `CARDHOLDER_VIEW` et `DISPUTE`.
 - Reçus dans la réponse quand ils sont prêts en environ 4 secondes, sinon par webhook signé.
-- Événements webhook : `receipt.completed`, `receipt.updated` et `receipt.revoked`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
-- Journal de livraison des webhooks, gardé 13 mois, et renvoi d’un événement.
+- Événements webhook : `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`, signés avec `X-Smartbills-Signature-V2`. URL et secret de webhook inscrits dans la console développeur.
+- Webhooks réessayés pendant 72 heures, journal de livraison gardé 30 jours, et renvoi d’un événement.
 - `match.confidence` sur chaque appariement : `CERTAIN`, `STRONG` ou `LIKELY`.
-- Reçus gardés 72 heures; nouvelles versions, avec remboursements et échanges, et retraits envoyés pendant 180 jours. Après 72 heures, Smartbills redemande le reçu à la source, sur demande.
-- Reçu en PDF avec `Accept: application/pdf`, si activé.
+- `cost` sur chaque transaction dont le reçu a été trouvé.
+- Sur un reçu : identifiants de produit Smartbills, rabais et politique de retour de chaque article, vendeur derrière une application de livraison ou une place de marché, et lien vers le reçu d’origine.
 
 **Fournir des reçus**
 
 - Inscription du point de terminaison avec vérification, les huit recherches de conformité en bac à sable, et état de la certification.
-- Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON en mode `UPSERT` ou `REPLACE` avec confirmation des suppressions importantes.
+- Marchands : créer, remplacer, retirer, lister, lots jusqu’à 1 000, et importations NDJSON en mode `UPSERT` ou `REPLACE` avec confirmation des suppressions importantes. Un marchand peut refuser certains usages avec `optedOutPurposes`.
 - Journal des recherches des 30 derniers jours.
 - Mises à jour de reçus : une nouvelle version d’un reçu, et son retrait, pour les reçus qu’une recherche vous a demandé de suivre.
 - Clés publiques de signature de Smartbills.
@@ -30,7 +29,7 @@ Chaque version de l’API est une date. Dans une même version, Smartbills n’a
 **Points de terminaison que vous hébergez**
 
 - `POST /receipts/search`, `GET /receipts/{receiptId}` et `GET /health`, appelés avec un jeton porteur ES256.
-- Règles d’appariement de Smartbills : quatre règles d’identifiant qui doivent concorder, puis trois règles d’indices. Cinq niveaux de routage. Le format de reçu Smartbills avec blocs sectoriels pour les séjours, vols, locations, courses, livraisons et abonnements.
+- Règles d’appariement de Smartbills : quatre règles d’identifiant qui doivent concorder, puis trois règles d’indices. Cinq niveaux de routage. Le format de reçu Smartbills, toujours avec ses lignes et ses taxes, et des blocs sectoriels pour les séjours, vols, locations, courses, livraisons et abonnements.
 
 **Conventions**
 

@@ -15,15 +15,15 @@
 | `MERCHANT_NOT_FOUND` | 404 | Aucun marchand de ce nom pour cette source. | Vérifiez l’identifiant du marchand : il est sensible à la casse et encodé pour l’URL. |
 | `IMPORT_NOT_FOUND` | 404 | Aucune importation de ce nom pour cette source. | Vérifiez l’identifiant renvoyé à la création de l’importation. |
 | `ENDPOINT_NOT_REGISTERED` | 404 | La source n’a pas encore de point de terminaison. | Inscrivez d’abord votre point de terminaison avec PUT /v1/endpoint. |
-| `FORMAT_NOT_AVAILABLE` | 406 | Le format demandé (PDF) n’est pas activé. | Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client. |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | La clé a déjà servi avec un autre corps. | Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête. |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | La première requête avec cette clé est encore en cours. | Attendez un instant et réessayez avec la même clé. |
-| `CLIENT_REFERENCE_REUSED` | 409 | Ce clientReference appartient à une autre transaction que vous avez envoyée. | Envoyez chaque transaction avec son propre clientReference. Pour lire la première, listez les transactions avec ce clientReference. |
+| `CLIENT_REFERENCE_REUSED` | 409 | Ce clientReference appartient à une autre transaction que vous avez envoyée. | Envoyez chaque transaction avec son propre clientReference. Pour envoyer de nouveaux détails de la première, mettez-la à jour. |
+| `TRANSACTION_CANCELLED` | 409 | Mise à jour d’une transaction dont vous avez arrêté la recherche. | Rien à faire si vous vouliez arrêter. Pour chercher le reçu malgré tout, envoyez la transaction avec un nouveau clientReference. |
 | `WEBHOOK_NOT_REGISTERED` | 409 | Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client. | Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence. |
 | `RECEIPT_NOT_AVAILABLE` | 409 | La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu. | Relisez la transaction. Seule une transaction FOUND a un reçu. |
-| `RECEIPT_VERSION_MISMATCH` | 409 | Suppression d’un reçu avec une version qui n’est pas la version actuelle. | Une version plus récente est arrivée. Conservez-la, puis supprimez avec son receipt.version. |
+| `TRANSACTION_ENDED` | 409 | Annulation d’une transaction dont la recherche est déjà terminée. | Il n’y a rien à arrêter. Relisez la transaction pour voir comment sa recherche s’est terminée. |
 | `IMPORT_STATE_CONFLICT` | 409 | Téléversement, confirmation ou annulation dans le mauvais état d’importation. | Relisez l’importation et agissez selon son statut actuel. |
-| `RECEIPT_GONE` | 410 | Vous avez supprimé le reçu, sa source l’a retiré ou on ne peut plus le demander. | Relisez la transaction : receipt.status indique pourquoi. S’il est REVOKED, supprimez aussi votre copie. |
+| `RECEIPT_GONE` | 410 | La source a retiré le reçu, ou on ne peut plus le lui demander. | Relisez la transaction. Si elle est REVOKED, n’utilisez plus le reçu que vous avez. |
 | `PRECONDITION_FAILED` | 412 | If-Match ne correspond pas à l’ETag. | Relisez la ressource, prenez son ETag actuel et réessayez avec ce If-Match. |
 | `PAYLOAD_TOO_LARGE` | 413 | Une limite de taille ou de nombre d’éléments est dépassée. | Divisez la requête : 100 transactions ou 1 000 opérations de marchands par lot, 2 Go par fichier d’importation. |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Mauvais Content-Type pour ce point de terminaison. | Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation. |

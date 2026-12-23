@@ -1,7 +1,6 @@
 ---
 title: 'Field recommendations'
 description: 'What card platforms should send to be routed and matched, and what a source must put in a receipt.'
-noindex: true
 ---
 
 Most fields are optional, but each one you send makes a match more likely or a receipt more useful. This page says what to send first.
@@ -45,11 +44,11 @@ Send identifiers exactly as you received them. A wrong identifier is worse than 
 ### Get these right
 
 - **Every authorization.** Send all of them in `authorizations[]`: the initial one, incremental ones for hotels and rentals, reauthorizations. The initial authorization usually holds the amount before tip.
-- **The final amount.** `amounts.total` is the settled amount when you have `settledDate`, otherwise the authorized total, in the merchant's currency (DE 4 and DE 49). Put the cardholder's billing amount in `amounts.cardholder` only when it differs (DE 6 and DE 51).
+- **The final amount.** `amounts.total` is the settled amount when you have `settledDate`, otherwise the authorized total, in the merchant's currency (DE 4 and DE 49). If you sent the authorized total, [update the transaction](/enrichment/guides/card-lifecycle) once it settles. Put the cardholder's billing amount in `amounts.cardholder` only when it differs (DE 6 and DE 51).
 - **The time with its offset.** `transactedAt` is the first authorization for a card, or the posting time for a bank line.
 - **Wallet payments.** Put the card's last four in `card.last4` and the wallet token's last four in `card.wallet.last4`.
 - **Cash back.** Put it in `amounts.cashback`. It is already included in `total`.
-- **Refund lines.** Send `direction` `CREDIT`. The source matches the refund within the sale and returns the sale's receipt as it now stands.
+- **Refund lines.** Send `direction` `CREDIT` with a positive amount. The source matches the refund within the sale and returns the sale's receipt as it now stands.
 - **The descriptor as cleared.** Send `descriptor` exactly as the network cleared it, prefixes included.
 - **Location as the network has it.** `postalCode` is the first three characters in Canada and five digits in the US.
 - **Never a full card number.** A value that looks like one is refused with `PAN_DETECTED`.
@@ -62,7 +61,7 @@ For a `BANK` line from a statement, you usually have the amount, the posting dat
 
 | Field | Recommendation |
 | --- | --- |
-| `clientReference` | Always set it to your own transaction ID, a different one for each transaction. It protects you from sending the same one twice, and it is how you reconcile with [List transactions](/enrichment/reference/list-transactions). |
+| `clientReference` | Always set it to your own transaction ID, a different one for each transaction. It protects you from sending the same one twice, and it is how you reconcile with [List transactions](/enrichment/reference/list-transactions). Keep it when the transaction changes: [update the transaction](/enrichment/reference/update-transaction) instead of sending it again. |
 | `purpose` | The real reason. It changes what a receipt may contain. |
 | `locale` | The cardholder's language, such as `fr-CA`. |
 | `deadlineAt` | Leave it out for 72 hours. Shorten it only if a late receipt is useless to you; at most 7 days. |
@@ -73,11 +72,12 @@ Every `FOUND` answer carries the full, itemized receipt. There is no summary for
 
 | Must send | Why |
 | --- | --- |
-| `receiptId`, `orderNumber` | The store's own numbers. You send new versions under the same `receiptId`. |
+| `id`, `orderNumber` | The store's own numbers. You send new versions under the same `id`. |
 | `date` | Sale date and time, with its offset. |
 | `merchant.name` | What the cardholder recognizes. Add `website`, `phoneNumber` and an HTTPS `logo` when you have them. |
 | `location` | The store: name, address, phone number, category code and time zone. |
 | `lineItems[]` | Every line, with `type`, `quantity`, unit `price` and `total`. |
+| `lineItems[].product` | Your ID for the product, and its barcode when it has one, so card platforms recognize it. See [products](/enrichment/guides/receipt-fields#products). |
 | `taxes[]` | Every tax as printed: name, rate, total, whether included, and the tax number when printed. |
 | `payments[]` | Each payment with its `amount`, `tip` and `total`; for a card, the authorization code, entry method, brand and last four. |
 | `subTotal`, `totalTaxes`, `totalTip`, `total`, `taxesIncluded` | The totals, which must add up. |

@@ -1,7 +1,6 @@
 ---
 title: 'Conventions'
 description: 'Versions, en-têtes, limites de débit, nouvelles tentatives, idempotence, pagination, erreurs, montants, dates, identifiants et limites.'
-noindex: true
 ---
 
 Les conventions communes à tous les points de terminaison.
@@ -32,7 +31,6 @@ Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous
 | `Location` | Réponse | L’URL de la transaction envoyée. |
 | `Retry-After` | Réponse | Secondes d’attente, sur `429` et `503`. |
 | `Content-Type` | Les deux | `application/json`; `application/problem+json` pour les erreurs; `application/x-ndjson` ou `application/gzip` pour un fichier d’importation. |
-| `Accept` | Requête | `application/pdf` sur [Obtenir le reçu d’une transaction](/fr/enrichment/reference/get-receipt) pour le reçu en PDF. |
 | `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | Voir l’[authentification](/fr/enrichment/authentication#smartbills-appelle-la-plateforme-de-cartes). |
 
 ## Limites de débit
@@ -57,7 +55,7 @@ Les recherches que Smartbills envoie à une source suivent le `maxRequestsPerSec
 | Une recherche répondue `NOT_FOUND` avec `NOT_READY` | Après `retryAfterSeconds`, de 60 à 86 400; 900 en son absence. |
 | Une recherche en échec : délai dépassé, échec de connexion, `429`, `5xx` ou réponse qui enfreint le contrat | Après 30 secondes, 2 minutes, 10 minutes, 30 minutes, puis chaque heure, jusqu’au `deadlineAt` de la transaction. Chaque tentative réutilise le `searchId`. |
 | Une source de reçus avec 5 recherches en échec de suite | Mise en pause 30 secondes. Une recherche de sondage décide ensuite : une réponse la relance, un nouvel échec double la pause, jusqu’à 5 minutes. Les recherches en pause attendent sans consommer de tentative. |
-| Un webhook sans réponse `2XX` | Après 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures et 24 heures, puis l’événement est marqué `FAILED`. |
+| Un webhook sans réponse `2XX` | Pendant 72 heures : 1 minute, 5 minutes, 15 minutes, 1 heure, 4 heures, 12 heures, 24 heures, 48 heures et 72 heures après la première tentative, puis l’événement est marqué `FAILED`. Chaque tentative est signée de nouveau, avec son propre horodatage. |
 
 ## Idempotence
 
@@ -69,9 +67,9 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir
 - Une nouvelle tentative pendant que la première requête tourne encore répond `409` avec `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Attendez et réessayez avec la même clé.
 - Une clé manquante répond `400` avec `IDEMPOTENCY_KEY_REQUIRED`.
 
-`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Pour réessayer une transaction terminée, utilisez un nouveau `clientReference`. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
+`clientReference` protège la transaction elle-même, aussi longtemps que Smartbills la garde. Renvoyez la même transaction avec la même référence, sous n’importe quelle clé, et vous obtenez la première, même si elle a échoué. Quand la transaction a de nouveaux détails, ou pour chercher de nouveau, [mettez-la à jour](/fr/enrichment/reference/update-transaction) : son identifiant et son `clientReference` restent les mêmes. Une autre transaction avec un `clientReference` déjà utilisé répond `409` avec `CLIENT_REFERENCE_REUSED`.
 
-`PUT` et `DELETE` sont idempotents par nature. La source répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse.
+`PUT` et `DELETE` sont idempotents par nature. La source répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse, sauf après `NOT_READY` : Smartbills redemande alors parce que la vente est peut-être finale.
 
 ## Pagination
 
@@ -106,7 +104,7 @@ Les erreurs suivent la RFC 9457 (`application/problem+json`) dans les deux sens 
 
 - Fiez-vous à `code`, qui est stable. `title` et `detail` s’adressent aux personnes et peuvent changer.
 - `errors` liste chaque champ invalide : `field` est un pointeur JSON dans votre requête, `code` un [code d’erreur de champ](/fr/enrichment/codes-and-formats#erreurs-de-champ).
-- `checks` liste les vérifications sur `ENDPOINT_VERIFICATION_FAILED`, et `receiptStatus` indique la raison sur `RECEIPT_GONE`.
+- `checks` liste les vérifications sur `ENDPOINT_VERIFICATION_FAILED`.
 
 Chaque code est listé dans [codes et formats](/fr/enrichment/codes-and-formats).
 
@@ -135,7 +133,7 @@ Un montant est toujours un objet avec une chaîne décimale et une devise, dans 
 | `imp_` | Une importation de marchands | `imp_01JF40A2B3C4D5E6F7G8H9J0K1` |
 | `evt_` | Un événement webhook | `evt_01JF3ZKA0B1C2D3E4F5G6H7J8K` |
 
-Les identifiants Smartbills sont le préfixe suivi d’un ULID de 26 caractères; ils se trient donc par date de création. Vos propres identifiants voyagent tels quels : `clientReference` (jusqu’à 64 caractères, sensible à la casse, unique par transaction), l’identifiant de marchand de la source (jusqu’à 128 caractères, sensible à la casse, encodé dans les chemins; `batch` et `imports` sont réservés) et le `receiptId` de la source (jusqu’à 64 caractères, sensible à la casse).
+Les identifiants Smartbills sont le préfixe suivi d’un ULID de 26 caractères; ils se trient donc par date de création. Vos propres identifiants voyagent tels quels : `clientReference` (jusqu’à 64 caractères, sensible à la casse, unique par transaction), l’identifiant de marchand de la source (jusqu’à 128 caractères, sensible à la casse, encodé dans les chemins; `batch` et `imports` sont réservés) l’`id` de reçu de la source (jusqu’à 64 caractères, sensible à la casse) et ses identifiants de produit (jusqu’à 128 caractères, sensibles à la casse).
 
 ## Objets imbriqués
 
@@ -171,11 +169,9 @@ L’objet transaction est le même dans les deux sens : les plateformes de carte
 | Lignes par reçu | 1 000 |
 | Réponse de recherche, reçu compris | 1 Mo |
 | Échéance de la recherche | 72 heures par défaut, 7 jours au plus |
-| Reçu gardé par Smartbills | 72 heures, ou jusqu’à ce que vous le supprimiez |
-| Nouvelles versions et retraits d’un reçu | 180 jours après son envoi |
 | Conservation des transactions | 13 mois; 30 jours quand aucun reçu n’a été trouvé |
 | Journal des recherches | 30 jours |
-| Journal de livraison des webhooks | 13 mois, métadonnées seulement |
+| Journal de livraison des webhooks | 30 jours, métadonnées seulement |
 | Délai d’une recherche | 2,5 secondes |
 | Réponse à la vérification d’état | 1 seconde |
 | Cache du JWKS | Jusqu’à 24 heures |

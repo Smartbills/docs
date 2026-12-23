@@ -9,6 +9,23 @@ Smartbills maintient un SDK pour chaque côté de l’API d’enrichissement, et
 Les SDK et les projets de départ sont pour l’instant des dépôts GitHub privés, et ne sont pas encore publiés dans les registres de paquets. Demandez l’accès à votre contact chez Smartbills, puis installez-les à partir du dépôt, à une étiquette de version. Le README de chaque dépôt donne la commande d’installation pour son langage.
 </Note>
 
+## Versions et soutien
+
+Smartbills écrit et maintient les SDK. Ils sont facultatifs : l’API n’utilise que HTTPS et JSON, et son contrat est la [définition OpenAPI](/fr/enrichment/api-overview#définition-openapi).
+
+- Chaque SDK a son propre numéro de version et ses étiquettes, distincts de la version de l’API qu’il suit.
+- Avant la version 1.0, une version mineure comme 0.2 peut renommer des éléments. Fixez la version exacte, et lisez ses changements avant de mettre à niveau.
+- Chaque changement fait rouler les tests du SDK sur ces versions :
+
+| Langage | Testé sur |
+| --- | --- |
+| Node.js | 20, 22, 24 |
+| .NET | 8, 10 |
+| Python | 3.10 à 3.13 |
+| Go | 1.23, 1.24 |
+| Java | 17, 21 |
+| PHP | 8.1 à 8.4 |
+
 ## SDK des plateformes de cartes
 
 Pour les plateformes de cartes : émetteurs, processeurs et plateformes de gestion des dépenses. Envoyez des transactions, obtenez les reçus avec leurs articles, chaque taxe, le pourboire et le total, et vérifiez les webhooks signés qui les livrent.

@@ -3,8 +3,9 @@
 | Status | Final | Meaning |
 | --- | --- | --- |
 | `PENDING` | No | Smartbills is still looking. reason may say NOT_READY while it waits for the sale to close. |
-| `FOUND` | Yes | A sale matched. The receipt is in receipt.content until you delete it or 72 hours pass. |
+| `FOUND` | Yes | A sale matched. The receipt is in receipt, and what it cost you in cost. |
 | `NOT_FOUND` | Yes | No receipt. reason says why. |
 | `MULTIPLE_FOUND` | Yes | Several sales fit and nobody guesses. candidateCount says how many. No receipt. |
-| `CANCELLED` | Yes | You stopped the search by deleting the receipt while it was PENDING. |
+| `CANCELLED` | Yes | You stopped the search while it was PENDING. |
 | `FAILED` | Yes | Smartbills could not finish: the receipt source stayed down, or its receipt failed validation. |
+| `REVOKED` | Yes | The receipt was found, then its source withdrew it. Stop using it. |

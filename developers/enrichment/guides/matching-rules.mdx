@@ -1,7 +1,6 @@
 ---
 title: "Smartbills' matching rules"
 description: 'How a source decides which sale a transaction belongs to, and how sure the match is.'
-noindex: true
 ---
 
 For receipt sources. Matching decides which sale a transaction belongs to. It runs inside the one merchant Smartbills routed the search to, with the same rules for every source, so card platforms get the same answer wherever the cardholder paid.
@@ -94,6 +93,20 @@ function found(rule, sale, tx) {
 
 The helpers stand for your own code. A later evidence rule that finds none of the candidates does not narrow them; the candidates stay as they were.
 
+## What each identifier looks like
+
+| Field | Usual format | Example |
+| --- | --- | --- |
+| `references.networkTransactionId` | Visa and American Express: 15 digits. Mastercard: a 9-character reference, often followed by the date, `MMDD`. | `582913374610218` |
+| `references.acquirerReferenceNumber` (ARN) | 23 digits. Known once the payment clears. | `74537606319123456789012` |
+| `references.retrievalReferenceNumber` (RRN) | 12 letters or digits, on most terminal slips. | `631812345678` |
+| `authorizations[].code` | 6 letters or digits. | `A1B2C3` |
+| `merchant.acceptor.id` (MID) | Up to 15 letters or digits. | `000441234567` |
+| `merchant.acceptor.terminalId` | Up to 8 letters or digits. | `T0012` |
+
+- Store them as text, exactly as your processor gives them, zeros at the front included.
+- Processors name them differently in their reports. If you are not sure which is which, ask yours for the ISO 8583 fields: 37 for the RRN, 38 for the authorization code, 41 for the terminal, 42 for the MID.
+
 ## What counts as equal
 
 | Topic | Rule |
@@ -111,10 +124,10 @@ The helpers stand for your own code. A later evidence rule that finds none of th
     Restaurants authorize the amount before tip and settle the amount with tip. Both fit: the sale's total before tip equals the authorization, and its total equals the settled amount. If the tip is still open, answer `NOT_FOUND` with `NOT_READY` and a `retryAfterSeconds`.
   </Accordion>
   <Accordion title="Split payments">
-    Match the payment, return the whole receipt, and set `match.paymentIndex` to the payment that matched in `receipt.payments[]`. Smartbills checks that this payment agrees with the transaction on amount, currency, last four and date, and refuses the receipt with `PAYMENT_MISMATCH` if it does not.
+    Match the payment, return the whole receipt, and set `match.paymentIndex` to the payment that matched in `receipt.payments[]`. Smartbills checks that this payment agrees with the transaction on amount, currency and last four, and refuses the receipt with `PAYMENT_MISMATCH` if it does not.
   </Accordion>
   <Accordion title="Refund lines">
-    A transaction with `direction` `CREDIT` is a refund. Match the refund within the original sale and return the sale's receipt as it now stands, refund included in `refunds[]`.
+    A transaction with `direction` `CREDIT` is a refund. Compare its date and amount with the refund, not with the sale, and return the sale's receipt as it now stands, refund included in `refunds[]`. For a return that isn't tied to a sale, see [point-of-sale edge cases](/enrichment/guides/pos-edge-cases#returns-without-the-original-receipt).
   </Accordion>
   <Accordion title="Stays and rentals">
     One folio or rental agreement can carry several authorizations: check-in, incremental ones, check-out. Match on the folio or agreement (`MERCHANT_REFERENCE`) and return it as it stands. The date window is the stay or rental plus 2 days.

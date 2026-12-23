@@ -17,8 +17,8 @@
 | `PAN_DETECTED` | Une valeur ressemble à un numéro de carte complet. | N’envoyez jamais un numéro de carte complet. Envoyez first6 et last4. |
 | `FORBIDDEN_CONTENT` | Le reçu contient des données qu’il ne doit jamais porter (coordonnées du client, adresses, cryptogrammes). | Retirez les coordonnées du client, les adresses, les numéros de fidélité, les empreintes de carte et les cryptogrammes. |
 | `CURRENCY_MISMATCH` | Un montant n’est pas dans la devise du total. | Exprimez chaque montant dans la devise du total. |
-| `TOTALS_MISMATCH` | Les totaux du reçu ne concordent pas. | Faites concorder lignes, rabais, taxes, frais et pourboire avec les totaux. |
-| `PAYMENT_MISMATCH` | payments[paymentIndex] ne concorde pas avec la transaction. | Faites pointer match.paymentIndex vers le paiement qui concorde avec la transaction. |
+| `TOTALS_MISMATCH` | Les totaux du reçu ne concordent pas, à plus de 0,02 près. | Faites concorder subTotal, rabais, taxes, pourboire et frais avec total, à 0,02 près. |
+| `PAYMENT_MISMATCH` | payments[paymentIndex], ou son remboursement pour un CREDIT, ne concorde pas avec la transaction. | Faites pointer match.paymentIndex vers le paiement qui concorde avec la transaction. |
 | `CONFLICTING_FIELDS` | Deux champs se contredisent. | Faites concorder les deux champs. Le message les nomme. |
 | `DUPLICATE` | La même valeur apparaît deux fois là où elle doit être unique. | Retirez la valeur répétée. |
 | `RESERVED_VALUE` | Une valeur réservée (les identifiants de marchand batch et imports). | Choisissez un autre identifiant de marchand. |

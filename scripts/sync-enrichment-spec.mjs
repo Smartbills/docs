@@ -117,7 +117,7 @@ function addSamples() {
   const raw = fs.readFileSync(SPEC_COPY, 'utf8');
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
   const end = raw.replace(/\r\n/g, '\n').search(/^webhooks:/m);
-  let paths = raw.replace(/\r\n/g, '\n').slice(0, end).replace(/^      x-codeSamples:\n(?: {8,}.*\n|\n(?= {8}))*/gm, '');
+  let paths = raw.replace(/\r\n/g, '\n').slice(0, end).replace(/^      x-codeSamples:\n(?: {8,}.*\n|\n(?=\n* {8}))*/gm, '');
   const rest = raw.replace(/\r\n/g, '\n').slice(end);
   const used = new Set();
   paths = paths.replace(/^      operationId: (\w+)\n/gm, (line, id) => {
@@ -174,8 +174,9 @@ const FR_TITLES = {
   findReceipts: 'Trouver les reçus de jusqu’à 100 transactions',
   listTransactions: 'Lister les transactions',
   getTransaction: 'Obtenir une transaction',
+  updateTransaction: 'Mettre une transaction à jour',
   getReceipt: 'Obtenir le reçu d’une transaction',
-  deleteReceipt: 'Supprimer le reçu',
+  cancelTransaction: 'Annuler une transaction',
   listEvents: 'Lister les événements webhook et leur livraison',
   redeliverEvent: 'Renvoyer un événement',
   getEndpoint: 'Obtenir votre point de terminaison',
@@ -259,7 +260,7 @@ for (const lang of Object.keys(LANGS)) {
   for (const o of ops) {
     // No "Try it" on the endpoints a source hosts: there is no server of ours to call.
     const playground = o.tag === HOSTED_TAG ? "playground: 'simple'\n" : '';
-    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\n${playground}noindex: true\n---\n`;
+    const body = `---\ntitle: ${yq(o.title[lang])}\nopenapi: ${yq(o.openapi)}\n${playground}---\n`;
     fs.writeFileSync(path.join(dir, `${o.slug}.mdx`), body);
   }
 }
@@ -372,7 +373,6 @@ const HTTP = {
   '403': { en: ['Forbidden', 'The token lacks the scope, the client has the wrong role, production access is not approved, or the operation is sandbox only.', 'No'], fr: ['Interdit', 'Le jeton n’a pas la portée, le client n’a pas le bon rôle, l’accès en production n’est pas approuvé ou l’opération n’existe qu’en bac à sable.', 'Non'] },
   '404': { en: ['Not found', 'No such resource for this client, or no such path.', 'No'], fr: ['Introuvable', 'Cette ressource n’existe pas pour ce client, ou ce chemin n’existe pas.', 'Non'] },
   '402': { en: ['Payment required', 'Your developer team is on hold.', 'After settling it in Billing'], fr: ['Paiement requis', 'Votre équipe de développement est suspendue.', 'Après avoir réglé la situation dans Facturation'] },
-  '406': { en: ['Not acceptable', 'The format asked for in Accept is not available.', 'No'], fr: ['Non acceptable', 'Le format demandé dans Accept n’est pas offert.', 'Non'] },
   '409': { en: ['Conflict', 'The resource is not in a state that allows this, or the idempotency key clashes.', 'After reading the resource again'], fr: ['Conflit', 'La ressource n’est pas dans un état qui le permet, ou la clé d’idempotence entre en conflit.', 'Après avoir relu la ressource'] },
   '410': { en: ['Gone', 'You deleted the receipt, its source withdrew it, or it can no longer be asked for. On the endpoints you host: the receipt no longer exists.', 'No'], fr: ['Disparu', 'Vous avez supprimé le reçu, sa source l’a retiré ou on ne peut plus le demander. Sur les points de terminaison que vous hébergez : le reçu n’existe plus.', 'Non'] },
   '412': { en: ['Precondition failed', 'If-Match does not match the current ETag.', 'After reading the resource again'], fr: ['Précondition non remplie', 'If-Match ne correspond pas à l’ETag actuel.', 'Après avoir relu la ressource'] },
@@ -397,16 +397,16 @@ const ERRORS_FR_WHEN = {
   MERCHANT_NOT_FOUND: 'Aucun marchand de ce nom pour cette source.',
   IMPORT_NOT_FOUND: 'Aucune importation de ce nom pour cette source.',
   ENDPOINT_NOT_REGISTERED: 'La source n’a pas encore de point de terminaison.',
-  FORMAT_NOT_AVAILABLE: 'Le format demandé (PDF) n’est pas activé.',
   IDEMPOTENCY_KEY_REUSED: 'La clé a déjà servi avec un autre corps.',
   IDEMPOTENCY_REQUEST_IN_PROGRESS: 'La première requête avec cette clé est encore en cours.',
   BILLING_SUSPENDED: 'L’équipe de développement de la plateforme de cartes est suspendue : solde impayé, aucun mode de paiement ou suspension par Smartbills.',
   CLIENT_REFERENCE_REUSED: 'Ce clientReference appartient à une autre transaction que vous avez envoyée.',
+  TRANSACTION_CANCELLED: 'Mise à jour d’une transaction dont vous avez arrêté la recherche.',
   WEBHOOK_NOT_REGISTERED: 'Une transaction est envoyée avant qu’un webhook soit inscrit pour ce client.',
   RECEIPT_NOT_AVAILABLE: 'La transaction n’a aucun reçu : elle est encore en attente, ou s’est terminée sans reçu.',
-  RECEIPT_VERSION_MISMATCH: 'Suppression d’un reçu avec une version qui n’est pas la version actuelle.',
+  TRANSACTION_ENDED: 'Annulation d’une transaction dont la recherche est déjà terminée.',
   IMPORT_STATE_CONFLICT: 'Téléversement, confirmation ou annulation dans le mauvais état d’importation.',
-  RECEIPT_GONE: 'Vous avez supprimé le reçu, sa source l’a retiré ou on ne peut plus le demander.',
+  RECEIPT_GONE: 'La source a retiré le reçu, ou on ne peut plus le lui demander.',
   PRECONDITION_FAILED: 'If-Match ne correspond pas à l’ETag.',
   PAYLOAD_TOO_LARGE: 'Une limite de taille ou de nombre d’éléments est dépassée.',
   UNSUPPORTED_MEDIA_TYPE: 'Mauvais Content-Type pour ce point de terminaison.',
@@ -431,16 +431,16 @@ const ERROR_ADVICE = {
   MERCHANT_NOT_FOUND: { en: 'Check the merchant ID: it is case-sensitive and URL-encoded.', fr: 'Vérifiez l’identifiant du marchand : il est sensible à la casse et encodé pour l’URL.' },
   IMPORT_NOT_FOUND: { en: 'Check the import ID returned when you created the import.', fr: 'Vérifiez l’identifiant renvoyé à la création de l’importation.' },
   ENDPOINT_NOT_REGISTERED: { en: 'Register your endpoint with PUT /v1/endpoint first.', fr: 'Inscrivez d’abord votre point de terminaison avec PUT /v1/endpoint.' },
-  FORMAT_NOT_AVAILABLE: { en: 'Ask for application/json, or ask Smartbills to turn on PDF for your client.', fr: 'Demandez application/json, ou demandez à Smartbills d’activer le PDF pour votre client.' },
   IDEMPOTENCY_KEY_REUSED: { en: 'Use a new key for a different request. Reuse a key only to retry the exact same request.', fr: 'Utilisez une nouvelle clé pour une autre requête. Ne réutilisez une clé que pour renvoyer exactement la même requête.' },
   IDEMPOTENCY_REQUEST_IN_PROGRESS: { en: 'Wait a moment and retry with the same key.', fr: 'Attendez un instant et réessayez avec la même clé.' },
   BILLING_SUSPENDED: { en: 'Open Billing in the developer console and settle what it shows. Calls work again once the hold is lifted.', fr: 'Ouvrez Facturation dans la console développeur et réglez ce qui y est indiqué. Les appels fonctionnent de nouveau une fois la suspension levée.' },
-  CLIENT_REFERENCE_REUSED: { en: 'Send each transaction with its own clientReference. To read the first one, list transactions with that clientReference.', fr: 'Envoyez chaque transaction avec son propre clientReference. Pour lire la première, listez les transactions avec ce clientReference.' },
+  CLIENT_REFERENCE_REUSED: { en: 'Send each transaction with its own clientReference. To send new details of the first one, update it.', fr: 'Envoyez chaque transaction avec son propre clientReference. Pour envoyer de nouveaux détails de la première, mettez-la à jour.' },
+  TRANSACTION_CANCELLED: { en: 'Nothing to do if you meant to stop. To look for the receipt after all, send the transaction with a new clientReference.', fr: 'Rien à faire si vous vouliez arrêter. Pour chercher le reçu malgré tout, envoyez la transaction avec un nouveau clientReference.' },
   WEBHOOK_NOT_REGISTERED: { en: 'Register a webhook in the developer console, then send the transaction again with a new idempotency key.', fr: 'Inscrivez un webhook dans la console développeur, puis renvoyez la transaction avec une nouvelle clé d’idempotence.' },
   RECEIPT_NOT_AVAILABLE: { en: 'Read the transaction. Only a FOUND transaction has a receipt.', fr: 'Relisez la transaction. Seule une transaction FOUND a un reçu.' },
-  RECEIPT_VERSION_MISMATCH: { en: 'A newer version arrived. Store it, then delete with its receipt.version.', fr: 'Une version plus récente est arrivée. Conservez-la, puis supprimez avec son receipt.version.' },
+  TRANSACTION_ENDED: { en: 'Nothing to stop. Read the transaction to see how its search ended.', fr: 'Il n’y a rien à arrêter. Relisez la transaction pour voir comment sa recherche s’est terminée.' },
   IMPORT_STATE_CONFLICT: { en: 'Read the import and act on its current status.', fr: 'Relisez l’importation et agissez selon son statut actuel.' },
-  RECEIPT_GONE: { en: 'Read the transaction: receipt.status says why. When it is REVOKED, delete your stored copy too.', fr: 'Relisez la transaction : receipt.status indique pourquoi. S’il est REVOKED, supprimez aussi votre copie.' },
+  RECEIPT_GONE: { en: 'Read the transaction. When it is REVOKED, stop using the receipt you have.', fr: 'Relisez la transaction. Si elle est REVOKED, n’utilisez plus le reçu que vous avez.' },
   PRECONDITION_FAILED: { en: 'Read the resource, take its current ETag and retry with that If-Match.', fr: 'Relisez la ressource, prenez son ETag actuel et réessayez avec ce If-Match.' },
   PAYLOAD_TOO_LARGE: { en: 'Split the request: 100 transactions or 1,000 merchant operations per batch, 2 GB per import file.', fr: 'Divisez la requête : 100 transactions ou 1 000 opérations de marchands par lot, 2 Go par fichier d’importation.' },
   UNSUPPORTED_MEDIA_TYPE: { en: 'Send application/json, or the Content-Type in upload.headers for an import file.', fr: 'Envoyez application/json, ou le Content-Type indiqué dans upload.headers pour un fichier d’importation.' },
@@ -468,8 +468,8 @@ const FIELDS_FR_WHEN = {
   PAN_DETECTED: 'Une valeur ressemble à un numéro de carte complet.',
   FORBIDDEN_CONTENT: 'Le reçu contient des données qu’il ne doit jamais porter (coordonnées du client, adresses, cryptogrammes).',
   CURRENCY_MISMATCH: 'Un montant n’est pas dans la devise du total.',
-  TOTALS_MISMATCH: 'Les totaux du reçu ne concordent pas.',
-  PAYMENT_MISMATCH: 'payments[paymentIndex] ne concorde pas avec la transaction.',
+  TOTALS_MISMATCH: 'Les totaux du reçu ne concordent pas, à plus de 0,02 près.',
+  PAYMENT_MISMATCH: 'payments[paymentIndex], ou son remboursement pour un CREDIT, ne concorde pas avec la transaction.',
   CONFLICTING_FIELDS: 'Deux champs se contredisent.',
   DUPLICATE: 'La même valeur apparaît deux fois là où elle doit être unique.',
   RESERVED_VALUE: 'Une valeur réservée (les identifiants de marchand batch et imports).',
@@ -490,7 +490,7 @@ const FIELD_FIX = {
   PAN_DETECTED: { en: 'Never send a full card number. Send first6 and last4.', fr: 'N’envoyez jamais un numéro de carte complet. Envoyez first6 et last4.' },
   FORBIDDEN_CONTENT: { en: 'Remove customer contact details, addresses, loyalty numbers, card fingerprints and cryptograms.', fr: 'Retirez les coordonnées du client, les adresses, les numéros de fidélité, les empreintes de carte et les cryptogrammes.' },
   CURRENCY_MISMATCH: { en: 'Express every amount in the currency of total.', fr: 'Exprimez chaque montant dans la devise du total.' },
-  TOTALS_MISMATCH: { en: 'Make line items, discounts, taxes, fees and tip add up to the totals.', fr: 'Faites concorder lignes, rabais, taxes, frais et pourboire avec les totaux.' },
+  TOTALS_MISMATCH: { en: 'Make subTotal, discounts, taxes, tip and fees add up to total, within 0.02.', fr: 'Faites concorder subTotal, rabais, taxes, pourboire et frais avec total, à 0,02 près.' },
   PAYMENT_MISMATCH: { en: 'Point match.paymentIndex at the payment that agrees with the transaction.', fr: 'Faites pointer match.paymentIndex vers le paiement qui concorde avec la transaction.' },
   CONFLICTING_FIELDS: { en: 'Make the two fields agree. The message names both.', fr: 'Faites concorder les deux champs. Le message les nomme.' },
   DUPLICATE: { en: 'Remove the repeated value.', fr: 'Retirez la valeur répétée.' },
@@ -498,22 +498,23 @@ const FIELD_FIX = {
 };
 const TRANSACTION_STATUS = {
   PENDING: { final: false, en: 'Smartbills is still looking. reason may say NOT_READY while it waits for the sale to close.', fr: 'Smartbills cherche encore. reason peut indiquer NOT_READY en attendant que la vente soit finalisée.' },
-  FOUND: { final: true, en: 'A sale matched. The receipt is in receipt.content until you delete it or 72 hours pass.', fr: 'Une vente correspond. Le reçu est dans receipt.content jusqu’à ce que vous le supprimiez ou que 72 heures passent.' },
+  FOUND: { final: true, en: 'A sale matched. The receipt is in receipt, and what it cost you in cost.', fr: 'Une vente correspond. Le reçu est dans receipt, et ce qu’il vous a coûté dans cost.' },
   NOT_FOUND: { final: true, en: 'No receipt. reason says why.', fr: 'Aucun reçu. reason indique pourquoi.' },
   MULTIPLE_FOUND: { final: true, en: 'Several sales fit and nobody guesses. candidateCount says how many. No receipt.', fr: 'Plusieurs ventes correspondent et personne ne devine. candidateCount indique combien. Aucun reçu.' },
-  CANCELLED: { final: true, en: 'You stopped the search by deleting the receipt while it was PENDING.', fr: 'Vous avez arrêté la recherche en supprimant le reçu pendant qu’elle était PENDING.' },
+  CANCELLED: { final: true, en: 'You stopped the search while it was PENDING.', fr: 'Vous avez arrêté la recherche pendant qu’elle était PENDING.' },
+  REVOKED: { final: true, en: 'The receipt was found, then its source withdrew it. Stop using it.', fr: 'Le reçu a été trouvé, puis sa source l’a retiré. Ne l’utilisez plus.' },
   FAILED: { final: true, en: 'Smartbills could not finish: the receipt source stayed down, or its receipt failed validation.', fr: 'Smartbills n’a pas pu terminer : la source de reçus est restée indisponible ou son reçu a échoué à la validation.' },
 };
 const TRANSACTION_REASON = {
   NOT_READY: { with: 'PENDING, NOT_FOUND', en: ['The sale exists but is not final yet. Smartbills keeps trying until deadlineAt.', 'Wait for the webhook.'], fr: ['La vente existe, mais n’est pas encore finale. Smartbills réessaie jusqu’à deadlineAt.', 'Attendez le webhook.'] },
-  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Send the transaction again later, with a new clientReference.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Renvoyez la transaction plus tard, avec un nouveau clientReference.'] },
+  PROVIDER_UNAVAILABLE: { with: 'FAILED', en: ['The receipt source stayed unavailable until the deadline.', 'Update the transaction later, even with the same details, to search again.'], fr: ['La source de reçus est restée indisponible jusqu’à l’échéance.', 'Mettez la transaction à jour plus tard, même avec les mêmes détails, pour chercher de nouveau.'] },
   NOT_ROUTABLE: { with: 'NOT_FOUND', en: ['No receipt source covers this merchant, or the merchant opted out. You are never told which.', 'Do not retry for the same transaction.'], fr: ['Aucune source de reçus ne couvre ce marchand, ou le marchand s’est retiré. On ne vous dit jamais lequel.', 'Ne réessayez pas pour la même transaction.'] },
-  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations.'], fr: ['La source de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs.'] },
+  NO_MATCHING_SALE: { with: 'NOT_FOUND', en: ['The receipt source has no sale that fits the transaction.', 'Check what you sent against the field recommendations. Update the transaction when it clears or you learn an identifier.'], fr: ['La source de reçus n’a aucune vente qui correspond à la transaction.', 'Comparez ce que vous avez envoyé aux recommandations de champs. Mettez la transaction à jour quand elle est réglée ou que vous apprenez un identifiant.'] },
   TOO_OLD: { with: 'NOT_FOUND', en: ['The sale is older than the 13 months a source keeps searchable.', 'None.'], fr: ['La vente date de plus de 13 mois, la période que la source garde consultable.', 'Rien.'] },
   VOIDED: { with: 'NOT_FOUND', en: ['The sale was voided, so there is no receipt.', 'None.'], fr: ['La vente a été annulée; il n’y a donc pas de reçu.', 'Rien.'] },
   RECEIPT_INVALID: { with: 'FAILED', en: ['The source returned a receipt that failed Smartbills’ validation.', 'None. Smartbills follows up with the source.'], fr: ['La source a renvoyé un reçu qui a échoué à la validation de Smartbills.', 'Rien. Smartbills fait le suivi avec la source.'] },
-  SPEND_LIMIT_REACHED: { with: 'FAILED', en: ['A receipt was found, but it would take your team over its monthly spending limit. You are not billed for it.', 'Raise the limit in the developer console, then send the transaction again with a new clientReference.'], fr: ['Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé.', 'Augmentez le plafond dans la console développeur, puis renvoyez la transaction avec un nouveau clientReference.'] },
-  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Send the transaction again with a new clientReference. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Renvoyez la transaction avec un nouveau clientReference. Signalez son identifiant si cela se répète.'] },
+  SPEND_LIMIT_REACHED: { with: 'FAILED', en: ['A receipt was found, but it would take your team over its monthly spending limit. You are not billed for it.', 'Raise the limit in the developer console, then update the transaction to search again.'], fr: ['Un reçu a été trouvé, mais il ferait dépasser le plafond de dépenses mensuel de votre équipe. Il ne vous est pas facturé.', 'Augmentez le plafond dans la console développeur, puis mettez la transaction à jour pour chercher de nouveau.'] },
+  INTERNAL_ERROR: { with: 'FAILED', en: ['Smartbills failed.', 'Update the transaction to search again. Report its ID if it repeats.'], fr: ['Smartbills a échoué.', 'Mettez la transaction à jour pour chercher de nouveau. Signalez son identifiant si cela se répète.'] },
 };
 const SEARCH_ROWS = [
   ['FOUND', '', { en: ['A rule left exactly one sale (identifiers all agreeing).', 'Validates and delivers the receipt.', 'FOUND, with match.confidence'], fr: ['Une règle a laissé une seule vente (tous les identifiants concordent).', 'Valide et livre le reçu.', 'FOUND, avec match.confidence'] }],
@@ -531,12 +532,6 @@ const SEARCH_LOG = {
   MULTIPLE_FOUND: { en: 'You answered MULTIPLE_FOUND.', fr: 'Vous avez répondu MULTIPLE_FOUND.' },
   REJECTED: { en: 'You answered, but Smartbills refused the receipt. errors lists why.', fr: 'Vous avez répondu, mais Smartbills a refusé le reçu. errors indique pourquoi.' },
   ERROR: { en: 'No usable answer: a timeout, an HTTP error or a body that is not JSON.', fr: 'Aucune réponse utilisable : délai dépassé, erreur HTTP ou corps qui n’est pas du JSON.' },
-};
-const RECEIPT_STATUS = {
-  AVAILABLE: { en: 'Smartbills holds a copy and content is filled. It is deleted after 72 hours.', fr: 'Smartbills détient une copie et content est rempli. Elle est supprimée après 72 heures.' },
-  DELETED: { en: 'You deleted it. Smartbills no longer holds a copy; content is null. Updates still reach you.', fr: 'Vous l’avez supprimé. Smartbills n’en détient plus de copie; content est nul. Les mises à jour vous parviennent encore.' },
-  EXPIRED: { en: 'Smartbills deleted its copy after 72 hours. Get the receipt asks the source again.', fr: 'Smartbills a supprimé sa copie après 72 heures. « Obtenir le reçu » le redemande à la source.' },
-  REVOKED: { en: 'The source withdrew the receipt. Delete your copy.', fr: 'La source a retiré le reçu. Supprimez votre copie.' },
 };
 const CHECKS = {
   HEALTH: { en: 'GET {baseUrl}/health answered UP within 1 second.', fr: 'GET {baseUrl}/health a répondu UP en moins d’une seconde.' },
@@ -571,7 +566,7 @@ const SANDBOX_FR = {
   'SBTEST *REVOKED': 'FOUND; 30 secondes plus tard, receipt.revoked.',
 };
 const SCOPES_FR = {
-  'receipts.transactions.write': 'Envoyer des transactions, arrêter une recherche, supprimer des reçus.',
+  'receipts.transactions.write': 'Envoyer, mettre à jour et annuler des transactions.',
   'receipts.transactions.read': 'Lire les transactions et les reçus.',
   'receipts.endpoint.read': 'Lire votre point de terminaison et sa certification.',
   'receipts.endpoint.write': 'Inscrire votre point de terminaison et lancer des recherches de test.',
@@ -584,12 +579,13 @@ const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',
   'X-Smartbills-Signature-V2': 'HMAC-SHA256 en base64 de `{timestamp}.{corps brut}` avec votre secret de signature.',
   'X-Smartbills-Event-Id': 'Dédoublonnez sur cette valeur; les livraisons arrivent au moins une fois.',
-  'X-Smartbills-Event-Type': 'Le type d’événement, comme `receipt.completed`.',
+  'X-Smartbills-Event-Type': 'Le type d’événement, comme `receipt.found`.',
 };
 const EVENTS_FR = {
-  'receipt.completed': 'Une transaction `PENDING` a atteint un statut final. N’est pas envoyé quand la réponse à l’envoi de la transaction l’a déjà indiqué. Si elle est `FOUND`, elle contient le reçu complet.',
-  'receipt.updated': 'La source a envoyé une nouvelle version du reçu : un remboursement, un échange, une correction, une livraison ou un changement d’abonnement. L’événement la contient au complet.',
-  'receipt.revoked': 'La source a retiré le reçu. Supprimez votre copie.',
+  'receipt.found': 'Le reçu d’une transaction `PENDING` a été trouvé. La transaction porte le reçu complet et ce qu’il a coûté : aucun autre appel n’est nécessaire. N’est pas envoyé quand la réponse à votre requête le contenait déjà.',
+  'receipt.not_found': 'La recherche d’une transaction `PENDING` s’est terminée sans reçu. `status` dit comment : `NOT_FOUND`, `MULTIPLE_FOUND` quand plusieurs ventes correspondent, ou `FAILED`; `reason` dit pourquoi. Rien n’est facturé. N’est pas envoyé quand la réponse à votre requête l’a déjà indiqué.',
+  'receipt.updated': 'Un reçu que vous avez a changé : un remboursement, un échange ou une correction. La transaction porte le reçu complet tel qu’il est maintenant; remplacez le vôtre.',
+  'receipt.revoked': 'La source a retiré un reçu que vous avez : mauvaise correspondance, ou reprise par le marchand. La transaction est `REVOKED` et n’a plus de reçu. N’utilisez plus le vôtre.',
 };
 
 function need(dict, values, label) {
@@ -618,7 +614,6 @@ need(FIELD_FIX, FIELD_ENUM, 'Field fixes');
 need(TRANSACTION_STATUS, enumOf('TransactionStatus'), 'Transaction statuses');
 need(TRANSACTION_REASON, enumOf('TransactionReason'), 'Transaction reasons');
 need(SEARCH_LOG, enumOf('SearchLogStatus'), 'Search log statuses');
-need(RECEIPT_STATUS, enumOf('ReceiptStatus'), 'Receipt statuses');
 need(TEST_SCENARIOS, enumOf('TestScenario'), 'Test scenarios');
 for (const v of enumOf('SearchStatus')) if (!SEARCH_ROWS.some(r => r[0] === v)) fail(`Search status ${v} has no row`);
 for (const v of enumOf('SearchReason')) if (!SEARCH_ROWS.some(r => r[1] === v)) fail(`Search reason ${v} has no row`);
@@ -656,7 +651,6 @@ function snippets(lang) {
   out['transaction-reasons'] = table(t.transactionReason, enumOf('TransactionReason').map(v => [code(v), codes(TRANSACTION_REASON[v]?.with.split(', ') || []), ...(TRANSACTION_REASON[v]?.[lang] || ['', '']).map(text)]));
   out['search-statuses'] = table(t.search, SEARCH_ROWS.map(r => [code(r[0]), r[1] ? code(r[1]) : '', ...r[2][lang].map(text)]));
   out['search-log-statuses'] = table(t.simple, enumOf('SearchLogStatus').map(v => [code(v), text(pick(SEARCH_LOG[v], ''))]));
-  out['receipt-statuses'] = table(t.simple, enumOf('ReceiptStatus').map(v => [code(v), text(pick(RECEIPT_STATUS[v], ''))]));
   const checkNames = spec.components.schemas.Problem?.properties?.checks?.items?.properties?.name?.enum || [];
   need(CHECKS, checkNames, 'Verification checks');
   out['verification-checks'] = table(t.checks, checkNames.map(v => [code(v), text(pick(CHECKS[v], ''))]));
@@ -741,7 +735,7 @@ for (const f of files.filter(x => /\.mdx$/.test(x) && !x.includes(`${path.sep}re
   for (const u of specUrls) if (body.includes(u)) fail(`${path.relative(ROOT, f)} hard-codes ${u}; use the environments snippet or $SMARTBILLS_BASE_URL`);
   for (const m of body.matchAll(/\]\((\/[^)#\s]+)(#[^)\s]*)?\)|href="(\/[^"#]+)(#[^"]*)?"/g)) {
     const target = (m[1] || m[3]).replace(/\/$/, '');
-    if (!/^\/(fr\/)?receipt-network\//.test(target) && !/^\/snippets\//.test(target)) continue;
+    if (!/^\/(fr\/)?enrichment\//.test(target) && !/^\/snippets\//.test(target)) continue;
     if (!fs.existsSync(path.join(ROOT, `${target}.mdx`))) fail(`${path.relative(ROOT, f)} links to ${target}, which does not exist`);
   }
   for (const m of body.matchAll(/from '(\/snippets\/[^']+)'/g)) if (!fs.existsSync(path.join(ROOT, m[1]))) fail(`${path.relative(ROOT, f)} imports ${m[1]}, which does not exist`);

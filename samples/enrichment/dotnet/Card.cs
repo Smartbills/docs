@@ -37,8 +37,8 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
         },
     }, new RequestOptions { IdempotencyKey = "card-8f2a41c0" });
 
-    if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt?.Content);
-    // PENDING: the result arrives in a receipt.completed webhook.
+    if (transaction.Status == "FOUND") await StoreAsync(transaction.Id, transaction.Receipt);
+    // PENDING: the result arrives by webhook, receipt.found or receipt.not_found.
     // [end findReceipt]
 }
 {
@@ -73,23 +73,36 @@ var smartbills = new TransactionEnrichmentClient(new TransactionEnrichmentClient
 {
     // [start getTransaction]
     var transaction = await smartbills.Transactions.GetByIdAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-    Console.WriteLine($"{transaction.Status} {transaction.Receipt?.Content}");
+    Console.WriteLine($"{transaction.Status} {transaction.Cost?.Amount} {transaction.Receipt}");
     // [end getTransaction]
+}
+{
+    // [start updateTransaction]
+    // The transaction settled, tip included: send it whole, as you know it now.
+    var transaction = await smartbills.Transactions.UpdateAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", new Transaction
+    {
+        Type = "CARD",
+        Amounts = new TransactionAmounts { Total = new Money("27.61", "CAD") },
+        TransactedAt = "2026-11-14T19:42:00-05:00",
+        SettledDate = "2026-11-16",
+        Merchant = new TransactionMerchant { Acceptor = new TransactionAcceptor { Id = "000441234567", Descriptor = "SQ *EXAMPLE BISTRO MTL" } },
+        Card = new TransactionCard { Brand = "VISA", First6 = "424242", Last4 = "4242" },
+        References = new TransactionReferences { AcquirerReferenceNumber = "74537606319123456789012" },
+    });
+    Console.WriteLine(transaction.Status); // PENDING: the result arrives by webhook, receipt.found or receipt.not_found
+    // [end updateTransaction]
 }
 {
     // [start getReceipt]
     var receipt = await smartbills.Transactions.GetReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
-    Console.WriteLine(receipt.Content);
-
-    // The same receipt as a PDF:
-    await File.WriteAllBytesAsync("receipt.pdf", await smartbills.Transactions.GetReceiptPdfAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F"));
+    Console.WriteLine($"{receipt.LineItems?.Count} items, {receipt.Attachment?.Url}");
     // [end getReceipt]
 }
 {
-    // [start deleteReceipt]
-    // Pass the version you stored: a newer one is never deleted unseen.
-    await smartbills.Transactions.DeleteReceiptAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", version: 1);
-    // [end deleteReceipt]
+    // [start cancelTransaction]
+    // Stops the search, for example when the authorization was reversed.
+    await smartbills.Transactions.CancelAsync("txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F");
+    // [end cancelTransaction]
 }
 {
     // [start listEvents]

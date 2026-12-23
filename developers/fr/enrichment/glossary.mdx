@@ -1,7 +1,6 @@
 ---
 title: 'Glossaire'
 description: 'Les termes de l’API d’enrichissement, de l’assertion client au webhook.'
-noindex: true
 ---
 
 ## Assertion client
@@ -38,7 +37,7 @@ Le jeton porteur ES256 que Smartbills envoie à chaque recherche et à chaque r�
 
 ## Mise à jour de reçu
 
-Une nouvelle version d’un reçu que sa source envoie après un remboursement, un échange ou une correction. La plateforme de cartes la reçoit dans `receipt.updated`, pendant 180 jours. [En savoir plus](/fr/enrichment/guides/receipt-updates)
+Une nouvelle version d’un reçu que sa source envoie après un remboursement, un échange ou une correction. La plateforme de cartes la reçoit dans `receipt.updated`. [En savoir plus](/fr/enrichment/guides/receipt-updates)
 
 ## Plateforme de cartes
 
@@ -54,7 +53,7 @@ Les règles qu’une source de reçus applique, de la plus certaine à la moins 
 
 ## Retrait
 
-Une source reprend un reçu, par exemple parce qu’il est allé à la mauvaise transaction. Les plateformes de cartes reçoivent `receipt.revoked` et le suppriment. [En savoir plus](/fr/enrichment/guides/receipt-updates)
+Une source reprend un reçu, par exemple parce qu’il est allé à la mauvaise transaction. Les plateformes de cartes reçoivent `receipt.revoked` et ne s’en servent plus. [En savoir plus](/fr/enrichment/guides/receipt-updates)
 
 ## Scénarios de conformité
 
@@ -82,4 +81,4 @@ Une date envoyée dans l’en-tête `Smartbills-Version`. La version actuelle es
 
 ## Webhook
 
-Un événement signé que Smartbills envoie à une plateforme de cartes : `receipt.completed`, `receipt.updated` ou `receipt.revoked`. [En savoir plus](/fr/enrichment/guides/webhooks-and-events)
+Un événement signé que Smartbills envoie à une plateforme de cartes : `receipt.found`, `receipt.not_found`, `receipt.updated` ou `receipt.revoked`. [En savoir plus](/fr/enrichment/guides/webhooks-and-events)

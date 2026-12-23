@@ -1,0 +1,107 @@
+---
+title: 'Point-of-sale edge cases'
+description: 'How a receipt source answers for offline sales, returns without a receipt, gift cards, rounding, exchanges and voids.'
+---
+
+For receipt sources. Most sales are simple. This page covers the others. The general rules are in [matching rules](/enrichment/guides/matching-rules) and the [receipt fields guide](/enrichment/guides/receipt-fields).
+
+| Case | What to do |
+| --- | --- |
+| The bill is still open | Answer `NOT_READY`. |
+| The store or terminal was offline | Answer `NOT_READY` until it has synced. |
+| Return without the original receipt | Return the return's own receipt, with negative amounts. |
+| Paid in part by gift card | List both payments. The gift card is `EXTERNAL`. |
+| Cash rounded to 5 cents | Keep `total` exact. Round only the cash payment. |
+| Voided before the search | Answer `VOIDED`. |
+| Voided after you returned the receipt | [Withdraw the receipt](/enrichment/reference/withdraw-receipt). |
+
+## Offline sales
+
+A terminal that lost its connection uploads its sales later. A search can arrive first.
+
+`NO_MATCHING_SALE` ends the search, so do not use it while sales may be missing. When the store, or the terminal in `merchant.acceptor.terminalId`, has not synced since `transactedAt`, answer:
+
+```json
+{ "searchId": "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", "status": "NOT_FOUND", "reason": "NOT_READY", "retryAfterSeconds": 3600 }
+```
+
+Smartbills asks again after `retryAfterSeconds`, until the transaction's deadline, 72 hours by default. Once everything is uploaded, answer as usual. If you cannot tell whether a store is offline, answer `NO_MATCHING_SALE`: the card platform can update its transaction when it clears, and you then get a new search.
+
+Use the time of the sale in `date`, not the time of the upload.
+
+## Returns without the original receipt
+
+When you know the original sale, a return is a refund: it goes in the `refunds[]` of that sale's receipt.
+
+When you do not, the return is its own receipt. The customer had no receipt, or the sale is too old. Give it its own `id`, make its amounts negative and keep quantities positive:
+
+```json A sweater returned without its receipt
+{
+  "id": "rcpt_return_77",
+  "date": "2026-11-20T12:05:00-05:00",
+  "merchant": { "name": "Example Shop" },
+  "lineItems": [
+    { "id": "li_1", "name": "Wool sweater, M", "type": "PRODUCT", "quantity": "1", "price": { "amount": "-80.00", "currency": "CAD" }, "subTotal": { "amount": "-80.00", "currency": "CAD" }, "totalTaxes": { "amount": "-11.98", "currency": "CAD" }, "total": { "amount": "-91.98", "currency": "CAD" } }
+  ],
+  "taxes": [
+    { "name": "GST", "rate": "5", "total": { "amount": "-4.00", "currency": "CAD" }, "taxIncluded": false },
+    { "name": "QST", "rate": "9.975", "total": { "amount": "-7.98", "currency": "CAD" }, "taxIncluded": false }
+  ],
+  "payments": [
+    { "type": "CARD", "total": { "amount": "-91.98", "currency": "CAD" }, "card": { "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+  ],
+  "subTotal": { "amount": "-80.00", "currency": "CAD" },
+  "totalTaxes": { "amount": "-11.98", "currency": "CAD" },
+  "total": { "amount": "-91.98", "currency": "CAD" }
+}
+```
+
+The search for it has `direction` `CREDIT` and a positive amount, `91.98`.
+
+- **Refunded to another card.** The last four of the credit are not those of the sale's payment, and the card may belong to someone else. Answer `NO_MATCHING_SALE`.
+- **Refunded in cash or store credit.** No card is credited, so no search comes. Still send the new version of the sale's receipt, with the refund in `refunds[]` and no `paymentIndex`.
+
+## Gift cards and other tenders
+
+- **A gift card is sold.** It is a line item of type `GIFT_CARD`. It usually has no tax: send `taxes` as an empty list if nothing else was sold.
+- **A gift card pays.** It is a payment of type `EXTERNAL`, like store credit and loyalty points. Never send its number.
+
+```json 23.00 paid with a 10.00 gift card and a card
+{
+  "payments": [
+    { "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
+  ]
+}
+```
+
+The transaction is for 13.00, so `match.paymentIndex` is `1`. The receipt's `total` stays 23.00.
+
+Compare the transaction with the card payment, not with the sale's total. A sale paid entirely by gift card is never searched.
+
+## Rounding
+
+- **Lines and taxes.** Send the amounts you printed. Smartbills accepts a difference of up to 0.02 between `total` and `subTotal`, less `totalDiscounts`, plus `totalTaxes`, `totalTip` and `totalFees`. Above that it refuses the receipt with `TOTALS_MISMATCH`.
+- **Tax per line or per receipt.** Both work. `taxes[]` holds what the store charged for each tax.
+- **Cash.** In Canada, a cash payment is rounded to 5 cents, not the sale. Keep `total` at 23.02 and send the payment as 23.00.
+
+## Exchanges
+
+An exchange goes in the `exchanges[]` of the original receipt, with the `difference`. The sale's `payments[]` and `total` do not change.
+
+| Difference | What the card platform may send | What you match it with |
+| --- | --- | --- |
+| Positive: the customer paid more | A transaction for the difference | `difference` |
+| Zero | Nothing | |
+| Negative: money was given back | A `CREDIT` for the difference | `difference`, without its sign |
+
+Set `paymentIndex` in the exchange, and `match.paymentIndex` in your answer, to the original payment on that card.
+
+## Voids
+
+- **Before the search.** Answer `NOT_FOUND` with `VOIDED`.
+- **After you answered `FOUND`.** The customer was never charged, so the receipt must go: [withdraw it](/enrichment/reference/withdraw-receipt). Each card platform that has it gets `receipt.revoked` and deletes its copy.
+- **One item voided before payment.** Leave it out. The receipt shows what was sold.
+- **Cancelled after the payment settled.** That is a refund, not a void: send a new version with `refunds[]`.
+
+A withdrawal is final. If you are not sure whether the charge will settle, wait for your processor's answer.

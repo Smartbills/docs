@@ -1,10 +1,9 @@
 ---
 title: 'Use cases'
 description: 'Expense platforms, banking apps and dispute files: what each one sends, receives and builds.'
-noindex: true
 ---
 
-There are three uses. Each one sets `purpose` on the request, which decides what the receipt may contain and lets merchants opt out per purpose later.
+There are three uses. Each one sets `purpose` on the request, which decides what the receipt may contain and lets a merchant [refuse some uses](/enrichment/guides/register-merchants#opt-outs-and-sensitive-categories) and accept the others.
 
 | Use case | Who | `purpose` | When the transaction is sent |
 | --- | --- | --- | --- |
@@ -34,12 +33,8 @@ sequenceDiagram
     Note over SB: Waits retryAfterSeconds, tip still open
     SB->>RS: POST /receipts/search, attempt 2
     RS-->>SB: FOUND, receipt version 1
-    SB->>EP: receipt.completed
+    SB->>EP: receipt.found
     Note over EP: Store the receipt
-    Note over RS: Refunds one item two days later
-    RS->>SB: PUT the receipt, version 2, with the refund
-    SB-->>RS: 204
-    SB->>EP: receipt.updated, version 2
 ```
 
 <Steps>
@@ -47,10 +42,7 @@ sequenceDiagram
     Set `purpose` to `EXPENSE`. Send everything you have about the transaction; see [field recommendations](/enrichment/field-recommendations).
   </Step>
   <Step title="Use the receipt">
-    When the answer or the `receipt.completed` webhook says `FOUND`, map `lineItems`, `taxes` and `payments` into the expense. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
-  </Step>
-  <Step title="Apply changes">
-    For 180 days, `receipt.updated` brings the full receipt again after a refund, an exchange or a correction. Replace the stored one, and adjust the expense and the taxes claimed.
+    When the answer says `FOUND`, or the `receipt.found` webhook arrives, map `lineItems`, `taxes` and `payments` into the expense. Attach `CERTAIN` and `STRONG` matches automatically; ask the employee to confirm a `LIKELY` one.
   </Step>
 </Steps>
 
@@ -71,7 +63,7 @@ sequenceDiagram
     SB-->>IS: 202, PENDING
     SB->>RS: POST /receipts/search
     RS-->>SB: FOUND
-    SB->>IS: receipt.completed
+    SB->>IS: receipt.found
     Note over IS: Store the receipt with the transaction
     Note over IS: Later, the cardholder opens the transaction
     Note over IS: Show the stored receipt, no call to Smartbills
@@ -82,7 +74,7 @@ sequenceDiagram
     Never when the cardholder taps the transaction. The tap reads your own storage.
   </Step>
   <Step title="Store it">
-    Store the receipt next to the transaction. Smartbills deletes its copy after 72 hours, or as soon as you [ask](/enrichment/reference/delete-receipt).
+    Store the receipt next to the transaction.
   </Step>
   <Step title="Show what you stored">
     When the search ended without a receipt, show the transaction as usual, with no error. Show a `LIKELY` receipt only once the cardholder confirms it.
@@ -106,7 +98,7 @@ sequenceDiagram
     SB-->>IS: 202, PENDING
     SB->>RS: POST /receipts/search
     RS-->>SB: FOUND
-    SB->>IS: receipt.completed
+    SB->>IS: receipt.found
     Note over IS: Keep the receipt in the dispute archive
     Note over IS: A dispute opens later, attach the kept receipt
 ```
@@ -116,7 +108,7 @@ sequenceDiagram
     Send transactions with the `DISPUTE` purpose automatically from your own records, at posting, for the transactions your dispute policy covers.
   </Step>
   <Step title="Keep the receipt">
-    Keep it with your dispute records under your retention rules. Apply `receipt.updated` and `receipt.revoked`: a refund or a withdrawal after the fact matters in a dispute.
+    Keep it with your dispute records under your retention rules.
   </Step>
   <Step title="Attach it when a dispute opens">
     Attach the receipt you already hold. Do not send a transaction in reaction to the dispute.
