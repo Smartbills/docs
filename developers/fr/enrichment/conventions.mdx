@@ -73,6 +73,24 @@ Chaque `POST` vers Smartbills exige un en-tête `Idempotency-Key`, sauf [Obtenir
 
 `PUT` et `DELETE` sont idempotents par nature. Le fournisseur répond aux recherches de la même façon : une nouvelle tentative porte le même `searchId` et doit obtenir la même réponse, sauf après `NOT_READY` : Smartbills redemande alors parce que la vente est peut-être finale.
 
+## Mise en cache
+
+Gardez les reçus dans votre propre base de données, pas dans un cache. Smartbills vous avise par webhook quand l’un d’eux change : vous n’avez jamais à vérifier.
+
+| Quoi | Combien de temps le garder |
+| --- | --- |
+| Transactions et reçus | Dans votre base de données, comme votre copie. Remplacez un reçu à `receipt.updated`, et supprimez-le à `receipt.revoked`. N’interrogez pas l’API pour guetter les changements. |
+| `receipt.hostedUrl` | 30 jours. Obtenez le reçu de nouveau pour un nouveau lien. |
+| Liens de `receipt.attachment` | Ne les gardez pas : ils fonctionnent 1 heure. Gardez plutôt le fichier. |
+| `product.id` | Aussi longtemps que vous voulez. |
+| Jeton d’accès | Il dure 10 minutes. Utilisez le même pour tous vos appels, jusqu’à une minute avant son expiration. |
+| [Clés publiques de signature de Smartbills](/fr/enrichment/reference/get-jwks) | Jusqu’à 24 heures. Récupérez-les de nouveau quand vous voyez un `kid` inconnu. |
+| Vos propres réponses aux recherches, pour les fournisseurs de reçus | Par `searchId`, jusqu’à l’échéance de la transaction. Ne gardez jamais `NOT_READY`. |
+
+Chaque réponse, sauf les clés publiques, porte `Cache-Control: private, no-store`, car elle peut contenir un reçu : aucun mandataire ni réseau de diffusion de contenu en chemin ne peut la garder. Les fournisseurs de reçus doivent aussi désactiver la mise en cache devant leur propre point de terminaison.
+
+L’`ETag` des points de terminaison et des marchands sert aux mises à jour sûres avec `If-Match`, pas à la mise en cache.
+
 ## Pagination
 
 Les points de terminaison de liste renvoient une page de résultats, du plus récent au plus ancien, et un curseur.

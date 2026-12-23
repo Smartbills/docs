@@ -46,6 +46,9 @@ info:
     In the other direction, Smartbills sends a receipt provider at most 100 searches a second to start, and can change
     that on request. A provider that gets too many answers `429` with `Retry-After`.
 
+    **Caching**: every answer is `Cache-Control: private, no-store`, except the public signing keys. Keep receipts in your
+    own database, and update them from webhooks.
+
     **Limits**: 100 transactions per batch; 1,000 operations and 5 MB per merchant batch; 2 GB per import file;
     a receipt provider answers a search within 2.5 seconds and `GET /health` within 1 second; a search answer (with its
     receipt) is at most 1 MB.
@@ -4016,7 +4019,7 @@ components:
           type: string
           readOnly: true
           description: |
-            **When you get receipts**: a page Smartbills hosts, to show the receipt to the cardholder without building
+            **When you get receipts**: a page Smartbills hosts on `pay.smartbills.io`, to show the receipt to the cardholder without building
             one. It opens without a token, in English or French to match the transaction's `locale`, and works for 30
             days; get the receipt again for a new one. It shows the receipt as it is when opened, and closes when the
             receipt is withdrawn. Anyone who has the link can open it.
@@ -4485,7 +4488,7 @@ components:
           total: { amount: "27.61", currency: CAD }
           taxesIncluded: false
           returns: { type: FINAL_SALE }
-          hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
+          hostedUrl: "https://pay.smartbills.io/r/Zk3vQ8sN1xYw7"
           attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
         deadlineAt: "2026-11-19T08:12:44Z"
         createdAt: "2026-11-16T08:12:44Z"
@@ -4513,7 +4516,7 @@ components:
         total: { amount: "27.61", currency: CAD }
         taxesIncluded: false
         returns: { type: FINAL_SALE }
-        hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
+        hostedUrl: "https://pay.smartbills.io/r/Zk3vQ8sN1xYw7"
         attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
     TransactionCancelled:
       value:
@@ -4563,7 +4566,7 @@ components:
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
             returns: { type: FINAL_SALE }
-            hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
+            hostedUrl: "https://pay.smartbills.io/r/Zk3vQ8sN1xYw7"
             attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
           deadlineAt: "2026-11-19T08:12:44Z"
           createdAt: "2026-11-16T08:12:44Z"
@@ -4621,7 +4624,7 @@ components:
             total: { amount: "27.61", currency: CAD }
             taxesIncluded: false
             returns: { type: FINAL_SALE }
-            hostedUrl: "https://api.smartbills.io/enrichment/r/Zk3vQ8sN1xYw7"
+            hostedUrl: "https://pay.smartbills.io/r/Zk3vQ8sN1xYw7"
             attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://api.smartbills.io/enrichment/v1/attachments/q5Jx0mB2" }
             refunds:
               - id: rf_1

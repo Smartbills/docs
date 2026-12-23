@@ -73,6 +73,24 @@ Every `POST` to Smartbills needs an `Idempotency-Key` header, except [Get an acc
 
 `PUT` and `DELETE` are idempotent by nature. The provider answers searches the same way: a retry carries the same `searchId` and must get the same answer, except after `NOT_READY`, when Smartbills asks again because the sale may be final by now.
 
+## Caching
+
+Keep receipts in your own database, not in a cache. Smartbills tells you by webhook when one changes, so you never have to check.
+
+| What | How long you may keep it |
+| --- | --- |
+| Transactions and receipts | In your database, as your copy. Replace a receipt on `receipt.updated`, and delete it on `receipt.revoked`. Do not poll for changes. |
+| `receipt.hostedUrl` | 30 days. Get the receipt again for a new link. |
+| `receipt.attachment` links | Do not keep them: they work for 1 hour. Keep the file instead. |
+| `product.id` | As long as you like. |
+| Access token | It lasts 10 minutes. Use the same one for every call until a minute before it expires. |
+| [Smartbills' public signing keys](/enrichment/reference/get-jwks) | Up to 24 hours. Get them again when you see an unknown `kid`. |
+| Your own answers to searches, for receipt providers | By `searchId`, until the transaction's deadline. Never keep `NOT_READY`. |
+
+Every answer except the public keys is `Cache-Control: private, no-store`, because it can carry a receipt: no proxy or content delivery network on the way may keep it. Receipt providers must turn caching off in front of their own endpoint too.
+
+The `ETag` on endpoints and merchants is for safe updates with `If-Match`, not for caching.
+
 ## Pagination
 
 List endpoints return a page of results, newest first, and a cursor.
