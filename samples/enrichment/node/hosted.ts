@@ -1,10 +1,20 @@
 import type { Receipt, MatchRule, Transaction } from '@smartbills/receipt-provider';
 
-interface Sale { id: string; withdrawn: boolean }
-declare function findMatches(transaction: Transaction): Promise<{ sale: Sale; rule: MatchRule; paymentId: string }[]>;
+interface Sale { id: string; paymentId: string; withdrawn: boolean }
+declare const pos: { findSales(query: { merchantId?: string; retrievalReferenceNumber: string }): Promise<Sale[]> };
 declare function saveWatch(sale: Sale, until: string): Promise<void>;
 declare function getSale(merchantId: string, receiptId: string): Promise<Sale | null>;
 declare function buildReceipt(sale: Sale): Receipt;
+
+// [start guideFindSale]
+async function findMatches(transaction: Transaction) {
+  const reference = transaction.references?.retrievalReferenceNumber;
+  if (!reference) return [];
+
+  const sales = await pos.findSales({ merchantId: transaction.merchant.id, retrievalReferenceNumber: reference });
+  return sales.map((sale) => ({ sale, rule: 'RETRIEVAL_REFERENCE_NUMBER' as MatchRule, paymentId: sale.paymentId }));
+}
+// [end guideFindSale]
 
 // [start hostedReceiptSearch]
 import express from 'express';

@@ -4,6 +4,7 @@ from typing import Any
 
 @dataclass
 class Sale:
+    payment_id: str
     withdrawn: bool
 
 
@@ -14,10 +15,27 @@ class Match:
     payment_id: str
 
 
-def find_matches(transaction: Any) -> list[Match]: ...  # type: ignore[empty-body]
+class Pos:
+    def find_sales(self, merchant_id: str, retrieval_reference_number: str) -> list[Sale]: ...  # type: ignore[empty-body]
+
+
+pos = Pos()
+
+
 def save_watch(sale: Sale, until: str) -> None: ...
 def get_sale(merchant_id: str, receipt_id: str) -> Sale | None: ...
 def build_receipt(sale: Sale) -> Any: ...
+
+
+# [start guideFindSale]
+def find_matches(transaction: Any) -> list[Match]:
+    reference = (transaction.get("references") or {}).get("retrievalReferenceNumber")
+    if not reference:
+        return []
+
+    sales = pos.find_sales(merchant_id=transaction["merchant"]["id"], retrieval_reference_number=reference)
+    return [Match(sale, "RETRIEVAL_REFERENCE_NUMBER", sale.payment_id) for sale in sales]
+# [end guideFindSale]
 
 
 # [start hostedReceiptSearch]

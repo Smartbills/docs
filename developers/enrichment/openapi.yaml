@@ -6,7 +6,7 @@ info:
   description: |
     The Enrichment API has two sides. **Card platforms** (issuers, processors and expense platforms) send card
     or bank transactions and get their itemized receipts. **Receipt providers** (POS systems, hotels, car rentals,
-    ride apps, airlines and online shops) supply those receipts.
+    ride apps, airlines and online shops) provide those receipts.
 
     1. A card platform sends a transaction to `POST /v1/transactions`.
     2. Smartbills finds the merchant among those the receipt providers registered, and calls that provider's own
@@ -101,7 +101,7 @@ x-tagGroups:
     tags: [Authentication]
   - name: Get receipts
     tags: [Transactions, Events]
-  - name: Supply receipts
+  - name: Provide your receipts
     tags: [Endpoint, Merchants, Merchant imports, Searches, Receipts, Keys]
   - name: Endpoints you host
     tags: [Endpoints you host]
@@ -3132,7 +3132,7 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             scope: { summary: "The token lacks the scope", value: { type: 'https://api.smartbills.io/problems/forbidden', title: Forbidden, status: 403, code: FORBIDDEN, requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
-            notApproved: { summary: "Production is not approved yet", value: { type: 'https://api.smartbills.io/problems/access-not-approved', title: Forbidden, status: 403, code: ACCESS_NOT_APPROVED, detail: "This client can't supply receipts to the Enrichment API. Set it up in the developer console.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            notApproved: { summary: "Production is not approved yet", value: { type: 'https://api.smartbills.io/problems/access-not-approved', title: Forbidden, status: 403, code: ACCESS_NOT_APPROVED, detail: "This client can't provide receipts to the Enrichment API. Set it up in the developer console.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     NotFound:
       description: No such resource for this client.
       content:
@@ -4120,7 +4120,7 @@ components:
             **When you get receipts**: Smartbills' ID for the product (`prod_`). A product with a barcode has the same
             ID at every store. One without has an ID of its own at each merchant. Absent when the provider named neither.
 
-            **When you supply receipts**: your own ID for the exact product sold, down to its size and color. It never
+            **When you provide receipts**: your own ID for the exact product sold, down to its size and color. It never
             changes and is never reused. Card platforms don't see it: they get Smartbills' ID instead.
         sku: { type: string, maxLength: 128, description: "The merchant's stock number, passed on as it is." }
         gtin: { type: string, maxLength: 128, description: "The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. One that isn't a valid barcode number is taken out." }
@@ -4163,7 +4163,7 @@ components:
             **When you get receipts**: a Smartbills link to the file. It needs no token and works for 1 hour; get the
             receipt again for a new one.
 
-            **When you supply receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
+            **When you provide receipts**: the HTTPS address of the file, up to 10 MB, that Smartbills can read without
             signing in. Smartbills reads it right after you send the receipt and keeps its own copy, so the address can
             stop working 24 hours later: a signed, temporary one is best. Card platforms never see it.
         thumbnailUrl: { type: string, description: "The same for a small image of the first page." }

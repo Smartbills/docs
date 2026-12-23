@@ -1,10 +1,11 @@
 ---
 title: 'Connect your POS in 5 steps'
-description: 'From sandbox credentials to production, with one real sale: every call, its answer, the code, the tables and what to check.'
+description: 'From sandbox credentials to production, with one real sale: every call, its answer, the code and what to check.'
 ---
 
 import SdkPutEndpoint from '/snippets/enrichment/en/sdk-put-endpoint.mdx';
 import SdkPutMerchant from '/snippets/enrichment/en/sdk-put-merchant.mdx';
+import SdkGuideFindSale from '/snippets/enrichment/en/sdk-guide-find-sale.mdx';
 import SdkHostedReceiptSearch from '/snippets/enrichment/en/sdk-hosted-receipt-search.mdx';
 import SdkRunTestSearch from '/snippets/enrichment/en/sdk-run-test-search.mdx';
 import SdkUpdateReceipt from '/snippets/enrichment/en/sdk-update-receipt.mdx';
@@ -12,12 +13,12 @@ import SdkWithdrawReceipt from '/snippets/enrichment/en/sdk-withdraw-receipt.mdx
 import SdkGuideOptOut from '/snippets/enrichment/en/sdk-guide-opt-out.mdx';
 import SdkSetup from '/snippets/enrichment/en/sdk-setup-provider.mdx';
 
-Start here to supply receipts. You follow one sale, a 27.61 dinner at Example Bistro, from an empty sandbox to production. Each step ends with what usually goes wrong and what to check.
+Start here to provide your receipts. You follow one sale, a 27.61 dinner at Example Bistro, from an empty sandbox to production. Each step ends with what usually goes wrong and what to check.
 
 | Step | You need |
 | --- | --- |
 | [1. Get access](#1-get-access) | A key pair |
-| [2. Store your sales so you can search them](#2-store-your-sales-so-you-can-search-them) | A central database |
+| [2. Look up a sale](#2-look-up-a-sale) | The sales your POS already has |
 | [3. Answer searches](#3-answer-searches) | A public HTTPS address |
 | [4. Register your endpoint and a merchant](#4-register-your-endpoint-and-a-merchant) | A merchant's card details |
 | [5. Certify and go live](#5-certify-and-go-live) | The nine scenarios passing |
@@ -39,60 +40,22 @@ Every example on this page starts from this client. Without an SDK, the referenc
 
 - [ ] You have a token.
 
-## 2. Store your sales so you can search them
+## 2. Look up a sale
 
-Search a central copy of your sales, never a store's register: you have 2.5 seconds, and a store can be [offline](/enrichment/guides/offline-stores). These tables are enough:
+Smartbills sends you a card transaction, and you find the sale it paid for. Your POS already has the sales, so write one function that looks them up by the payment's reference:
 
-```sql Tables
-create table sales (
-  merchant_id   varchar(128) not null,
-  receipt_id    varchar(64)  not null,  -- never changes
-  sold_at       timestamptz  not null,  -- when it was made, not uploaded
-  state         varchar(10)  not null,  -- OPEN, CLOSED, VOIDED
-  watched_until timestamptz,
-  receipt       jsonb        not null,
-  primary key (merchant_id, receipt_id)
-);
+<SdkGuideFindSale />
 
-create table sale_payments (
-  merchant_id            varchar(128) not null,
-  receipt_id             varchar(64)  not null,
-  payment_id             varchar(64)  not null,
-  network_transaction_id varchar(64),
-  acquirer_reference     varchar(23),
-  retrieval_reference    varchar(12),
-  authorization_code     varchar(6),
-  first6                 char(6),
-  last4                  char(4),
-  wallet_last4           char(4),
-  amount                 numeric(18,3),  -- before the tip
-  total                  numeric(18,3),
-  authorized             numeric(18,3),
-  primary key (merchant_id, receipt_id, payment_id)
-);
+This is the most common reference, the one printed by the terminal (RRN). Look up the others the same way: [the matching rules](/enrichment/guides/matching-rules#which-number-is-which) list them, with what to do when there is no reference, or when several sales fit. The [starters](/enrichment/sdks#receipt-provider-starters) have all the rules written.
 
-create table search_answers (
-  search_id  varchar(40) primary key,
-  answer     jsonb       not null,
-  keep_until timestamptz not null
-);
-
-create index on sale_payments (merchant_id, network_transaction_id);
-create index on sale_payments (merchant_id, acquirer_reference);
-create index on sale_payments (merchant_id, retrieval_reference);
-create index on sale_payments (merchant_id, authorization_code, last4);
-create index on sales (merchant_id, sold_at);
-```
-
-When the bistro closes the bill, save the sale and its payment. The [receipt](/enrichment/guides/receipt-fields) is the document Smartbills gets, so you can build it now and keep it. Payment references often arrive later: add them to the same payment.
+Look in the sales on your servers, not in the store's register: you have 2.5 seconds, and a store can be [offline](/enrichment/guides/offline-stores).
 
 | If you see | Do this |
 | --- | --- |
-| Terminal or merchant numbers that lost their zeros | Store every reference as text. |
-| The same sale twice | Make its ID at the register, and save it under that ID. |
+| No sale, although the reference is right | Compare it as text. As a number, it loses its first zeros. |
+| No reference on the sale yet | Your payment provider may send it later. Until then, look up the authorization code with the last four digits. |
 
-- [ ] A sale is there within 60 seconds of its payment.
-- [ ] Its payment has its references, or its authorization code and last four digits.
+- [ ] You find a sale within 60 seconds of its payment.
 
 ## 3. Answer searches
 
@@ -148,19 +111,7 @@ A cardholder's expense platform asks for the receipt, and Smartbills sends you t
 }
 ```
 
-First look for a sale with one of its references:
-
-```sql Find the sale
-select s.receipt_id, p.payment_id
-from sale_payments p
-join sales s using (merchant_id, receipt_id)
-where p.merchant_id = 'MLX0Z8K4QH'
-  and p.retrieval_reference = '631812345678'
-  and s.sold_at between timestamptz '2026-11-14T19:42:00-05:00' - interval '2 days'
-                    and timestamptz '2026-11-14T19:42:00-05:00' + interval '2 days';
-```
-
-One row is the sale. For no row, or several, follow [the decision](/enrichment/guides/matching-rules#the-decision-step-by-step). The SDK checks the token and builds the answers. The search itself, `findMatches`, is your code:
+Check that the call comes from Smartbills, look up the sale with your function, and answer. The SDK does the first and the last:
 
 <SdkHostedReceiptSearch />
 
@@ -251,12 +202,7 @@ You also host a [health check](/enrichment/reference/hosted-health) and [the rec
 }
 ```
 
-You then have a date to keep on the sale. It tells you later whether to report a refund:
-
-```sql What changes in your database
-update sales set watched_until = greatest(watched_until, '2027-05-15T08:12:45Z')
-where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
-```
+Keep `watch.until` on the sale. It tells you later whether to report a refund.
 
 | What you find | Answer | Smartbills then |
 | --- | --- | --- |
@@ -391,11 +337,6 @@ Six days later the bistro refunds one of the two espressos, on the same card. Th
     }
   ]
 }
-```
-
-```sql What changes in your database
-update sales set receipt = '...' -- the whole receipt, with the refund
-where merchant_id = 'MLX0Z8K4QH' and receipt_id = 'rcpt_8f41c2';
 ```
 
 <SdkUpdateReceipt />

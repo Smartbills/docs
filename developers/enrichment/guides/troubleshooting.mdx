@@ -61,7 +61,7 @@ The entry has `errors`, with the field and the reason. The transaction ended `FA
 
 ## The search timed out or failed
 
-- You have 2.5 seconds, network included. Look for a missing index, or a call to the store itself: [search a central copy](/enrichment/guides/search-endpoint#search-a-central-copy-never-the-store).
+- You have 2.5 seconds, network included. Look for a slow lookup, or a call to the store itself: [search your servers](/enrichment/guides/search-endpoint#search-your-servers-never-the-store).
 - Too busy? Answer `429` with `Retry-After`. It costs you less than a timeout.
 - Smartbills tries again with the same `searchId`: after 30 seconds, 2 minutes, 10 minutes and 30 minutes, then every hour until the deadline.
 - `401` on every search: see [verify Smartbills' token](/enrichment/guides/verify-smartbills-token).

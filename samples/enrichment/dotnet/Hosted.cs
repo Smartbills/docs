@@ -50,9 +50,19 @@ app.MapGet("/receipts/{receiptId}", async (HttpRequest http, string receiptId, s
 app.MapGet("/health", () => Json(SearchAnswers.Health("UP", DateTimeOffset.UtcNow)));
 // [end hostedHealth]
 
-static Task<List<(Sale Sale, string Rule, string PaymentId)>> FindMatchesAsync(Transaction transaction) => throw new NotImplementedException();
+// [start guideFindSale]
+async Task<List<(Sale Sale, string Rule, string PaymentId)>> FindMatchesAsync(Transaction transaction)
+{
+    if (transaction.References?.RetrievalReferenceNumber is not { } reference) return [];
+
+    var sales = await FindSalesAsync(transaction.Merchant.Id, reference);
+    return sales.Select(sale => (sale, "RETRIEVAL_REFERENCE_NUMBER", sale.PaymentId)).ToList();
+}
+// [end guideFindSale]
+
+static Task<List<Sale>> FindSalesAsync(string? merchantId, string retrievalReferenceNumber) => throw new NotImplementedException();
 static Task SaveWatchAsync(Sale sale, DateTimeOffset until) => Task.CompletedTask;
 static Task<Sale?> GetSaleAsync(string merchantId, string receiptId) => throw new NotImplementedException();
 static Receipt BuildReceipt(Sale sale) => throw new NotImplementedException();
 
-record Sale(bool Withdrawn);
+record Sale(string PaymentId, bool Withdrawn);
