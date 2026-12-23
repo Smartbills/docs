@@ -1,114 +1,138 @@
 ---
-title: 'Changelog'
-description: 'How the Smartbills developer platform has evolved, and what each version of the Enrichment API contains.'
+title: 'Release history'
+description: 'The releases of the Smartbills Enrichment API, newest first.'
 ---
 
-Smartbills gives card platforms and receipt providers one developer platform: APIs, SDKs, a console and guides. This page lists the changes that matter when you build on it, newest first.
+> Illustrative draft.
 
-## Versions and compatibility
+Each API version is a date. Within a version, Smartbills only adds optional
+fields, values and endpoints. A breaking change ships as a new version, and a
+deprecated version keeps working for 6 months after the notice.
 
-- **API versions are named by a date**, such as `2027-01-15`. The date identifies the contract: send it exactly as written, whatever today's date is.
-- **Within a version, Smartbills only adds** optional fields, values and endpoints. A breaking change ships as a new version, and a deprecated version keeps working for 6 months after the notice.
-- **Everything before the initial version is a preview.** Its contract was still being refined.
+| Label | Meaning |
+| - | - |
+| Initial release | The first release of a version. |
+| Feature release | Additions within a version. Nothing to change on your side. |
+| Maintenance release | Fixes and documentation. Nothing to change on your side. |
+| Version announcement | A new dated version, with its breaking changes. |
+| Sandbox release | A version opens in the sandbox before production. |
 
-## Next: general availability
+## 2026-12-23 · Sandbox release · 2027-01-15
 
-Planned work before the production launch: certification of the first receipt providers, operational readiness, and SDKs on public package registries.
+**Added**
+- Version `2027-01-15` is available in the sandbox.
+- Migration guide from `2026-07-01` to `2027-01-15`, with a checklist for
+  each side.
 
-<Update label="2027-01-15" description="Initial version of the Enrichment API">
+**Notice**
+- Production opens on 2027-01-15. Version `2026-07-01` is deprecated from
+  that date and keeps working until 2027-07-15.
 
-The contract to build against today. Production opens at general availability.
+## 2026-12-09 · Version announcement · 2027-01-15
 
-- **Card platforms** send transactions and get itemized receipts, for expenses, cardholder views and disputes.
-- **Receipt providers** host three endpoints, register their merchants, and send updates when a receipt changes.
-- **Matching** follows published rules. Every match has a confidence level, and Smartbills never guesses between similar sales.
-- **Webhooks** are signed, retried for 72 hours and can be sent again.
-- **Conventions** are the same everywhere: safe retries with `Idempotency-Key`, stable error codes, cursor pagination and published rate limits.
+**Changed** (in the new version only)
+- Webhooks are signed with `X-Smartbills-Signature-V2`: base64 HMAC-SHA256 of
+  the timestamp, a dot and the raw body. V1 signed the body alone and is not
+  sent in this version.
+- `clientReference` is unique per transaction. A second transaction under the
+  same reference answers `409` with `CLIENT_REFERENCE_REUSED`.
+- Certification requires nine scenarios: the eight test searches and
+  `RECEIPT_WITHDRAWN`.
+- `match.confidence` is set by Smartbills from `match.rule`. Providers no
+  longer send it.
+- Client assertions must carry `typ` `client-authentication+jwt` and a
+  single-string `aud`.
 
-See the [API reference](/enrichment/api-overview) for every operation.
+## 2026-11-18 · Feature release · 2026-07-01
 
-</Update>
+**Added**
+- `optedOutPurposes` on merchants, so a merchant can refuse `EXPENSE`,
+  `CARDHOLDER_VIEW` or `DISPUTE` and stay `ACTIVE`.
+- `seller` on receipts and line items, for delivery apps and marketplaces.
+- `returns` on receipts and line items: `RETURNABLE`, `STORE_CREDIT`,
+  `EXCHANGE_ONLY` or `FINAL_SALE`, with `until`.
+- Searches log: `routingTier`, `attempts` and `durationMs`.
 
-<Update label="API maturity" description="December 2026, preview">
+## 2026-10-28 · Feature release · 2026-07-01
 
-**Contract**
+**Added**
+- `clockSkewMs` on the endpoint's `health`. A skew over 30 seconds is flagged
+  in the console.
+- Conformance scenario `UNKNOWN_FIELDS`. It counts toward certification from
+  2026-12-01.
 
-- One Enrichment API for card platforms and receipt providers.
-- Transactions are the starting point for every search. Send one or up to 100, and update them as you learn more.
-- Results in the answer when they are ready within about 4 seconds, and by webhook otherwise.
-- `clientReference` prevents duplicate transactions.
+**Notice**
+- From 2026-11-30, searches and webhooks come from `52.60.149.40` only. The
+  previous addresses stop on that date. Update allowlists before then.
 
-**Receipts**
+## 2026-10-07 · Feature release · 2026-07-01
 
-- One standard receipt format, with product identifiers, discounts, return policies and the seller behind marketplace orders.
-- Taxes for each item, with totals that are checked.
-- Payments identified by ID, with authorized amounts for holds and tips.
-- A hosted page for each receipt, and links to the original PDF or image.
-- Refunds, exchanges and corrections after a receipt is delivered.
+**Added**
+- `POST /v1/events/{eventId}/redeliver` and `GET /v1/events`. The delivery
+  log keeps metadata for 30 days and never the bodies.
+- `cost` on transactions whose receipt was found.
+- The `SPEND_LIMIT_REACHED` reason, with a monthly limit set in the developer
+  console.
 
-**Security and reliability**
+**Changed**
+- Webhook retries extended from 24 to 72 hours. The schedule is published in
+  Conventions.
 
-- Stricter access token validation, and published OAuth server metadata.
-- Consistent rate limits as traffic grows, and more efficient concurrent processing.
+## 2026-09-16 · Feature release · 2026-07-01
 
-**Developer experience**
+**Added**
+- `ETag` and `If-Match` on `/v1/endpoint` and `/v1/merchants/{merchantId}`.
+- `card.wallet`, with the wallet type and the token's last four, so wallet
+  payments match on the digits the terminal saw.
+- `attachment` on receipts: the original PDF or image, served from a
+  Smartbills link valid for 1 hour.
 
-- SDK methods grouped the same way in all six languages.
-- New guides for point-of-sale integration, matching, offline stores, security and troubleshooting.
+## 2026-08-26 · Maintenance release · 2026-07-01
 
-**If you built on an earlier preview:** move to the unified paths, transactions, the standard receipt format and the current provider contract. The [API reference](/enrichment/api-overview) describes all four.
+**Added**
+- Clients can hold up to five public keys, for rotation without downtime.
+- `PS256` accepted for client assertions, alongside `ES256`.
+- `Idempotent-Replayed` on replayed answers.
+- The `DEGRADED` health status. It answers `200` and never affects routing.
 
-</Update>
+**Fixed**
+- `Retry-After` was missing on some `503` answers.
 
-<Update label="Provider network" description="December 2026, preview">
+## 2026-08-05 · Feature release · 2026-07-01
 
-- Federated search: receipt providers keep their receipts and answer searches from their own systems.
-- Endpoint registration with verification, and certification through conformance scenarios.
-- Merchant management: one at a time, in batches or by file, with opt-outs, including by purpose.
-- Published matching rules, with a confidence level on every match.
-- Signed calls to providers, and encrypted merchant routing data.
-- Improved resilience through isolated provider processing.
-- Sandbox tools, request logs and test searches in the developer console.
-- SDKs and starter projects for Node.js, Python, .NET, Go, Java and PHP.
+**Added**
+- `POST /v1/transactions/batch`, up to 100 transactions, answered by webhook.
+- `PUT /v1/transactions/{transactionId}`, to send a transaction again when it
+  clears or a tip is added.
+- The `MERCHANT_REFERENCE` matching rule for folios, rental agreements and
+  invoice numbers, and the `stays[]` and `rentals[]` industry blocks.
+- SDKs for Go, Java and PHP, for both sides.
 
-</Update>
+## 2026-07-15 · Maintenance release · 2026-07-01
 
-<Update label="Integration capabilities" description="December 2026, preview">
+**Added**
+- `GET /v1/searches`, the provider's searches log for the last 30 days. It
+  keeps no transaction or card data.
+- `retryAfterSeconds` on `NOT_READY`, from 60 to 86,400.
+- `requestId` on every problem body.
+- Documentation: Offline stores and Point-of-sale edge cases.
 
-- First APIs for card platforms and receipt providers.
-- Transaction matching on merchant, date, amount and card details.
-- Partner authentication with signed assertions, without shared passwords.
-- Signed webhooks with automatic retries.
+## 2026-07-01 · Initial release · 2026-07-01
 
-</Update>
+**Added**
+- Transactions: send, get, list and cancel. Purposes `EXPENSE`,
+  `CARDHOLDER_VIEW` and `DISPUTE`.
+- Webhooks `receipt.found`, `receipt.not_found`, `receipt.updated` and
+  `receipt.revoked`.
+- Receipt providers: endpoint registration with verification, merchants,
+  batch and imports, receipt updates and withdrawals.
+- Endpoints you host: `POST /receipts/search`, `GET /receipts/{receiptId}`
+  and `GET /health`, called with an ES256 bearer token.
+- OAuth 2.0 client credentials with `private_key_jwt`. Dated versions,
+  idempotency keys, cursor pagination and RFC 9457 errors.
+- SDKs for Node.js, .NET and Python.
 
-<Update label="Teams and API keys" description="November 2026">
+## 2026-06-23 · Sandbox release · 2026-07-01
 
-- Teams with members, invitations and roles.
-- API keys and spending limits for each team.
-- Separate sign-in addresses for the sandbox and production.
-- Improved application creation reliability and error handling.
-
-</Update>
-
-<Update label="Application workspaces" description="September 2026">
-
-- A workspace for each application in the developer console.
-- Separate sandbox and production settings.
-- Stronger isolation between developer accounts.
-
-</Update>
-
-<Update label="Developer API" description="February 2025">
-
-- First version of the API that manages applications.
-- Secure sign-in to the developer portal.
-
-</Update>
-
-<Update label="Developer portal" description="January 2025">
-
-- First version of the portal, in English and French.
-- Application setup, OAuth settings and webhooks.
-
-</Update>
+**Added**
+- The sandbox is open, on version `2026-07-01`.
