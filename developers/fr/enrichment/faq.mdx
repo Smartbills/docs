@@ -39,7 +39,7 @@ Pour toute autre question, écrivez à [support@smartbills.ca](mailto:support@sm
     `cost`, sur la transaction, est ce que Smartbills vous facture pour son reçu, avant taxes. Il est fixé quand le reçu est trouvé et ne change plus ensuite : il correspond donc toujours à votre facture. Une recherche qui ne trouve rien ne coûte rien, et le bac à sable non plus.
   </Accordion>
   <Accordion title="Un produit est-il le même dans tous les magasins?">
-    Un produit qui a un code-barres a le même `product.id` partout. Un produit sans code-barres, comme un plat au menu, a son propre identifiant chez chaque marchand. Un article que son fournisseur n’a pas identifié n’en a pas : Smartbills ne devine jamais à partir d’un nom.
+    Un produit qui a un code-barres a le même `product.gtin` partout. `product.id` est l’identifiant du fournisseur du reçu : utilisez-le chez ce marchand seulement. Un article que son fournisseur n’a pas identifié n’a ni l’un ni l’autre : Smartbills ne devine jamais à partir d’un nom.
   </Accordion>
   <Accordion title="Quel fournisseur a fourni le reçu?">
     On ne vous le dit pas : les plateformes de cartes ne savent jamais quel fournisseur sert un marchand ni son identifiant de marchand. Le reçu nomme le marchand et le magasin.

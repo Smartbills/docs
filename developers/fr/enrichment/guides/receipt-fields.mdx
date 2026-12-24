@@ -353,7 +353,7 @@ Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `F
 | `gtin` | Le numéro sous le code-barres : UPC, EAN, ISBN-13 ou GTIN-14, en chiffres seulement. |
 | `sku` | Le numéro d’inventaire du marchand, transmis tel quel. |
 
-Les plateformes de cartes ne voient jamais votre `id`. Smartbills leur donne le sien : le même dans tous les magasins pour un produit qui a un code-barres, un par marchand pour les autres. Envoyez le `gtin` chaque fois que vous l’avez, même si vous envoyez aussi votre `id`. Un code-barres que le magasin imprime lui-même, comme pour les produits pesés, ne vaut que chez ce marchand. Un `gtin` qui n’est pas un numéro de code-barres valide est retiré, et le reçu est accepté quand même.
+Les plateformes de cartes reçoivent votre `id` tel quel et l’utilisent chez ce marchand seulement. Envoyez le `gtin` chaque fois que vous l’avez, même si vous envoyez aussi votre `id` : c’est ainsi qu’elles reconnaissent le produit dans les autres magasins. Un `gtin` qui n’est pas un numéro de code-barres valide est retiré, et le reçu est accepté quand même.
 
 Omettez `product` pour un service, des frais ou un article saisi à la main au comptoir.
 

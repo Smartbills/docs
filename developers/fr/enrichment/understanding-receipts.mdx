@@ -22,7 +22,7 @@ Les rabais, les frais, les coordonnées du service à la clientèle et les polit
 
 ## Produits
 
-Le `product.id` d’un article est l’identifiant de Smartbills. Un produit qui a un code-barres a le même identifiant dans tous les magasins, quel que soit le fournisseur du reçu : vous le reconnaissez donc d’un achat à l’autre. Un produit sans code-barres, comme un plat au menu, a son propre identifiant chez chaque marchand. Si le fournisseur n’a pas identifié l’article, il n’a pas d’identifiant : un nom ne suffit jamais.
+Le `product.id` d’un article est l’identifiant du fournisseur du reçu, transmis tel quel. Il est le même sur tous les reçus de ce marchand et ne veut rien dire chez un autre, où le même identifiant peut désigner un autre produit. Pour reconnaître un produit d’un magasin à l’autre, utilisez `product.gtin`, le numéro sous son code-barres. Exception : un code-barres que le magasin imprime lui-même, comme pour les produits pesés, ne vaut que chez ce marchand. Un produit sans code-barres, comme un plat au menu, ne se reconnaît que chez son marchand. Si le fournisseur n’a pas identifié l’article, il n’a pas d’identifiant : un nom ne suffit jamais.
 
 ## Applications de livraison et places de marché
 
