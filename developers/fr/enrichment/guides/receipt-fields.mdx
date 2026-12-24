@@ -216,8 +216,30 @@ Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu
 
 - **Les taxes telles que facturées.** Envoyez chaque taxe telle que le magasin l’a facturée. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes. Peu importe donc qu’un rabais soit appliqué avant ou après la taxe. Indiquez-le dans le `beforeTax` du rabais : `true` s’il a réduit la taxe.
 - **Un rabais sur toute la vente** va dans le `discounts[]` du reçu, une seule fois, même si votre système le répartit entre les articles pour calculer leur taxe. Seul le rabais d’un article va sur sa ligne.
-- **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
+- **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas. Si seuls certains prix la comprennent, mettez plutôt `taxIncluded` sur chaque taxe : voir [les deux sur une même addition](#prix-avec-et-sans-taxe-sur-une-même-addition).
 - **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
+
+### Prix avec et sans taxe sur une même addition
+
+Un bar peut afficher sa bière taxe comprise et ses plats sans taxe. Listez la taxe deux fois, dont une avec `taxIncluded` :
+
+```json Une addition, les deux cas
+{
+  "lineItems": [
+    { "id": "li_1", "name": "Pizza", "subTotal": { "amount": "10.00", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } } ], "total": { "amount": "11.00", "currency": "USD" } },
+    { "id": "li_2", "name": "Bière", "subTotal": { "amount": "5.50", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } } ], "total": { "amount": "5.50", "currency": "USD" } }
+  ],
+  "taxes": [
+    { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } },
+    { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } }
+  ],
+  "subTotal": { "amount": "15.50", "currency": "USD" },
+  "totalTaxes": { "amount": "1.50", "currency": "USD" },
+  "total": { "amount": "16.50", "currency": "USD" }
+}
+```
+
+Seul le 1,00 s’ajoute aux 15,50. `totalTaxes` compte les deux.
 
 ### Pourboires, frais de service et autres frais
 
@@ -388,7 +410,7 @@ Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive
 | --- | --- |
 | Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
 | Au moins une ligne, et la liste des taxes. | `REQUIRED_FIELD` |
-| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
+| `subTotal`, moins `totalDiscounts`, plus les taxes non comprises dans les prix, `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
 | Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
 | Une taxe d’article, de frais ou de remboursement est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
 | Le paiement que nomme `match.paymentId` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
@@ -442,7 +464,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
 ```
 </CodeGroup>
 
-- `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu.
+- `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu, ou quand votre point de vente ne garde pas ce qui est revenu : `id`, `refundedAt` et `total` suffisent. Envoyez les articles et leurs taxes si vous les avez, pour que la taxe réclamée puisse être corrigée.
 - Les `taxes` d’un remboursement ont les mêmes `name` et `rate` que celles du reçu : une plateforme de cartes peut ainsi les retirer de la taxe réclamée.
 - `difference` est ce que le client a payé en plus, taxes comprises. Elle est négative quand de l’argent a été rendu, et `0.00` pour un échange sans écart de prix.
 - Mettez le reçu à jour dès que la vente change : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).

@@ -216,8 +216,30 @@ In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt
 
 - **Taxes are as charged.** Send each tax as the store charged it. Smartbills never works out a tax itself: it only checks the sums, so it does not matter whether a discount came off before or after tax. Say which in the discount's `beforeTax`: `true` when it lowered the tax.
 - **A discount on the whole sale** goes in the receipt's `discounts[]`, once, even when your system spreads it over the items to work out their tax. Only a discount on one item goes on its line.
-- **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again.
+- **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again. When only some prices include it, set `taxIncluded` on each tax instead: see [both kinds on one bill](#prices-with-and-without-tax-on-one-bill).
 - **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to 2 of the currency's smallest units: 0.02 CAD, 2 JPY. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).
+
+### Prices with and without tax on one bill
+
+A bar may price its beer with tax and its food without. List the tax twice, once with `taxIncluded`:
+
+```json One bill, both kinds
+{
+  "lineItems": [
+    { "id": "li_1", "name": "Pizza", "subTotal": { "amount": "10.00", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } } ], "total": { "amount": "11.00", "currency": "USD" } },
+    { "id": "li_2", "name": "Beer", "subTotal": { "amount": "5.50", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } } ], "total": { "amount": "5.50", "currency": "USD" } }
+  ],
+  "taxes": [
+    { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } },
+    { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } }
+  ],
+  "subTotal": { "amount": "15.50", "currency": "USD" },
+  "totalTaxes": { "amount": "1.50", "currency": "USD" },
+  "total": { "amount": "16.50", "currency": "USD" }
+}
+```
+
+Only the 1.00 is added to the 15.50. `totalTaxes` counts both.
 
 ### Tips, service charges and fees
 
@@ -388,7 +410,7 @@ Smartbills validates every `FOUND` before it delivers it. A receipt that fails r
 | --- | --- |
 | Every amount is in the currency of `total`. | `CURRENCY_MISMATCH` |
 | At least one line item, and the list of taxes. | `REQUIRED_FIELD` |
-| `subTotal`, less `totalDiscounts`, plus `totalTaxes` (unless `taxesIncluded`), `totalTip` and `totalFees`, equals `total`, within 2 of the currency's smallest units. | `TOTALS_MISMATCH` |
+| `subTotal`, less `totalDiscounts`, plus the taxes not included in the prices, `totalTip` and `totalFees`, equals `total`, within 2 of the currency's smallest units. | `TOTALS_MISMATCH` |
 | `taxes` add up to `totalTaxes`, on the receipt and on each item that has both, within 2 of the currency's smallest units. | `TOTALS_MISMATCH` |
 | A tax on an item, a fee or a refund is one of the receipt's `taxes`, with the same name and rate. | `CONFLICTING_FIELDS` |
 | The payment `match.paymentId` names agrees with the transaction on amount, currency and last four. For a `CREDIT`, one of the refunds on that payment does. | `PAYMENT_MISMATCH` |
@@ -442,7 +464,7 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
 ```
 </CodeGroup>
 
-- `lineItemId` is the `id` of the line that came back. Leave `items` out when only money was given back.
+- `lineItemId` is the `id` of the line that came back. Leave `items` out when only money was given back, or when your point of sale does not keep what came back: `id`, `refundedAt` and `total` are enough. Send the items and their taxes when you have them, so the tax claimed can be corrected.
 - `taxes` on a refund use the same `name` and `rate` as the receipt's, so a card platform can take them off the tax claimed.
 - `difference` is what the customer paid on top, taxes included. It is negative when money was given back and `0.00` for an even exchange.
 - Update the receipt as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).

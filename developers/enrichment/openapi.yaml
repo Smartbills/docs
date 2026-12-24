@@ -3980,7 +3980,7 @@ components:
         lineItems: { type: array, minItems: 1, maxItems: 1000, items: { $ref: '#/components/schemas/LineItem' } }
         taxes:
           type: array
-          description: Every tax of the sale, one entry for each name and rate. An empty list when it has none. How much of each is on an item is in `lineItems[].taxes`.
+          description: Every tax of the sale, one entry for each name and rate. A tax that is in some prices and added to others has two, one with `taxIncluded`. An empty list when it has none. How much of each is on an item is in `lineItems[].taxes`.
           items:
             title: Tax
             type: object
@@ -3994,7 +3994,7 @@ components:
               country: { type: string, pattern: '^[A-Z]{2}$', description: "Whose tax it is, ISO 3166-1 alpha-2." }
               region: { type: string, maxLength: 16, description: "The province or state, when the tax is its own: `QC`, `NY`." }
               taxableAmount: { $ref: '#/components/schemas/Money', description: "What the store applied the rate to, after whatever it takes off before this tax. Its own figure: Smartbills never compares it with a subtotal." }
-              taxIncluded: { type: boolean, description: "Whether the prices already include this tax." }
+              taxIncluded: { type: boolean, description: "Whether the prices already include this tax. When absent, `taxesIncluded` says it." }
               taxIdentificationNumber: { type: string, maxLength: 64, description: "The number the store is registered under for this tax, as printed, such as its GST or QST number." }
         discounts: { type: array, description: "Discounts on the whole sale, taken off before or after tax. One on a single item is on its line. When your system spreads one over the items to work out the tax, still send it here, once.", items: { $ref: '#/components/schemas/Discount' } }
         fees:
@@ -4075,7 +4075,7 @@ components:
           type: array
           description: Items swapped for others, oldest first. An even exchange has no payment of its own, so it appears only here.
           items: { $ref: '#/components/schemas/Exchange' }
-        subTotal: { $ref: '#/components/schemas/Money', description: "The items before discounts, and before tax unless `taxesIncluded`." }
+        subTotal: { $ref: '#/components/schemas/Money', description: "The items before discounts, at their prices: with the taxes that are included in them, without the others." }
         totalDiscounts: { $ref: '#/components/schemas/Money', description: "Every discount, on the items and on the whole sale." }
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
         totalTip: { $ref: '#/components/schemas/Money' }
@@ -4085,8 +4085,8 @@ components:
           description: |
             What the sale came to: `subTotal` - `totalDiscounts` + `totalTaxes` + `totalTip` + `totalFees`, within 2 of
             the currency's smallest units: 0.02 CAD, 2 JPY.
-            With `taxesIncluded`, the taxes are already in the prices and are not added.
-        taxesIncluded: { type: boolean, description: "Whether prices include tax, as with VAT in Europe. `totalTaxes` then says how much of `total` is tax." }
+            A tax with `taxIncluded` is already in the prices and is not added. One receipt may have both kinds.
+        taxesIncluded: { type: boolean, description: "Whether prices include tax, as with VAT in Europe. A tax's own `taxIncluded` comes first. `totalTaxes` counts every tax, included or not." }
         note: { type: string, maxLength: 2000 }
         stays: { type: array, items: { $ref: '#/components/schemas/Stay' } }
         flights: { type: array, items: { $ref: '#/components/schemas/Flight' } }
@@ -4198,7 +4198,7 @@ components:
           $ref: '#/components/schemas/TaxTreatment'
           description: How the item is taxed, above all when it has no tax. Leave it out when you don't know.
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
-        total: { $ref: '#/components/schemas/Money', description: "`subTotal` - `totalDiscounts` + `totalTaxes`. With `taxesIncluded`, the taxes are already in it." }
+        total: { $ref: '#/components/schemas/Money', description: "`subTotal` - `totalDiscounts` + `totalTaxes`. A tax included in the price is not added." }
         returns:
           $ref: '#/components/schemas/ReturnPolicy'
           description: Whether this item can be returned, when that differs from the rest of the receipt.
@@ -4234,6 +4234,7 @@ components:
       description: The share of one of the receipt's `taxes`, with the same `name` and `rate`.
       properties:
         name: { type: string }
+        taxIncluded: { type: boolean, description: "Needed only when the receipt has this tax twice, included and not: which of the two it is." }
         rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
         total: { $ref: '#/components/schemas/Money' }
         type: { $ref: '#/components/schemas/TaxType' }
@@ -4284,7 +4285,7 @@ components:
       properties:
         name: { type: string }
         type: { type: string, enum: [SERVICE_CHARGE, GRATUITY, DELIVERY, BAG, ENVIRONMENTAL, RESTOCKING, OTHER], description: "`GRATUITY`: one the store adds by itself." }
-        total: { $ref: '#/components/schemas/Money', description: "Before tax, unless `taxesIncluded`." }
+        total: { $ref: '#/components/schemas/Money', description: "Before tax, unless the tax is included in it." }
         taxes: { type: array, description: "How much of each of the receipt's `taxes` is on this fee.", items: { $ref: '#/components/schemas/LineItemTax' } }
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
     Modifier:
