@@ -1,114 +1,85 @@
 ---
-title: 'Journal des modifications'
-description: 'L’évolution de la plateforme pour développeurs de Smartbills, et le contenu de chaque version de l’API d’enrichissement.'
+title: 'Historique des versions'
+description: 'Les versions de l’API d’enrichissement de Smartbills, et le contenu de chacune.'
 ---
 
-Smartbills offre aux plateformes de cartes et aux fournisseurs de reçus une seule plateforme pour développeurs : des API, des SDK, une console et des guides. Cette page présente les changements qui comptent pour votre intégration, du plus récent au plus ancien.
+Chaque version de l’API est une date. Dans une même version, Smartbills ne fait
+qu’ajouter des champs, des valeurs et des points de terminaison facultatifs. Un
+changement incompatible arrive dans une nouvelle version, et une version
+dépréciée continue de fonctionner 6 mois après l’avis.
 
-## Versions et compatibilité
+La dernière version est `2026-06-01`. C’est la seule : envoyez-la dans l’en-tête
+`Smartbills-Version`.
 
-- **Chaque version de l’API est nommée par une date**, comme `2027-01-15`. Cette date désigne le contrat : envoyez-la telle quelle, peu importe la date du jour.
-- **Dans une même version, Smartbills ne fait qu’ajouter** des champs, des valeurs et des points de terminaison facultatifs. Un changement incompatible arrive dans une nouvelle version, et une version dépréciée continue de fonctionner 6 mois après l’avis.
-- **Tout ce qui précède la première version est un aperçu.** Son contrat était encore en cours de mise au point.
+## 2026-06-01 · Première version
 
-## Prochaine étape : disponibilité générale
+Le bac à sable est ouvert, sur la version `2026-06-01`.
 
-Travaux prévus avant le lancement en production : certification des premiers fournisseurs de reçus, préparation opérationnelle, et SDK dans les registres de paquets publics.
-
-<Update label="2027-01-15" description="Première version de l’API d’enrichissement">
-
-Le contrat à utiliser dès aujourd’hui pour développer. La production ouvrira à la disponibilité générale.
-
-- **Les plateformes de cartes** envoient des transactions et obtiennent des reçus détaillés, pour les dépenses, l’affichage aux titulaires et les contestations.
-- **Les fournisseurs de reçus** hébergent trois points de terminaison, inscrivent leurs marchands et envoient une mise à jour quand un reçu change.
-- **L’appariement** suit des règles publiées. Chaque correspondance a un degré de certitude, et Smartbills ne devine jamais entre des ventes semblables.
-- **Les webhooks** sont signés, réessayés pendant 72 heures et peuvent être renvoyés.
-- **Les conventions** sont les mêmes partout : nouvelles tentatives sans risque avec `Idempotency-Key`, codes d’erreur stables, pagination par curseur et limites de débit publiées.
-
-Voir la [référence de l’API](/fr/enrichment/api-overview) pour toutes les opérations.
-
-</Update>
-
-<Update label="Maturité de l’API" description="Décembre 2026, aperçu">
-
-**Contrat**
-
-- Une seule API d’enrichissement pour les plateformes de cartes et les fournisseurs de reçus.
-- Les transactions sont le point de départ de chaque recherche. Envoyez-en une ou jusqu’à 100, et mettez-les à jour quand vous en savez plus.
-- Les résultats dans la réponse quand ils sont prêts en environ 4 secondes, sinon par webhook.
-- `clientReference` évite les transactions en double.
+**Transactions**
+- Envoyer, obtenir, lister, mettre à jour et annuler des transactions, une à la
+  fois ou jusqu’à 100 par lot. Usages `EXPENSE`, `CARDHOLDER_VIEW` et `DISPUTE`.
+- `PUT /v1/transactions/{transactionId}` renvoie une transaction quand elle est
+  réglée ou qu’un pourboire est ajouté.
+- `clientReference` est unique par transaction. La même transaction envoyée de
+  nouveau renvoie la première. Une transaction différente avec la même référence
+  reçoit `409` avec `CLIENT_REFERENCE_REUSED`.
+- `card.wallet`, avec le type de portefeuille et les quatre derniers chiffres du
+  jeton, pour apparier les paiements par portefeuille sur les chiffres que le
+  terminal a vus.
+- `cost` sur les transactions dont le reçu a été trouvé, et le motif
+  `SPEND_LIMIT_REACHED`, avec une limite mensuelle fixée dans la console pour
+  développeurs.
 
 **Reçus**
+- `seller` sur les reçus et leurs articles, pour les applications de livraison
+  et les places de marché.
+- `returns` sur les reçus et leurs articles : `RETURNABLE`, `STORE_CREDIT`,
+  `EXCHANGE_ONLY` ou `FINAL_SALE`, avec `until`.
+- `attachment` : le PDF ou l’image d’origine, servi par un lien Smartbills
+  valide 1 heure.
+- Les blocs sectoriels `stays[]` et `rentals[]`.
 
-- Un format de reçu standard, avec identifiants de produit, rabais, politiques de retour et vendeur derrière les commandes de places de marché.
-- Les taxes de chaque article, avec des totaux vérifiés.
-- Des paiements désignés par leur identifiant, avec les montants autorisés pour les retenues et les pourboires.
-- Une page hébergée pour chaque reçu, et des liens vers le PDF ou l’image d’origine.
-- Les remboursements, échanges et corrections après la livraison d’un reçu.
+**Appariement**
+- Des règles d’appariement publiées, dont `MERCHANT_REFERENCE` pour les folios,
+  les contrats de location et les numéros de facture.
+- `match.confidence` est déterminé par Smartbills à partir de `match.rule`.
 
-**Sécurité et fiabilité**
+**Webhooks**
+- `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`.
+- Signés avec `X-Smartbills-Signature-V2` : HMAC-SHA256 en base64 de
+  l’horodatage, d’un point et du corps brut.
+- Réessayés pendant 72 heures, selon le calendrier publié dans
+  [Conventions](/fr/enrichment/conventions).
+- `GET /v1/events` liste les événements et
+  `POST /v1/events/{eventId}/redeliver` en renvoie un.
 
-- Validation plus stricte des jetons d’accès, et métadonnées du serveur OAuth publiées.
-- Limites de débit constantes quand le trafic augmente, et traitement simultané plus efficace.
+**Fournisseurs de reçus**
+- Points de terminaison que vous hébergez : `POST /receipts/search`,
+  `GET /receipts/{receiptId}` et `GET /health`, appelés avec un jeton du porteur
+  ES256.
+- Inscription du point de terminaison avec vérification. L’état de santé est
+  `UP`, `DEGRADED` ou `DOWN` : `DEGRADED` répond `200` et n’a jamais d’effet sur
+  le routage.
+- `clockSkewMs` dans le `health` du point de terminaison. Un décalage de
+  5 secondes ou plus est signalé dans la console.
+- Les marchands, un à la fois, par lots ou par importation. `optedOutPurposes`
+  permet à un marchand de refuser un usage et de rester `ACTIVE`.
+- Mises à jour et retraits de reçus.
+- `retryAfterSeconds` sur `NOT_READY`, de 60 à 86 400.
+- `GET /v1/searches`, le journal des recherches des 30 derniers jours, avec
+  `routingTier`, `attempts` et `durationMs`.
+- Certification en neuf scénarios : les huit recherches de test, dont
+  `UNKNOWN_FIELDS`, et `RECEIPT_WITHDRAWN`.
 
-**Expérience de développement**
+**Sécurité et conventions**
+- Identifiants client OAuth 2.0 avec `private_key_jwt`, signés en `ES256` ou en
+  `PS256`. Les assertions client portent le `typ` `client-authentication+jwt` et
+  un `aud` formé d’une seule chaîne.
+- Jusqu’à cinq clés publiques par client, pour en changer sans interruption.
+- Les recherches et les webhooks viennent de `52.60.149.40`.
+- Clés d’idempotence, avec `Idempotent-Replayed` sur les réponses rejouées.
+- `ETag` et `If-Match` sur `/v1/endpoint` et `/v1/merchants/{merchantId}`.
+- Pagination par curseur, et erreurs RFC 9457 avec un `requestId`.
 
-- Méthodes des SDK regroupées de la même façon dans les six langages.
-- Nouveaux guides sur l’intégration d’un point de vente, l’appariement, les magasins hors ligne, la sécurité et le dépannage.
-
-**Si vous avez travaillé avec un aperçu précédent :** passez aux chemins unifiés, aux transactions, au format de reçu standard et au contrat actuel des fournisseurs. La [référence de l’API](/fr/enrichment/api-overview) décrit les quatre.
-
-</Update>
-
-<Update label="Réseau de fournisseurs" description="Décembre 2026, aperçu">
-
-- Recherche fédérée : les fournisseurs de reçus gardent leurs reçus et répondent aux recherches depuis leurs propres systèmes.
-- Inscription du point de terminaison avec vérification, et certification par des scénarios de conformité.
-- Gestion des marchands : un à la fois, par lots ou par fichier, avec retraits, y compris par usage.
-- Règles d’appariement publiées, avec un degré de certitude pour chaque correspondance.
-- Appels signés vers les fournisseurs, et données d’acheminement des marchands chiffrées.
-- Meilleure résilience grâce au traitement isolé de chaque fournisseur.
-- Outils de bac à sable, journaux de requêtes et recherches de test dans la console pour développeurs.
-- SDK et projets de départ pour Node.js, Python, .NET, Go, Java et PHP.
-
-</Update>
-
-<Update label="Capacités d’intégration" description="Décembre 2026, aperçu">
-
-- Premières API pour les plateformes de cartes et les fournisseurs de reçus.
-- Appariement des transactions selon le marchand, la date, le montant et les détails de la carte.
-- Authentification des partenaires par assertions signées, sans mot de passe partagé.
-- Webhooks signés avec nouvelles tentatives automatiques.
-
-</Update>
-
-<Update label="Équipes et clés API" description="Novembre 2026">
-
-- Équipes avec membres, invitations et rôles.
-- Clés API et limites de dépenses pour chaque équipe.
-- Adresses de connexion distinctes pour le bac à sable et la production.
-- Création d’applications plus fiable et meilleure gestion des erreurs.
-
-</Update>
-
-<Update label="Espaces d’application" description="Septembre 2026">
-
-- Un espace pour chaque application dans la console pour développeurs.
-- Réglages distincts pour le bac à sable et la production.
-- Isolation renforcée entre les comptes de développeurs.
-
-</Update>
-
-<Update label="API pour développeurs" description="Février 2025">
-
-- Première version de l’API qui gère les applications.
-- Connexion sécurisée au portail pour développeurs.
-
-</Update>
-
-<Update label="Portail pour développeurs" description="Janvier 2025">
-
-- Première version du portail, en français et en anglais.
-- Configuration des applications, réglages OAuth et webhooks.
-
-</Update>
+**SDK**
+- Node.js, .NET, Python, Go, Java et PHP, pour les deux parties.

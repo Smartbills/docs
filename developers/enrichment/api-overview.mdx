@@ -24,7 +24,7 @@ Every call to Smartbills carries an OAuth access token, obtained with `private_k
 
 ## Versions
 
-The API version is a date, sent in the `Smartbills-Version` header. The current version is `2027-01-15`. Headers, rate limits, idempotency and pagination are in [Conventions](/enrichment/conventions).
+The API version is a date, sent in the `Smartbills-Version` header. The current version is `2026-06-01`. Headers, rate limits, idempotency and pagination are in [Conventions](/enrichment/conventions).
 
 ## Errors
 
@@ -56,7 +56,7 @@ Use it to generate types, server interfaces and contract tests, or to check your
 npx openapi-typescript https://developers.smartbills.io/docs/enrichment/openapi.yaml -o smartbills.d.ts
 ```
 
-- `info.version` is the API version, `2027-01-15`. Within a version the file only gains optional fields, values and endpoints, so accept fields you do not know.
+- `info.version` is the API version, `2026-06-01`. Within a version the file only gains optional fields, values and endpoints, so accept fields you do not know.
 - The endpoints you host are `/receipts/search`, `/receipts/{receiptId}` and `/health`, on your own base URL.
 
 ## Try a call from the browser

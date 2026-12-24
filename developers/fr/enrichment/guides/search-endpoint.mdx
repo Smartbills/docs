@@ -170,7 +170,7 @@ app.use((error, _req, res, _next) => { // Express 5 envoie les erreurs ici : ré
 
 ## Indiquer son état
 
-`GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
+`GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
 
 Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle doit répondre `UP` pour que votre point de terminaison soit accepté. Ensuite, elle ne fait qu’informer : une mauvaise réponse n’arrête jamais vos recherches. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
 
