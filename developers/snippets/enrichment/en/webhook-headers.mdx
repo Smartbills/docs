@@ -3,7 +3,7 @@
 | Header | Required | Meaning |
 | --- | --- | --- |
 | `X-Smartbills-Timestamp` | Yes | Unix seconds when the delivery was signed. Reject deliveries older than 5 minutes. |
-| `X-Smartbills-Signature-V2` | Yes | Base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook signing secret. |
-| `X-Smartbills-Signature-V2-Previous` | No | The same signature under the secret before it, for 24 hours after you rotate. Accept the delivery when either one matches the secret you have. |
+| `X-Smartbills-Signature` | Yes | Base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook signing secret. |
+| `X-Smartbills-Signature-Previous` | No | The same signature under the secret before it, for 24 hours after you rotate. Accept the delivery when either one matches the secret you have. |
 | `X-Smartbills-Event-Id` | Yes | Deduplicate on this; deliveries are at least once. |
 | `X-Smartbills-Event-Type` | Yes |  |

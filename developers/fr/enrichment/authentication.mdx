@@ -15,7 +15,7 @@ Les appels vont dans trois sens, et chaque sens a sa propre preuve d’identité
 | --- | --- | --- | --- |
 | Vers Smartbills | Plateformes de cartes et fournisseurs de reçus | Jeton d’accès OAuth 2.0, obtenu avec `private_key_jwt` | Smartbills |
 | Vers le fournisseur | Smartbills, pour les recherches et les récupérations de reçus | JWT porteur ES256 signé par Smartbills | Le fournisseur |
-| Vers la plateforme de cartes | Smartbills, pour les webhooks | `X-Smartbills-Signature-V2`, une signature HMAC-SHA256 | La plateforme de cartes |
+| Vers la plateforme de cartes | Smartbills, pour les webhooks | `X-Smartbills-Signature`, une signature HMAC-SHA256 | La plateforme de cartes |
 
 Aucun secret partagé ne voyage dans une requête. Le bac à sable et la production ont des identifiants, des clés et des secrets distincts.
 
@@ -171,7 +171,7 @@ Pour vérifier une livraison :
 1. Lisez le corps brut en octets, avant tout décodage JSON.
 2. Refusez la livraison si `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
 3. Calculez le HMAC-SHA256 de l’horodatage, d’un point et du corps brut avec votre secret de signature, puis encodez-le en base64.
-4. Comparez-le à `X-Smartbills-Signature-V2` en temps constant, puis à `X-Smartbills-Signature-V2-Previous` si la livraison le porte. Refusez la livraison si aucun n’est égal.
+4. Comparez-le à `X-Smartbills-Signature` en temps constant, puis à `X-Smartbills-Signature-Previous` si la livraison le porte. Refusez la livraison si aucun n’est égal.
 5. Ignorez l’événement si vous l’avez déjà. Utilisez l’`id` du corps, que la signature couvre; l’en-tête `X-Smartbills-Event-Id` n’est pas signé.
 
 ```js Node.js
@@ -179,7 +179,7 @@ import crypto from 'node:crypto';
 
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
-  const signatures = [headers['x-smartbills-signature-v2'], headers['x-smartbills-signature-v2-previous']]; // le second seulement 24 heures après un renouvellement
+  const signatures = [headers['x-smartbills-signature'], headers['x-smartbills-signature-previous']]; // le second seulement 24 heures après un renouvellement
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
   const b = Buffer.from(expected);

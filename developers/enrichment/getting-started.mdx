@@ -47,7 +47,7 @@ Build against the sandbox. It has its own credentials and keys; its base URL is 
     - [ ] Send [Find the receipt of a transaction](/enrichment/reference/find-receipt) from your transaction pipeline, with your own `clientReference` and an `Idempotency-Key` per transaction. Use [Find the receipts of up to 100 transactions](/enrichment/reference/find-receipts) for backfills.
     - [ ] [Update the transaction](/enrichment/reference/update-transaction) when it changes before its receipt is found: it cleared, a tip was added. See the [card transaction lifecycle](/enrichment/guides/card-lifecycle).
     - [ ] Host a webhook endpoint and set its URL in the [developer console](https://developers.smartbills.io) (the Webhooks page of your integration) before you send transactions. Keep the signing secret it shows once.
-    - [ ] Verify `X-Smartbills-Signature-V2`, reject deliveries older than 5 minutes, deduplicate on the `id` in the body. See [webhooks and events](/enrichment/guides/webhooks-and-events).
+    - [ ] Verify `X-Smartbills-Signature`, reject deliveries older than 5 minutes, deduplicate on the `id` in the body. See [webhooks and events](/enrichment/guides/webhooks-and-events).
     - [ ] Store the receipt. Use `match.confidence` to decide how to attach it.
     - [ ] Handle every final status: `FOUND`, `NOT_FOUND`, `MULTIPLE_FOUND`, `FAILED` and `CANCELLED`, and every [reason](/enrichment/codes-and-formats#transaction-reasons).
     - [ ] Handle `receipt.updated`, which replaces your stored receipt, and `receipt.revoked`, which deletes it.

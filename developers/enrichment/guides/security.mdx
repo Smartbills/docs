@@ -42,7 +42,7 @@ A webhook secret is separate from your keys. Card platforms change it in the [de
 1. Rotate the secret in the console, and copy the new one.
 2. Put it on your servers within 24 hours.
 
-During those 24 hours each delivery is signed with both: the new secret in `X-Smartbills-Signature-V2`, the old one in `X-Smartbills-Signature-V2-Previous`. A server that [checks both headers](/enrichment/authentication#smartbills-calling-the-card-platform) refuses nothing, whichever secret it has. One that reads only the first refuses deliveries until it has the new secret; Smartbills tries those again for 72 hours.
+During those 24 hours each delivery is signed with both: the new secret in `X-Smartbills-Signature`, the old one in `X-Smartbills-Signature-Previous`. A server that [checks both headers](/enrichment/authentication#smartbills-calling-the-card-platform) refuses nothing, whichever secret it has. One that reads only the first refuses deliveries until it has the new secret; Smartbills tries those again for 72 hours.
 
 If a secret leaks, rotate it and put the new one on your servers at once. Once a server has the new secret, nothing signed with the old one passes.
 

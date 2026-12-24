@@ -52,9 +52,9 @@ The sandbox is open, on version `2026-06-01`.
 **Webhooks**
 - `receipt.found`, `receipt.not_found`, `receipt.updated` and
   `receipt.revoked`.
-- Signed with `X-Smartbills-Signature-V2`: base64 HMAC-SHA256 of the timestamp,
+- Signed with `X-Smartbills-Signature`: base64 HMAC-SHA256 of the timestamp,
   a dot and the raw body. After a rotation, the old secret signs for 24 more
-  hours in `X-Smartbills-Signature-V2-Previous`.
+  hours in `X-Smartbills-Signature-Previous`.
 - Retried for 72 hours, on the schedule in
   [Conventions](/enrichment/conventions).
 - `GET /v1/events` lists events and
