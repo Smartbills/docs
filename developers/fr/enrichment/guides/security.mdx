@@ -35,7 +35,16 @@ Pour arrêter un seul marchand sans toucher aux autres, mettez son `status` à `
 
 Les deux clés fonctionnent entre les étapes 2 et 4.
 
-Un **secret de webhook** est distinct de vos clés. Les plateformes de cartes le changent dans la [console pour développeurs](https://developers.smartbills.io), et l’ancien cesse aussitôt de fonctionner : mettez tout de suite le nouveau sur votre serveur. Une livraison refusée entre-temps est envoyée de nouveau.
+## Changer un secret de webhook
+
+Un secret de webhook est distinct de vos clés. Les plateformes de cartes le changent dans la [console pour développeurs](https://developers.smartbills.io).
+
+1. Renouvelez le secret dans la console, et copiez le nouveau.
+2. Mettez-le sur vos serveurs dans les 24 heures.
+
+Pendant ces 24 heures, chaque livraison est signée avec les deux : le nouveau secret dans `X-Smartbills-Signature-V2`, l’ancien dans `X-Smartbills-Signature-V2-Previous`. Un serveur qui [vérifie les deux en-têtes](/fr/enrichment/authentication#smartbills-appelle-la-plateforme-de-cartes) ne refuse rien, quel que soit le secret qu’il a. Celui qui ne lit que le premier refuse les livraisons tant qu’il n’a pas le nouveau secret; Smartbills les renvoie pendant 72 heures.
+
+Si un secret fuit, renouvelez-le et mettez aussitôt le nouveau sur vos serveurs. Dès qu’un serveur a le nouveau secret, rien de ce qui est signé avec l’ancien ne passe.
 
 ## Si une clé fuit
 

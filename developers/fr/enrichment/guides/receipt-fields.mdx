@@ -68,9 +68,20 @@ Pour les fournisseurs de reçus qui construisent les reçus, et les plateformes 
 
 Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu fait `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
 
-- **Les rabais d’abord.** Envoyez chaque taxe telle que le magasin l’a facturée, sur le prix après rabais. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes.
+- **Les taxes telles que facturées.** Envoyez chaque taxe telle que le magasin l’a facturée. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes. Peu importe donc qu’un rabais soit appliqué avant ou après la taxe.
+- **Un rabais sur toute la vente** va dans le `discounts[]` du reçu, une seule fois, même si votre système le répartit entre les articles pour calculer leur taxe. Seul le rabais d’un article va sur sa ligne.
 - **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
 - **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
+
+### Pourboires, frais de service et autres frais
+
+| Ce que c’est | Où le mettre |
+| --- | --- |
+| Un pourboire choisi par le client | `payments[].tip` et `totalTip`. Jamais taxé. |
+| Des frais ajoutés et taxés par le magasin : frais de service ou pourboire automatique taxables | Une ligne de type `FEE`, avec ses `taxes[]`. Elle compte dans `subTotal`. |
+| Des frais ajoutés par le magasin, non taxés : livraison, pourboire automatique là où il n’est pas taxable | `fees[]` et `totalFees` |
+
+Seule une ligne peut indiquer la taxe qu’elle porte, et seule une ligne peut être remboursée par son `id`. N’envoyez jamais les mêmes frais deux fois.
 
 ### Quel montant est lequel
 
@@ -110,6 +121,16 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 - Envoyez une liste vide pour un article non taxé. Omettez `taxes` si vous ne répartissez pas les taxes par article.
 - Les taxes d’un article forment son `totalTaxes`. Les articles n’ont pas à égaler exactement les taxes du reçu : des frais peuvent aussi être taxés, et les parts sont arrondies.
 
+## Numéros fiscaux
+
+| Numéro | Où le mettre |
+| --- | --- |
+| Le numéro du magasin pour une taxe, comme un numéro de TPS ou de TVQ | `taxes[].taxIdentificationNumber`, sur cette taxe |
+| Le numéro de l’entreprise elle-même, comme un numéro de TVA, un SIRET ou un EIN | `merchant.taxIdentificationNumber` |
+| Le numéro de l’entreprise qui a vendu, pour une livraison ou une place de marché | `seller.taxIdentificationNumber` |
+
+Envoyez-les tels qu’imprimés, 64 caractères au plus. Envoyez celui du marchand même si la vente n’a aucune taxe. N’envoyez jamais celui du client.
+
 ## Champs de base
 
 **Requis** : Smartbills refuse le reçu sans ce champ. **Attendu** : envoyez-le chaque fois que la vente l’a. **Recommandé** : envoyez-le si vous le pouvez.
@@ -119,7 +140,7 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 | Requis | `id` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous mettez le reçu à jour sous ce numéro. |
 | Attendu | `orderNumber` | Le numéro de commande du magasin, tel qu’imprimé. Il peut resservir : seul `id` identifie un reçu. |
 | Requis | `date` | Le moment de la vente, avec décalage. |
-| Requis | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
+| Requis | `merchant` | `name`; `taxIdentificationNumber`, son propre [numéro fiscal](#numéros-fiscaux), s’il est imprimé; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
 | Attendu | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
 | Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` et `totalTaxes` si connus; `relatedId` vers un bloc sectoriel. |
 | Requis | `taxes[]` | Chaque taxe telle qu’imprimée, ou une liste vide si la vente n’en a pas. `name` et `total` sont requis sur chacune; ajoutez `rate` (pourcentage en chaîne), `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
@@ -261,6 +282,7 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
 </CodeGroup>
 
 - `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu.
+- Les `taxes` d’un remboursement ont les mêmes `name` et `rate` que celles du reçu : une plateforme de cartes peut ainsi les retirer de la taxe réclamée.
 - `difference` est ce que le client a payé en plus, taxes comprises. Elle est négative quand de l’argent a été rendu, et `0.00` pour un échange sans écart de prix.
 - Mettez le reçu à jour dès que la vente change : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
 

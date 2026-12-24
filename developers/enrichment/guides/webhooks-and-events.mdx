@@ -17,7 +17,7 @@ A result comes once: in the answer or by webhook. You need a webhook before you 
 
 ## Set your webhook URL
 
-Each application sets its webhook URL in the [developer console](https://developers.smartbills.io), on the Webhooks page of your integration. The signing secret is shown once, when you first save the URL: put it in your secrets manager. You can rotate it there. Sandbox and production applications each have their own URL and secret.
+Each application sets its webhook URL in the [developer console](https://developers.smartbills.io), on the Webhooks page of your integration. The signing secret is shown once, when you first save the URL: put it in your secrets manager. You can [rotate it](/enrichment/guides/security#change-a-webhook-secret) there: the old one keeps working for 24 hours. Sandbox and production applications each have their own URL and secret.
 
 ## Receive and verify
 
@@ -29,7 +29,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Refuse a delivery whose `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
   </Step>
   <Step title="Check the signature">
-    Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time.
+    Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time. For 24 hours after you rotate your secret, deliveries also carry `X-Smartbills-Signature-V2-Previous`, signed with the old one: accept either.
   </Step>
   <Step title="Deduplicate">
     Skip the event if you already have its `id` with the same `data.updatedAt`. Read both from the body: the signature covers it, not the `X-Smartbills-Event-Id` header. Deliveries are at least once. A [redelivered](/enrichment/reference/redeliver-event) event keeps its ID but carries the transaction as it is now, so compare both. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
@@ -51,12 +51,14 @@ const app = express();
 
 app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
   const ts = req.get('x-smartbills-timestamp');
-  const sig = req.get('x-smartbills-signature-v2') || '';
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
 
-  const given = Buffer.from(sig);
   const expected = Buffer.from(crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64'));
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.sendStatus(401);
+  const signed = ['x-smartbills-signature-v2', 'x-smartbills-signature-v2-previous'].some(name => { // the second one only for 24 hours after a rotation
+    const given = Buffer.from(req.get(name) || '');
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  });
+  if (!signed) return res.sendStatus(401);
 
   const event = JSON.parse(req.body.toString('utf8'));
   const key = `${event.id}:${event.data.updatedAt}`;
@@ -80,8 +82,9 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     var secret = Encoding.UTF8.GetBytes(builder.Configuration["Smartbills:WebhookSecret"]!);
     var signed = Encoding.UTF8.GetBytes(ts + ".").Concat(body).ToArray();
     var expected = Convert.ToBase64String(HMACSHA256.HashData(secret, signed));
-    var given = req.Headers["X-Smartbills-Signature-V2"].ToString();
-    if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
+    bool Matches(string header) => // the second one only for 24 hours after a rotation
+        CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(req.Headers[header].ToString()));
+    if (!Matches("X-Smartbills-Signature-V2") && !Matches("X-Smartbills-Signature-V2-Previous"))
         return Results.Unauthorized();
 
     var root = JsonDocument.Parse(body).RootElement;

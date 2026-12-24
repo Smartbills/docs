@@ -35,6 +35,7 @@ Le bac à sable est ouvert, sur la version `2026-06-01`.
   et les places de marché.
 - `returns` sur les reçus et leurs articles : `RETURNABLE`, `STORE_CREDIT`,
   `EXCHANGE_ONLY` ou `FINAL_SALE`, avec `until`.
+- `taxIdentificationNumber` sur chaque taxe, sur le marchand et sur le vendeur.
 - `attachment` : le PDF ou l’image d’origine, servi par un lien Smartbills
   valide 1 heure.
 - Les blocs sectoriels `stays[]` et `rentals[]`.
@@ -47,7 +48,8 @@ Le bac à sable est ouvert, sur la version `2026-06-01`.
 **Webhooks**
 - `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`.
 - Signés avec `X-Smartbills-Signature-V2` : HMAC-SHA256 en base64 de
-  l’horodatage, d’un point et du corps brut.
+  l’horodatage, d’un point et du corps brut. Après un renouvellement, l’ancien
+  secret signe encore 24 heures dans `X-Smartbills-Signature-V2-Previous`.
 - Réessayés pendant 72 heures, selon le calendrier publié dans
   [Conventions](/fr/enrichment/conventions).
 - `GET /v1/events` liste les événements et
@@ -64,7 +66,8 @@ Le bac à sable est ouvert, sur la version `2026-06-01`.
   5 secondes ou plus est signalé dans la console.
 - Les marchands, un à la fois, par lots ou par importation. `optedOutPurposes`
   permet à un marchand de refuser un usage et de rester `ACTIVE`.
-- Mises à jour et retraits de reçus.
+- Mises à jour et retraits de reçus. Avec `updatedAt`, une mise à jour en retard
+  ne remplace jamais une version plus récente.
 - `retryAfterSeconds` sur `NOT_READY`, de 60 à 86 400.
 - `GET /v1/searches`, le journal des recherches des 30 derniers jours, avec
   `routingTier`, `attempts` et `durationMs`.

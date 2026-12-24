@@ -68,9 +68,20 @@ For receipt providers building receipts, and card platforms reading them. Every 
 
 In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt is `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
 
-- **Discounts come first.** Send each tax as the store charged it, on the price after discounts. Smartbills never works out a tax itself: it only checks the sums.
+- **Taxes are as charged.** Send each tax as the store charged it. Smartbills never works out a tax itself: it only checks the sums, so it does not matter whether a discount came off before or after tax.
+- **A discount on the whole sale** goes in the receipt's `discounts[]`, once, even when your system spreads it over the items to work out their tax. Only a discount on one item goes on its line.
 - **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again.
 - **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to 2 of the currency's smallest units: 0.02 CAD, 2 JPY. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).
+
+### Tips, service charges and fees
+
+| What it is | Where it goes |
+| --- | --- |
+| A tip the customer chose | `payments[].tip` and `totalTip`. Never taxed. |
+| A charge the store adds, and taxes: a taxable service charge or automatic gratuity | A line item of type `FEE`, with its `taxes[]`. It counts in `subTotal`. |
+| A charge the store adds, not taxed: a delivery fee, a gratuity where it is not taxable | `fees[]` and `totalFees` |
+
+Only a line item can say how much tax it carries, and only a line item can be refunded by its `id`. Never send the same charge twice.
 
 ### Which amount is which
 
@@ -110,6 +121,16 @@ Send `authorized` when it is not the same as `total`: a tip, a hotel or rental h
 - Send an empty list for an item that is not taxed. Leave `taxes` out when you do not split taxes by item.
 - The taxes of an item make up its `totalTaxes`. The items need not add up to the receipt's taxes exactly: fees may be taxed too, and shares are rounded.
 
+## Tax IDs
+
+| Number | Where it goes |
+| --- | --- |
+| The store's number for one tax, such as a GST or a QST number | `taxes[].taxIdentificationNumber`, on that tax |
+| The business's own number, such as a VAT number, a SIRET or an EIN | `merchant.taxIdentificationNumber` |
+| The number of the business that sold it, on a delivery or marketplace order | `seller.taxIdentificationNumber` |
+
+Send them as printed, at most 64 characters. Send the merchant's even when the sale has no tax. Never send the customer's.
+
 ## Core fields
 
 **Required**: Smartbills refuses the receipt without it. **Expected**: send it whenever the sale has it. **Should**: send it when you can.
@@ -119,7 +140,7 @@ Send `authorized` when it is not the same as `total`: a tip, a hotel or rental h
 | Required | `id` | The store's own receipt number, at most 64 characters. It never changes: you update the receipt under it. |
 | Expected | `orderNumber` | The store's own order number, as printed. It may be used again: only `id` identifies a receipt. |
 | Required | `date` | When the sale was made, with its offset. |
-| Required | `merchant` | `name`; `website`, `phoneNumber` and an HTTPS `logo` when available. |
+| Required | `merchant` | `name`; `taxIdentificationNumber`, its own [tax ID](#tax-ids), when printed; `website`, `phoneNumber` and an HTTPS `logo` when available. |
 | Expected | `location` | The store: `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
 | Required | `lineItems[]` | Every line of the sale, at least one. `name` and `total` are required on each; add `id`, `type`, `quantity` with a `unit` when it is not a count, unit `price`; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` and `totalTaxes` when known; `relatedId` pointing to an industry block. |
 | Required | `taxes[]` | Every tax as printed, or an empty list when the sale has none. `name` and `total` are required on each; add `rate` (percent as a string), `taxIncluded`, and `taxIdentificationNumber` when printed. |
@@ -261,6 +282,7 @@ The receipt keeps the sale as it was: `lineItems`, `payments` and `total` do not
 </CodeGroup>
 
 - `lineItemId` is the `id` of the line that came back. Leave `items` out when only money was given back.
+- `taxes` on a refund use the same `name` and `rate` as the receipt's, so a card platform can take them off the tax claimed.
 - `difference` is what the customer paid on top, taxes included. It is negative when money was given back and `0.00` for an even exchange.
 - Update the receipt as soon as the sale changes: see [receipt updates](/enrichment/guides/receipt-updates).
 

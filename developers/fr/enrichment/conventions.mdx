@@ -31,7 +31,7 @@ Certaines énumérations sont ouvertes, comme `TransactionReason`. Rabattez-vous
 | `Location` | Réponse | L’URL de la transaction envoyée. |
 | `Retry-After` | Réponse | Secondes d’attente, sur `429` et `503`. |
 | `Content-Type` | Les deux | `application/json`; `application/problem+json` pour les erreurs; `application/x-ndjson` ou `application/gzip` pour un fichier d’importation. |
-| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | Voir l’[authentification](/fr/enrichment/authentication#smartbills-appelle-la-plateforme-de-cartes). |
+| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Signature-V2-Previous`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | Voir l’[authentification](/fr/enrichment/authentication#smartbills-appelle-la-plateforme-de-cartes). |
 
 ## Limites de débit
 
@@ -190,8 +190,12 @@ L’objet transaction est le même dans les deux sens : les plateformes de carte
 | Réponse de recherche, reçu compris | 1 Mo |
 | Échéance de la recherche | 72 heures par défaut, 7 jours au plus |
 | Transactions sans reçu | Conservées 30 jours |
+| Reçus trouvés, et leur fichier d’origine | Conservés jusqu’à ce que le fournisseur les retire, sauf si votre entente fixe une durée plus courte |
+| Transactions dont le reçu n’existe plus | Conservées 13 mois à partir de leur envoi |
+| Changements d’un reçu | Transmis pendant 180 jours après que le reçu a été trouvé |
 | Journal des recherches | 30 jours |
 | Journal de livraison des webhooks | 30 jours, métadonnées seulement |
+| Ancien secret de webhook après un renouvellement | Signe encore 24 heures |
 | Délai d’une recherche | 2,5 secondes |
 | Réponse à la vérification d’état | 1 seconde |
 | Cache du JWKS | Jusqu’à 24 heures |

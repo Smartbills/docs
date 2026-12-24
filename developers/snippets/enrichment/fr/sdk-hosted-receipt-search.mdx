@@ -23,7 +23,8 @@ app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
 
   const { sale, rule, paymentId } = matches[0];
   await markShared(sale);
-  return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
+  const receipt = forPurpose(buildReceipt(sale), request.purpose); // a ride's exact addresses go to EXPENSE only
+  return res.json(SearchAnswers.found(request, receipt, { rule, paymentId }));
 });
 ```
 
@@ -57,7 +58,8 @@ async def search(request: Request) -> JSONResponse:
 
     match = matches[0]
     mark_shared(match.sale)
-    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
+    receipt = for_purpose(build_receipt(match.sale), body["purpose"])  # a ride's exact addresses go to EXPENSE only
+    return JSONResponse(SearchAnswers.found(body, receipt, match.rule, match.payment_id))
 ```
 
 ```csharp .NET
@@ -89,7 +91,8 @@ app.MapPost("/receipts/search", async (HttpRequest http) =>
 
     var (sale, rule, paymentId) = matches[0];
     await MarkSharedAsync(sale);
-    return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
+    var receipt = ForPurpose(BuildReceipt(sale), request.Purpose); // a ride's exact addresses go to EXPENSE only
+    return Json(SearchAnswers.Found(request, receipt, rule, paymentId));
 });
 ```
 
@@ -117,7 +120,8 @@ public ResponseEntity<byte[]> search(@RequestHeader("Authorization") String auth
 
     var match = matches.get(0);
     markShared(match.sale());
-    return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
+    Receipt receipt = forPurpose(buildReceipt(match.sale()), request.purpose()); // a ride's exact addresses go to EXPENSE only
+    return json(200, SearchAnswers.found(request, receipt, match.rule(), match.paymentId()));
 }
 ```
 
@@ -157,7 +161,8 @@ func search(w http.ResponseWriter, r *http.Request) {
     case 1:
         m := matches[0]
         markShared(r.Context(), m.sale)
-        writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
+        receipt := forPurpose(buildReceipt(m.sale), string(request.Purpose)) // a ride's exact addresses go to EXPENSE only
+        writeJSON(w, http.StatusOK, rp.AnswerFound(&request, receipt, m.rule, m.paymentID))
     default:
         writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
     }
@@ -206,6 +211,7 @@ if (count($matches) > 1) {
 
 ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
 markShared($sale);
-respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
+$receipt = forPurpose(buildReceipt($sale), $request['purpose']); // a ride's exact addresses go to EXPENSE only
+respond(200, SearchAnswers::found($request, $receipt, $rule, $paymentId));
 ```
 </CodeGroup>

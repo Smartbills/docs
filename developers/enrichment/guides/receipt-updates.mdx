@@ -74,7 +74,8 @@ If a store refunds 1 million sales and Smartbills asked about 3 of them, you sen
 ```
 
 - Send the whole receipt, never only what changed. The sale stays as it was; refunds and exchanges are listed next to it. See [refunds and exchanges](/enrichment/guides/receipt-fields#refunds-and-exchanges).
-- Send it as soon as the sale changes, and send the changes of one sale in order: the last receipt you send is the current one.
+- Send it as soon as the sale changes, with `updatedAt` next to `receipt`: when the sale last changed in your system. If two updates cross, or a retry arrives late, the older one is ignored.
+- Without `updatedAt`, the last receipt you send is the current one: send the changes of one sale in order.
 - A retry is safe: nobody is told about the same receipt twice.
 - To correct the PDF or the image, give it a new `attachment.url`.
 

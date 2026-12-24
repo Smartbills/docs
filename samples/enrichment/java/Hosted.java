@@ -30,6 +30,8 @@ abstract class Hosted {
 
     abstract Receipt buildReceipt(Sale sale);
 
+    abstract Receipt forPurpose(Receipt receipt, String purpose);
+
     // [start hostedReceiptSearch]
     private final SmartbillsTokenVerifier verifier = new SmartbillsTokenVerifier(
             "https://pos.example.com/smartbills",
@@ -54,7 +56,8 @@ abstract class Hosted {
 
         var match = matches.get(0);
         markShared(match.sale());
-        return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
+        Receipt receipt = forPurpose(buildReceipt(match.sale()), request.purpose()); // a ride's exact addresses go to EXPENSE only
+        return json(200, SearchAnswers.found(request, receipt, match.rule(), match.paymentId()));
     }
     // [end hostedReceiptSearch]
 

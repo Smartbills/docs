@@ -2256,8 +2256,11 @@ paths:
         The receipt is checked right away and errors come back as `422`. Otherwise the answer is `204`, whether or
         not a card platform has the receipt. A receipt nobody has isn't kept.
 
-        The last receipt you send is the current one, so send the changes of one receipt in order. Sending the same
-        receipt twice is safe: nobody is told again. A corrected file needs a new `attachment.url`.
+        **Order**: send `updatedAt`, when the receipt last changed in your system. A receipt older than one you already
+        sent is then ignored, so a late retry never brings back an old one. It still answers `204`. Without it, the last
+        receipt you send is the current one, and you must send the changes of one receipt in order.
+
+        Sending the same receipt twice is safe: nobody is told again. A corrected file needs a new `attachment.url`.
 
         Send a ride's exact addresses if you have them: Smartbills removes them where the search's `purpose` isn't
         `EXPENSE`.
@@ -2270,7 +2273,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ReceiptWrite' }
+            schema: { $ref: '#/components/schemas/ReceiptWrite', unevaluatedProperties: false }
             examples:
               refund: { $ref: '#/components/examples/ReceiptRefunded' }
               exchange: { $ref: '#/components/examples/ReceiptExchanged' }
@@ -2423,7 +2426,8 @@ paths:
 
               const { sale, rule, paymentId } = matches[0];
               await markShared(sale);
-              return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
+              const receipt = forPurpose(buildReceipt(sale), request.purpose); // a ride's exact addresses go to EXPENSE only
+              return res.json(SearchAnswers.found(request, receipt, { rule, paymentId }));
             });
         - lang: python
           label: Python
@@ -2457,7 +2461,8 @@ paths:
 
                 match = matches[0]
                 mark_shared(match.sale)
-                return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
+                receipt = for_purpose(build_receipt(match.sale), body["purpose"])  # a ride's exact addresses go to EXPENSE only
+                return JSONResponse(SearchAnswers.found(body, receipt, match.rule, match.payment_id))
         - lang: csharp
           label: .NET
           source: |
@@ -2489,7 +2494,8 @@ paths:
 
                 var (sale, rule, paymentId) = matches[0];
                 await MarkSharedAsync(sale);
-                return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
+                var receipt = ForPurpose(BuildReceipt(sale), request.Purpose); // a ride's exact addresses go to EXPENSE only
+                return Json(SearchAnswers.Found(request, receipt, rule, paymentId));
             });
         - lang: java
           label: Java
@@ -2517,7 +2523,8 @@ paths:
 
                 var match = matches.get(0);
                 markShared(match.sale());
-                return json(200, SearchAnswers.found(request, buildReceipt(match.sale()), match.rule(), match.paymentId()));
+                Receipt receipt = forPurpose(buildReceipt(match.sale()), request.purpose()); // a ride's exact addresses go to EXPENSE only
+                return json(200, SearchAnswers.found(request, receipt, match.rule(), match.paymentId()));
             }
         - lang: go
           label: Go
@@ -2557,7 +2564,8 @@ paths:
                 case 1:
                     m := matches[0]
                     markShared(r.Context(), m.sale)
-                    writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
+                    receipt := forPurpose(buildReceipt(m.sale), string(request.Purpose)) // a ride's exact addresses go to EXPENSE only
+                    writeJSON(w, http.StatusOK, rp.AnswerFound(&request, receipt, m.rule, m.paymentID))
                 default:
                     writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
                 }
@@ -2606,7 +2614,8 @@ paths:
 
             ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
             markShared($sale);
-            respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
+            $receipt = forPurpose(buildReceipt($sale), $request['purpose']); // a ride's exact addresses go to EXPENSE only
+            respond(200, SearchAnswers::found($request, $receipt, $rule, $paymentId));
       summary: "POST {baseUrl}/receipts/search"
       servers:
         - url: https://pos.example.com/smartbills
@@ -2902,7 +2911,7 @@ webhooks:
       description: |
         The receipt of a `PENDING` transaction was found. The transaction carries the full receipt and what it cost, so
         no further call is needed. Not sent when the answer to your request already had it.
-      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
+      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookPreviousSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
@@ -2921,7 +2930,7 @@ webhooks:
         The search for a `PENDING` transaction ended without a receipt. `status` says how: `NOT_FOUND`, `MULTIPLE_FOUND`
         when several sales fit, or `FAILED`; `reason` says why. Nothing is charged. When you learn more about the
         transaction, update it to search again. Not sent when the answer to your request already said so.
-      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
+      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookPreviousSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
@@ -2939,7 +2948,7 @@ webhooks:
       description: |
         A receipt you got changed: a refund, an exchange or a correction. The transaction carries the whole receipt as it
         now stands; replace yours with it.
-      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
+      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookPreviousSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
@@ -2957,7 +2966,7 @@ webhooks:
       description: |
         The provider withdrew a receipt you got: it was a wrong match, or the merchant took it back. The transaction is
         `REVOKED` and has no receipt any more. Stop using yours.
-      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
+      parameters: [ { $ref: '#/components/parameters/WebhookTimestamp' }, { $ref: '#/components/parameters/WebhookSignature' }, { $ref: '#/components/parameters/WebhookPreviousSignature' }, { $ref: '#/components/parameters/WebhookEventId' }, { $ref: '#/components/parameters/WebhookEventType' } ]
       requestBody:
         content:
           application/json:
@@ -3064,6 +3073,12 @@ components:
       in: header
       required: true
       description: Base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook signing secret.
+      schema: { type: string }
+    WebhookPreviousSignature:
+      name: X-Smartbills-Signature-V2-Previous
+      in: header
+      required: false
+      description: The same signature under the secret before it, for 24 hours after you rotate. Accept the delivery when either one matches the secret you have.
       schema: { type: string }
     WebhookEventId:
       name: X-Smartbills-Event-Id
@@ -3449,7 +3464,7 @@ components:
           type: object
           properties:
             brand: { type: string, enum: [VISA, MASTERCARD, AMEX, DISCOVER, INTERAC, OTHER] }
-            first6: { type: string, pattern: '^\d{6}$' }
+            first6: { type: string, pattern: '^\d{6}$', description: "The first six digits of the card number. For an 8-digit BIN, send its first six: the other two are never needed to match a sale." }
             last4: { type: string, pattern: '^\d{4}$' }
             entryMode: { type: string, enum: [MANUAL, SWIPED, EMV, ON_FILE, CONTACTLESS] }
             wallet:
@@ -3478,7 +3493,7 @@ components:
         purpose: { $ref: '#/components/schemas/Purpose' }
         locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$', examples: [fr-CA] }
         deadlineAt: { type: string, format: date-time, description: "When Smartbills stops retrying a sale that isn't ready. Default 72 hours, at most 7 days." }
-        transaction: { $ref: '#/components/schemas/Transaction' }
+        transaction: { $ref: '#/components/schemas/Transaction', unevaluatedProperties: false }
     TransactionUpdate:
       title: TransactionUpdate
       type: object
@@ -3486,7 +3501,7 @@ components:
       additionalProperties: false
       properties:
         deadlineAt: { type: string, format: date-time, description: "When Smartbills stops retrying a sale that isn't ready. Default 72 hours from now, at most 7 days." }
-        transaction: { $ref: '#/components/schemas/Transaction', description: "The whole transaction as you know it now." }
+        transaction: { $ref: '#/components/schemas/Transaction', unevaluatedProperties: false, description: "The whole transaction as you know it now." }
     Purpose:
       type: string
       enum: [EXPENSE, CARDHOLDER_VIEW, DISPUTE]
@@ -3848,7 +3863,8 @@ components:
         match:
           title: SearchMatch
           type: object
-          required: [paymentId]
+          description: Required with `FOUND`.
+          required: [rule, paymentId]
           properties:
             rule: { $ref: '#/components/schemas/MatchRule' }
             paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` that is this transaction." }
@@ -3893,6 +3909,7 @@ components:
       required: [receipt]
       properties:
         receipt: { $ref: '#/components/schemas/Receipt' }
+        updatedAt: { type: string, format: date-time, description: "When the receipt last changed in your system, with an offset. An update older than one you already sent is ignored. At most 5 minutes ahead of Smartbills' clock. Not read in your answer to a receipt fetch." }
 
     Receipt:
       title: Receipt
@@ -3916,6 +3933,7 @@ components:
           description: Who charged the card. For an order placed through a delivery app or a marketplace, the app; who sold it is `seller`.
           properties:
             name: { type: string, maxLength: 200 }
+            taxIdentificationNumber: { type: string, maxLength: 64, description: "The merchant's own tax ID, as printed: a VAT number, a SIRET, an EIN, a business number. A number that belongs to one tax, such as a GST or a QST number, goes on that tax in `taxes[]`." }
             logo: { type: string, pattern: '^https://' }
             website: { type: string }
             phoneNumber: { type: string }
@@ -3958,12 +3976,16 @@ components:
             properties:
               name: { type: string }
               rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
-              total: { $ref: '#/components/schemas/Money', description: "What the store charged for this tax on the whole sale, after discounts." }
+              total: { $ref: '#/components/schemas/Money', description: "What the store charged for this tax on the whole sale, as printed. Smartbills never works out a tax: it does not matter whether a discount came off before or after it." }
               taxIncluded: { type: boolean, description: "Whether the prices already include this tax." }
-              taxIdentificationNumber: { type: string }
-        discounts: { type: array, description: "Discounts on the whole sale. One on a single item is on its line.", items: { $ref: '#/components/schemas/Discount' } }
+              taxIdentificationNumber: { type: string, maxLength: 64, description: "The number the store is registered under for this tax, as printed, such as its GST or QST number." }
+        discounts: { type: array, description: "Discounts on the whole sale, taken off before or after tax. One on a single item is on its line. When your system spreads one over the items to work out the tax, still send it here, once.", items: { $ref: '#/components/schemas/Discount' } }
         fees:
           type: array
+          description: |
+            Charges on the whole sale that the customer could not refuse, such as a delivery fee. When one is taxed, send
+            it as a line item of type `FEE` instead, with its `taxes`: that includes a service charge or an automatic
+            gratuity that is taxable. Never send the same charge in both. A tip the customer chose is `payments[].tip`.
           items:
             title: Fee
             type: object
@@ -3981,7 +4003,7 @@ components:
               id: { type: string, maxLength: 64, description: "The receipt provider's own ID for the payment, different for each payment of the receipt and the same in every version." }
               type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL], description: "`EXTERNAL`: a gift card, store credit, loyalty points or any other tender." }
               amount: { $ref: '#/components/schemas/Money', description: "The part of the sale this payment covers, taxes included, before tip, cashback and surcharge. When absent, `total` minus those." }
-              tip: { $ref: '#/components/schemas/Money' }
+              tip: { $ref: '#/components/schemas/Money', description: "What the customer chose to add, never taxed. A gratuity the store adds by itself is a fee." }
               cashback: { $ref: '#/components/schemas/Money' }
               surcharge: { $ref: '#/components/schemas/Money' }
               total: { $ref: '#/components/schemas/Money', description: "What was charged, which is the amount captured: `amount` plus tip, cashback and surcharge. A later refund does not change it; it is in `refunds[]`." }
@@ -4004,7 +4026,7 @@ components:
                     title: PaymentMethod
                     type: object
                     properties:
-                      brand: { type: string }
+                      brand: { type: string, description: "Use the values of the transaction's `card.brand` when the brand is one of them, such as `VISA`." }
                       last4: { type: string, pattern: '^\d{4}$' }
                   emv:
                     title: Emv
@@ -4093,6 +4115,7 @@ components:
     ReturnedTax:
       title: ReturnedTax
       type: object
+      description: How much of one of the receipt's `taxes` was given back, with the same `name` and `rate`.
       required: [name, total]
       properties:
         name: { type: string }
@@ -4137,7 +4160,7 @@ components:
         taxes:
           type: array
           description: |
-            How much of each of the receipt's `taxes` is on this item, after its discounts. An empty list when it is
+            How much of each of the receipt's `taxes` is on this item, as the store charged it. An empty list when it is
             not taxed; absent when the provider does not split its taxes by item.
           items: { $ref: '#/components/schemas/LineItemTax' }
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
@@ -4185,6 +4208,7 @@ components:
       required: [name]
       properties:
         name: { type: string, maxLength: 200 }
+        taxIdentificationNumber: { type: string, maxLength: 64, description: "The seller's own tax ID, as printed." }
         website: { type: string }
         phoneNumber: { type: string }
         address: { $ref: '#/components/schemas/Address' }

@@ -149,8 +149,16 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   if (sale.state === 'VOIDED') return res.json(await answers.save(SearchAnswers.notFound(request, 'VOIDED')));
 
   await sales.markShared(sale); // signaler désormais les changements de cette vente
-  return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
+  const receipt = forPurpose(sale.receipt, request.purpose);
+  return res.json(await answers.save(SearchAnswers.found(request, receipt, { rule, paymentId })));
 });
+
+// Seule une note de frais peut avoir les adresses exactes d’une course. Avec elles, toute autre recherche est refusée.
+function forPurpose(receipt, purpose) {
+  if (purpose === 'EXPENSE' || !receipt.rides) return receipt;
+  const place = point => point && { ...point, location: { ...point.location, address: undefined, name: undefined } };
+  return { ...receipt, rides: receipt.rides.map(ride => ({ ...ride, pickup: place(ride.pickup), dropoff: place(ride.dropoff) })) };
+}
 
 app.get('/smartbills/health', async (req, res) => {
   const call = await verifier.verify({ authorization: req.header('authorization'), method: 'GET', pathAndQuery: '/health', body: null });
@@ -166,11 +174,13 @@ app.use((error, _req, res, _next) => { // Express 5 envoie les erreurs ici : ré
 });
 ```
 
+`purpose` ne change qu’une chose dans un reçu : [les adresses d’une course](/fr/enrichment/guides/receipt-fields#les-courses-et-l’usage-de-la-requête). Vous n’avez pas à vérifier si le marchand refuse cet usage : quand il est dans ses `optedOutPurposes`, Smartbills ne vous envoie aucune recherche.
+
 `sales.js` est votre propre code : vos marchands, vos ventes et les réponses gardées. Les [projets de départ](/fr/enrichment/sdks) en contiennent un exemple complet dans six langages.
 
 ## Indiquer son état
 
-`GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de plus de 30 secondes.
+`GET {baseUrl}/health` répond en moins d’une seconde avec `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }` : HTTP `200` pour `UP` et `DEGRADED`, `503` pour `DOWN`. `checkedAt` est votre heure; Smartbills signale un écart de 5 secondes ou plus.
 
 Smartbills l’appelle toutes les 30 minutes, à l’inscription de votre point de terminaison et quand quelqu’un vérifie votre point de terminaison dans la console. Elle doit répondre `UP` pour que votre point de terminaison soit accepté. Ensuite, elle ne fait qu’informer : une mauvaise réponse n’arrête jamais vos recherches. Seules des recherches en échec le font, brièvement. Votre disponibilité est mesurée à partir des vraies recherches.
 

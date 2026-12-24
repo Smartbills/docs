@@ -17,7 +17,7 @@ Un résultat arrive une seule fois : dans la réponse ou par webhook. Il vous fa
 
 ## Inscrire votre URL de webhook
 
-Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de votre intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL : mettez-le dans votre gestionnaire de secrets. Vous pouvez le renouveler au même endroit. Les applications du bac à sable et de production ont chacune leur URL et leur secret.
+Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de votre intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL : mettez-le dans votre gestionnaire de secrets. Vous pouvez [le renouveler](/fr/enrichment/guides/security#changer-un-secret-de-webhook) au même endroit : l’ancien fonctionne encore 24 heures. Les applications du bac à sable et de production ont chacune leur URL et leur secret.
 
 ## Recevoir et vérifier
 
@@ -29,7 +29,7 @@ Chaque application inscrit son URL de webhook dans la [console développeur](htt
     Refusez une livraison dont `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
   </Step>
   <Step title="Vérifier la signature">
-    Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant.
+    Calculez le HMAC-SHA256 en base64 de l’horodatage, d’un point et du corps brut avec votre secret, et comparez-le à `X-Smartbills-Signature-V2` en temps constant. Pendant les 24 heures qui suivent le renouvellement du secret, les livraisons portent aussi `X-Smartbills-Signature-V2-Previous`, signé avec l’ancien : acceptez l’un ou l’autre.
   </Step>
   <Step title="Dédoublonner">
     Ignorez l’événement si vous avez déjà son `id` avec le même `data.updatedAt`. Lisez les deux dans le corps : la signature le couvre, mais pas l’en-tête `X-Smartbills-Event-Id`. Les livraisons arrivent au moins une fois. Un événement [renvoyé](/fr/enrichment/reference/redeliver-event) garde son identifiant, mais porte la transaction telle qu’elle est maintenant : comparez donc les deux. Les événements peuvent arriver dans le désordre : ignorez celui dont `data.updatedAt` est plus ancien que ce que vous avez enregistré. Une livraison tardive ne ramène ainsi jamais un ancien reçu.
@@ -51,12 +51,14 @@ const app = express();
 
 app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: '2mb' }), async (req, res) => {
   const ts = req.get('x-smartbills-timestamp');
-  const sig = req.get('x-smartbills-signature-v2') || '';
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
 
-  const given = Buffer.from(sig);
   const expected = Buffer.from(crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64'));
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.sendStatus(401);
+  const signed = ['x-smartbills-signature-v2', 'x-smartbills-signature-v2-previous'].some(name => { // le second seulement 24 heures après un renouvellement
+    const given = Buffer.from(req.get(name) || '');
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  });
+  if (!signed) return res.sendStatus(401);
 
   const event = JSON.parse(req.body.toString('utf8'));
   const key = `${event.id}:${event.data.updatedAt}`;
@@ -80,8 +82,9 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     var secret = Encoding.UTF8.GetBytes(builder.Configuration["Smartbills:WebhookSecret"]!);
     var signed = Encoding.UTF8.GetBytes(ts + ".").Concat(body).ToArray();
     var expected = Convert.ToBase64String(HMACSHA256.HashData(secret, signed));
-    var given = req.Headers["X-Smartbills-Signature-V2"].ToString();
-    if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(given)))
+    bool Matches(string header) => // le second seulement 24 heures après un renouvellement
+        CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(req.Headers[header].ToString()));
+    if (!Matches("X-Smartbills-Signature-V2") && !Matches("X-Smartbills-Signature-V2-Previous"))
         return Results.Unauthorized();
 
     var root = JsonDocument.Parse(body).RootElement;
