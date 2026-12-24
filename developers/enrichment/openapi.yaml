@@ -2277,6 +2277,7 @@ paths:
             examples:
               refund: { $ref: '#/components/examples/ReceiptRefunded' }
               exchange: { $ref: '#/components/examples/ReceiptExchanged' }
+              retail: { $ref: '#/components/examples/ReceiptRetailUpdate' }
       responses:
         '204': { description: "Received." }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -3921,9 +3922,20 @@ components:
         `flights[].passengers[].name` and `rentals[].drivers[].name`.
 
         Always itemized: at least one line item, and every tax. A receipt without them is refused.
+
+        One shape for every store. A restaurant and a shop send the same fields; a hotel, an airline, a car rental, a
+        ride app, a car park or a charging station adds its own list next to them. Everything not required is optional:
+        send what your system knows.
+
+        The names of guests, passengers and drivers are the same whatever the search's `purpose`. A ride's exact
+        addresses are for `EXPENSE` only.
       required: [id, date, merchant, lineItems, taxes, payments, total]
       properties:
         id: { type: string, maxLength: 64, description: "The receipt provider's own ID for the receipt, unique within the merchant and the same each time the receipt is sent." }
+        kind: { type: string, enum: [SALE, REFUND], default: SALE, description: "`REFUND` for a return that isn't tied to a sale, with negative amounts. A refund of a sale is in that sale's `refunds`. A voided sale has no receipt: withdraw it." }
+        salesChannel: { type: string, enum: [IN_STORE, ONLINE, PHONE, DELIVERY_APP, KIOSK], description: "Where the order was placed." }
+        guestCount: { type: integer, minimum: 1, maximum: 10000, description: "How many people the bill was for, in a restaurant." }
+        locale: { type: string, maxLength: 8, examples: [fr-CA], description: "The language the receipt was issued in." }
         orderNumber: { type: string, maxLength: 64, description: "The order number as printed. A store may use it again: recognize a receipt by its `id`." }
         date: { type: string, format: date-time, description: "When the sale was made, with the store's offset. When the card was authorized or settled is on the transaction, not here." }
         merchant:
@@ -3933,7 +3945,7 @@ components:
           description: Who charged the card. For an order placed through a delivery app or a marketplace, the app; who sold it is `seller`.
           properties:
             name: { type: string, maxLength: 200 }
-            taxIdentificationNumber: { type: string, maxLength: 64, description: "The merchant's own tax ID, as printed: a VAT number, a SIRET, an EIN, a business number. A number that belongs to one tax, such as a GST or a QST number, goes on that tax in `taxes[]`." }
+            taxIdentifiers: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/TaxIdentifier' }, description: "The merchant's own tax IDs, as printed. A number that belongs to one tax, such as a GST or a QST number, goes on that tax in `taxes[]`." }
             logo: { type: string, pattern: '^https://' }
             website: { type: string }
             phoneNumber: { type: string }
@@ -3977,21 +3989,21 @@ components:
               name: { type: string }
               rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
               total: { $ref: '#/components/schemas/Money', description: "What the store charged for this tax on the whole sale, as printed. Smartbills never works out a tax: it does not matter whether a discount came off before or after it." }
+              type: { $ref: '#/components/schemas/TaxType' }
+              treatment: { $ref: '#/components/schemas/TaxTreatment' }
+              country: { type: string, pattern: '^[A-Z]{2}$', description: "Whose tax it is, ISO 3166-1 alpha-2." }
+              region: { type: string, maxLength: 16, description: "The province or state, when the tax is its own: `QC`, `NY`." }
+              taxableAmount: { $ref: '#/components/schemas/Money', description: "What the store applied the rate to, after whatever it takes off before this tax. Its own figure: Smartbills never compares it with a subtotal." }
               taxIncluded: { type: boolean, description: "Whether the prices already include this tax." }
               taxIdentificationNumber: { type: string, maxLength: 64, description: "The number the store is registered under for this tax, as printed, such as its GST or QST number." }
         discounts: { type: array, description: "Discounts on the whole sale, taken off before or after tax. One on a single item is on its line. When your system spreads one over the items to work out the tax, still send it here, once.", items: { $ref: '#/components/schemas/Discount' } }
         fees:
           type: array
           description: |
-            Charges on the whole sale that the customer could not refuse, such as a delivery fee. When one is taxed, send
-            it as a line item of type `FEE` instead, with its `taxes`: that includes a service charge or an automatic
-            gratuity that is taxable. Never send the same charge in both. A tip the customer chose is `payments[].tip`.
-          items:
-            title: Fee
-            type: object
-            properties:
-              name: { type: string }
-              total: { $ref: '#/components/schemas/Money' }
+            Charges on the whole sale that the customer could not refuse: a service charge, an automatic gratuity, a
+            delivery or a bag fee. A taxed one has its `taxes`. A tip the customer chose is `payments[].tip`, and is
+            never taxed.
+          items: { $ref: '#/components/schemas/Fee' }
         payments:
           type: array
           description: How the sale was paid. A refund, an exchange and the match name a payment by its `id`.
@@ -4001,12 +4013,14 @@ components:
             required: [id, type, total]
             properties:
               id: { type: string, maxLength: 64, description: "The receipt provider's own ID for the payment, different for each payment of the receipt and the same in every version." }
-              type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, EXTERNAL], description: "`EXTERNAL`: a gift card, store credit, loyalty points or any other tender." }
+              type: { type: string, enum: [CARD, CASH, BANK_ACCOUNT, GIFT_CARD, STORE_CREDIT, LOYALTY_POINTS, CHECK, EXTERNAL], description: "`EXTERNAL`: any other tender." }
+              paidAt: { type: string, format: date-time, description: "When it was paid, with an offset. A deposit taken earlier is a payment with its own time." }
               amount: { $ref: '#/components/schemas/Money', description: "The part of the sale this payment covers, taxes included, before tip, cashback and surcharge. When absent, `total` minus those." }
               tip: { $ref: '#/components/schemas/Money', description: "What the customer chose to add, never taxed. A gratuity the store adds by itself is a fee." }
               cashback: { $ref: '#/components/schemas/Money' }
               surcharge: { $ref: '#/components/schemas/Money' }
-              total: { $ref: '#/components/schemas/Money', description: "What was charged, which is the amount captured: `amount` plus tip, cashback and surcharge. A later refund does not change it; it is in `refunds[]`." }
+              rounding: { $ref: '#/components/schemas/Money', description: "What rounding a cash payment added, or took off when negative. The receipt's `total` stays as it was." }
+              total: { $ref: '#/components/schemas/Money', description: "What was charged, which is the amount captured: `amount` plus tip, cashback, surcharge and rounding. A later refund does not change it; it is in `refunds[]`." }
               authorized: { $ref: '#/components/schemas/Money', description: "What the card issuer approved for this payment, every increment included, when it is not `total`: before the tip, or a hold at a hotel, a rental or a fuel pump. A transaction for this amount matches the payment." }
               statementDescriptor: { type: string }
               currencyConversion:
@@ -4034,6 +4048,9 @@ components:
                     properties:
                       applicationId: { type: string }
                       applicationName: { type: string }
+        fiscalRecord:
+          $ref: '#/components/schemas/FiscalRecord'
+          description: What a tax authority's certified system issued for the sale, where the law asks for one.
         returns:
           $ref: '#/components/schemas/ReturnPolicy'
           description: Whether what was bought can be returned. An item with its own `returns` follows that instead.
@@ -4077,6 +4094,8 @@ components:
         rides: { type: array, items: { $ref: '#/components/schemas/Ride' } }
         fulfillments: { type: array, items: { $ref: '#/components/schemas/Fulfillment' } }
         subscriptions: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+        parkingSessions: { type: array, items: { $ref: '#/components/schemas/ParkingSession' } }
+        chargingSessions: { type: array, items: { $ref: '#/components/schemas/ChargingSession' } }
     Refund:
       title: Refund
       type: object
@@ -4087,6 +4106,7 @@ components:
         reason: { type: string, maxLength: 250 }
         items: { type: array, description: "What was returned. Absent when only money was given back.", items: { $ref: '#/components/schemas/ReturnedItem' } }
         taxes: { type: array, items: { $ref: '#/components/schemas/ReturnedTax' } }
+        fees: { type: array, description: "What the store kept, such as a restocking fee. Already off `total`.", items: { $ref: '#/components/schemas/Fee' } }
         total: { $ref: '#/components/schemas/Money', description: "What was given back, taxes included." }
         paymentId: { type: string, maxLength: 64, description: "The `id` of the payment in `payments[]` it was given back on. Absent when it went to cash or store credit." }
     Exchange:
@@ -4121,6 +4141,11 @@ components:
         name: { type: string }
         rate: { type: string }
         total: { $ref: '#/components/schemas/Money' }
+        type: { $ref: '#/components/schemas/TaxType' }
+        treatment: { $ref: '#/components/schemas/TaxTreatment' }
+        country: { type: string, pattern: '^[A-Z]{2}$', description: "Whose tax it is, ISO 3166-1 alpha-2." }
+        region: { type: string, maxLength: 16, description: "The province or state, when the tax is its own: `QC`, `NY`." }
+        taxableAmount: { $ref: '#/components/schemas/Money', description: "What the store applied the rate to, after whatever it takes off before this tax. Its own figure: Smartbills never compares it with a subtotal." }
     Address:
       title: Address
       type: object
@@ -4141,19 +4166,25 @@ components:
     LineItem:
       title: LineItem
       type: object
-      required: [name, total]
+      required: [id, name, total]
       properties:
-        id: { type: string }
+        id: { type: string, description: "Your own ID for the line, different for each and the same in every version: refunds, exchanges and shipments name it." }
         name: { type: string, maxLength: 200 }
         type: { type: string, enum: [PRODUCT, SERVICE, LODGING, FLIGHT, RENTAL, RIDE, FEE, SUBSCRIPTION, DEPOSIT, GIFT_CARD] }
+        category: { $ref: '#/components/schemas/ItemCategory' }
         product:
           $ref: '#/components/schemas/Product'
+        modifiers:
+          type: array
+          maxItems: 100
+          description: "What was changed or chosen on the item: extra cheese, no onions, the parts of a combo."
+          items: { $ref: '#/components/schemas/Modifier' }
         seller:
           $ref: '#/components/schemas/Seller'
           description: Who sold this item, when the receipt has items from several sellers.
         quantity: { type: string, description: "A decimal string, up to 6 decimals: \"2\", or \"1.689\" for weighed goods or fuel." }
-        unit: { type: string, enum: [EACH, NIGHT, LITER, KWH, HOUR, KILOMETER, MILE, KILOGRAM] }
-        price: { $ref: '#/components/schemas/Money', description: "The price of one unit, up to 6 decimals." }
+        unit: { type: string, enum: [EACH, KILOGRAM, GRAM, POUND, OUNCE, LITER, GALLON, METER, MINUTE, HOUR, DAY, NIGHT, KILOMETER, MILE, KWH], description: "`GALLON` is the US gallon." }
+        price: { $ref: '#/components/schemas/Money', description: "The price of one unit, up to 6 decimals, with its modifiers." }
         discounts: { type: array, description: "The discounts on this item.", items: { $ref: '#/components/schemas/Discount' } }
         totalDiscounts: { $ref: '#/components/schemas/Money', description: "The sum of `discounts[].total`." }
         subTotal: { $ref: '#/components/schemas/Money', description: "`price` times `quantity`, before discounts and tax." }
@@ -4163,12 +4194,39 @@ components:
             How much of each of the receipt's `taxes` is on this item, as the store charged it. An empty list when it is
             not taxed; absent when the provider does not split its taxes by item.
           items: { $ref: '#/components/schemas/LineItemTax' }
+        taxTreatment:
+          $ref: '#/components/schemas/TaxTreatment'
+          description: How the item is taxed, above all when it has no tax. Leave it out when you don't know.
         totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
         total: { $ref: '#/components/schemas/Money', description: "`subTotal` - `totalDiscounts` + `totalTaxes`. With `taxesIncluded`, the taxes are already in it." }
         returns:
           $ref: '#/components/schemas/ReturnPolicy'
           description: Whether this item can be returned, when that differs from the rest of the receipt.
-        relatedId: { type: string, description: "The `id` of a stay, flight, rental, ride, fulfillment or subscription." }
+        related:
+          title: RelatedEntry
+          type: object
+          description: The stay, flight or session this item bills for. Several items may name the same one. It must be on the receipt.
+          required: [type, id]
+          properties:
+            type: { type: string, enum: [STAY, FLIGHT, RENTAL, RIDE, SUBSCRIPTION, PARKING, CHARGING] }
+            id: { type: string, description: "Its `id`, in the list of that type." }
+        period:
+          title: DateRange
+          type: object
+          description: What the item covers, for a night, a rental day or part of a subscription.
+          required: [start, end]
+          properties:
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+        fuel:
+          title: Fuel
+          type: object
+          description: The fuel sold. How much and at what price is the line's `quantity`, `unit` and `price`.
+          properties:
+            type: { type: string, enum: [REGULAR, MIDGRADE, PREMIUM, DIESEL, LPG, CNG, HYDROGEN, OTHER] }
+            octane: { type: integer, minimum: 50, maximum: 150 }
+            pumpNumber: { type: string, maxLength: 16 }
+            odometer: { title: Distance, type: object, properties: { value: { type: string }, unit: { type: string, enum: [KILOMETER, MILE] } } }
     LineItemTax:
       title: LineItemTax
       type: object
@@ -4178,6 +4236,11 @@ components:
         name: { type: string }
         rate: { type: string, description: "In percent, as a decimal string: \"9.975\" is 9.975%." }
         total: { $ref: '#/components/schemas/Money' }
+        type: { $ref: '#/components/schemas/TaxType' }
+        treatment: { $ref: '#/components/schemas/TaxTreatment' }
+        country: { type: string, pattern: '^[A-Z]{2}$', description: "Whose tax it is, ISO 3166-1 alpha-2." }
+        region: { type: string, maxLength: 16, description: "The province or state, when the tax is its own: `QC`, `NY`." }
+        taxableAmount: { $ref: '#/components/schemas/Money', description: "What the store applied the rate to, after whatever it takes off before this tax. Its own figure: Smartbills never compares it with a subtotal." }
     Product:
       title: Product
       type: object
@@ -4200,6 +4263,8 @@ components:
       required: [name, total]
       properties:
         name: { type: string }
+        type: { type: string, enum: [PROMOTION, COUPON, LOYALTY, EMPLOYEE, PRICE_MATCH, OTHER] }
+        code: { type: string, maxLength: 64, description: "The coupon or promotion code." }
         percentage: { type: string, description: "Percent as a decimal string, e.g. \"25\"." }
         total: { $ref: '#/components/schemas/Money', description: "What was taken off." }
     Seller:
@@ -4208,10 +4273,101 @@ components:
       required: [name]
       properties:
         name: { type: string, maxLength: 200 }
-        taxIdentificationNumber: { type: string, maxLength: 64, description: "The seller's own tax ID, as printed." }
+        taxIdentifiers: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/TaxIdentifier' }, description: "The seller's own tax IDs, as printed." }
         website: { type: string }
         phoneNumber: { type: string }
         address: { $ref: '#/components/schemas/Address' }
+    Fee:
+      title: Fee
+      type: object
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [SERVICE_CHARGE, GRATUITY, DELIVERY, BAG, ENVIRONMENTAL, RESTOCKING, OTHER], description: "`GRATUITY`: one the store adds by itself." }
+        total: { $ref: '#/components/schemas/Money', description: "Before tax, unless `taxesIncluded`." }
+        taxes: { type: array, description: "How much of each of the receipt's `taxes` is on this fee.", items: { $ref: '#/components/schemas/LineItemTax' } }
+        totalTaxes: { $ref: '#/components/schemas/Money', description: "The sum of `taxes[].total`." }
+    Modifier:
+      title: Modifier
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 200 }
+        quantity: { type: string, description: "How many on each item, as a decimal string." }
+        price: { $ref: '#/components/schemas/Money', description: "How much of the item's `price` is for it. Absent when it is free." }
+    TaxIdentifier:
+      title: TaxIdentifier
+      type: object
+      required: [value]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$', description: "ISO 3166-1 alpha-2." }
+        scheme: { type: string, maxLength: 32, examples: [VAT, SIRET, EIN, BN, RUC], description: "What the number is called there." }
+        value: { type: string, maxLength: 64, description: "The number as printed." }
+    FiscalRecord:
+      title: FiscalRecord
+      type: object
+      description: |
+        Passed on as the store's certified system issued it: Smartbills doesn't check it with the authority. The
+        authority's own page or code proves it.
+      required: [regime, documentNumber]
+      properties:
+        regime: { type: string, maxLength: 40, examples: [QUEBEC_MEV_WEB], description: "The authority and its rules." }
+        kind: { type: string, enum: [RECEIPT, BILL, CREDIT_NOTE, SIMPLIFIED_INVOICE, INVOICE, DEBIT_NOTE] }
+        status: { type: string, enum: [AUTHORIZED, PENDING, UNSIGNED], description: "`PENDING`: issued offline, the authority's ID comes later. `UNSIGNED`: issued while the signing device was down." }
+        documentNumber: { type: string, maxLength: 64, description: "The register's number for the document." }
+        issuedAt: { type: string, format: date-time }
+        deviceId: { type: string, maxLength: 64, description: "The certified register or device." }
+        authorityDocumentId: { type: string, maxLength: 128, description: "The authority's own number for it." }
+        authorizedAt: { type: string, format: date-time }
+        referencedDocumentNumber: { type: string, maxLength: 128, description: "The document it corrects or follows." }
+        verificationCodeFormat: { type: string, enum: [QR_CODE, PDF417, CODE128, DATA_MATRIX, NONE] }
+        verificationCodeContent: { type: string, maxLength: 8192, description: "Exactly what the printed code holds." }
+        verificationUrl: { type: string, maxLength: 1024, pattern: '^https://', description: "The authority's page for it." }
+    ParkingSession:
+      title: ParkingSession
+      type: object
+      description: The line items that bill for it name it in `related`. Never send a licence plate.
+      required: [id]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [ON_STREET, LOT, GARAGE, VALET] }
+        facilityName: { type: string, maxLength: 200 }
+        zone: { type: string, maxLength: 64 }
+        ticketNumber: { type: string, maxLength: 64 }
+        entryAt: { type: string, format: date-time }
+        exitAt: { type: string, format: date-time }
+        timezone: { type: string }
+    ChargingSession:
+      title: ChargingSession
+      type: object
+      description: One charge of a vehicle. Its energy, time and idle fee may be billed on separate line items, which name it in `related`.
+      required: [id]
+      properties:
+        id: { type: string }
+        stationId: { type: string, maxLength: 64 }
+        connectorType: { type: string, enum: [CCS, NACS, CHADEMO, TYPE_2, J1772, OTHER] }
+        currentType: { type: string, enum: [AC, DC] }
+        startedAt: { type: string, format: date-time }
+        chargingEndedAt: { type: string, format: date-time, description: "When the vehicle stopped drawing power." }
+        endedAt: { type: string, format: date-time, description: "When it was unplugged." }
+        timezone: { type: string }
+        energyKwh: { type: string, description: "What the meter read, as a decimal string, also when the price was by the minute." }
+    TaxType:
+      type: string
+      enum: [GST, HST, PST, QST, RST, SALES_TAX, USE_TAX, VAT, JCT, IGST, CGST, SGST, SERVICE_TAX, OTHER]
+      description: |
+        The kind of tax, whatever the receipt calls it: `name` stays as printed.
+    TaxTreatment:
+      type: string
+      enum: [STANDARD, REDUCED, ZERO_RATED, EXEMPT, REVERSE_CHARGE, OUT_OF_SCOPE]
+      description: |
+        `ZERO_RATED`: taxed at 0%. `EXEMPT`: not taxed by law. `REVERSE_CHARGE`: the buyer accounts for it.
+        `OUT_OF_SCOPE`: the tax doesn't apply. Absent: not known.
+    ItemCategory:
+      type: string
+      enum: [FOOD, ALCOHOL, TOBACCO, CANNABIS, LOTTERY, FUEL, OTHER]
+      description: |
+        What expense policies ask about. `FOOD` includes drinks without alcohol. `OTHER` says it is none of these;
+        absent, nobody knows. A gift card is the line's `type`.
     ReturnPolicy:
       title: ReturnPolicy
       type: object
@@ -4277,7 +4433,6 @@ components:
         nights: { type: integer }
         rooms: { type: integer }
         roomType: { type: string }
-        nightlyRate: { $ref: '#/components/schemas/Money' }
         guests: { type: array, items: { title: PersonName, type: object, properties: { name: { type: string } } } }
     Flight:
       title: Flight
@@ -4343,7 +4498,16 @@ components:
         trackingUrl: { type: string }
         shippedAt: { type: string, format: date-time }
         deliveredAt: { type: string, format: date-time }
-        lineItemIds: { type: array, items: { type: string } }
+        items:
+          type: array
+          description: What is in it. A line item may be split over several shipments.
+          items:
+            title: FulfillmentItem
+            type: object
+            required: [lineItemId]
+            properties:
+              lineItemId: { type: string, description: "The `id` of the line item." }
+              quantity: { type: string, description: "How many of it, as a decimal string, at most the line's. All of them when absent." }
     Subscription:
       title: Subscription
       type: object
@@ -4742,6 +4906,15 @@ components:
           taxesIncluded: false
           returns: { type: FINAL_SALE }
           attachment: { fileName: receipt-1042.pdf, contentType: application/pdf, url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" }
+    ReceiptRestaurant:
+      summary: A restaurant bill, split between a card and a gift card
+      value: {"id": "rcpt_5521", "kind": "SALE", "orderNumber": "1187", "date": "2026-11-14T19:41:37-05:00", "salesChannel": "IN_STORE", "guestCount": 2, "locale": "en-CA", "merchant": {"name": "Example Bistro", "website": "https://examplebistro.ca", "taxIdentifiers": [{"country": "CA", "scheme": "BN", "value": "123456789"}]}, "location": {"name": "Example Bistro Queen West", "address": {"line1": "200 Example St W", "city": "Toronto", "state": "ON", "postalCode": "M5V 1A1", "countryCode": "CA"}, "businessCategoryCode": "5812", "timezone": "America/Toronto"}, "lineItems": [{"id": "li_1", "name": "Burger", "type": "PRODUCT", "category": "FOOD", "product": {"id": "menu-12"}, "quantity": "2", "price": {"amount": "18.50", "currency": "CAD"}, "modifiers": [{"name": "Extra cheese", "quantity": "1", "price": {"amount": "1.50", "currency": "CAD"}}, {"name": "No onions"}], "subTotal": {"amount": "37.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "4.81", "currency": "CAD"}, "taxableAmount": {"amount": "37.00", "currency": "CAD"}}], "totalTaxes": {"amount": "4.81", "currency": "CAD"}, "total": {"amount": "41.81", "currency": "CAD"}}, {"id": "li_2", "name": "Craft beer", "type": "PRODUCT", "category": "ALCOHOL", "product": {"id": "menu-40"}, "quantity": "2", "price": {"amount": "8.00", "currency": "CAD"}, "subTotal": {"amount": "16.00", "currency": "CAD"}, "discounts": [{"name": "Happy hour", "type": "PROMOTION", "total": {"amount": "2.00", "currency": "CAD"}}], "totalDiscounts": {"amount": "2.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "1.82", "currency": "CAD"}, "taxableAmount": {"amount": "14.00", "currency": "CAD"}}], "totalTaxes": {"amount": "1.82", "currency": "CAD"}, "total": {"amount": "15.82", "currency": "CAD"}}], "fees": [{"name": "Service charge, 18%", "type": "SERVICE_CHARGE", "total": {"amount": "9.18", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "1.19", "currency": "CAD"}, "taxableAmount": {"amount": "9.18", "currency": "CAD"}}], "totalTaxes": {"amount": "1.19", "currency": "CAD"}}], "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "7.82", "currency": "CAD"}, "taxableAmount": {"amount": "60.18", "currency": "CAD"}, "country": "CA", "region": "ON", "taxIncluded": false, "taxIdentificationNumber": "123456789 RT0001"}], "payments": [{"id": "pay_1", "type": "CARD", "paidAt": "2026-11-14T19:41:37-05:00", "amount": {"amount": "34.00", "currency": "CAD"}, "tip": {"amount": "3.00", "currency": "CAD"}, "total": {"amount": "37.00", "currency": "CAD"}, "authorized": {"amount": "34.00", "currency": "CAD"}, "card": {"authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": {"brand": "VISA", "last4": "4242"}}}, {"id": "pay_2", "type": "GIFT_CARD", "paidAt": "2026-11-14T19:40:52-05:00", "total": {"amount": "34.00", "currency": "CAD"}}], "subTotal": {"amount": "53.00", "currency": "CAD"}, "totalDiscounts": {"amount": "2.00", "currency": "CAD"}, "totalFees": {"amount": "9.18", "currency": "CAD"}, "totalTaxes": {"amount": "7.82", "currency": "CAD"}, "totalTip": {"amount": "3.00", "currency": "CAD"}, "total": {"amount": "71.00", "currency": "CAD"}, "taxesIncluded": false, "returns": {"type": "FINAL_SALE"}}
+    ReceiptRetail:
+      summary: A shop, with a coupon, food without tax and one item returned
+      value: {"id": "rcpt_90417", "kind": "SALE", "orderNumber": "90417", "date": "2026-11-14T14:05:12-05:00", "salesChannel": "IN_STORE", "locale": "en-CA", "merchant": {"name": "Example Goods", "website": "https://examplegoods.ca", "taxIdentifiers": [{"country": "CA", "scheme": "BN", "value": "987654321"}]}, "location": {"name": "Example Goods Yonge", "address": {"line1": "800 Example Ave", "city": "Toronto", "state": "ON", "postalCode": "M4W 1A1", "countryCode": "CA"}, "businessCategoryCode": "5311", "timezone": "America/Toronto"}, "lineItems": [{"id": "li_1", "name": "Wool sweater, blue, M", "type": "PRODUCT", "category": "OTHER", "product": {"id": "sw-204-bl-m", "sku": "SW-204-BL-M", "gtin": "4006381333931"}, "quantity": "1", "price": {"amount": "80.00", "currency": "CAD"}, "subTotal": {"amount": "80.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "9.41", "currency": "CAD"}, "taxableAmount": {"amount": "72.38", "currency": "CAD"}}], "totalTaxes": {"amount": "9.41", "currency": "CAD"}, "total": {"amount": "89.41", "currency": "CAD"}}, {"id": "li_2", "name": "Mug", "type": "PRODUCT", "category": "OTHER", "product": {"id": "mug-01", "sku": "MUG-01"}, "quantity": "2", "price": {"amount": "12.50", "currency": "CAD"}, "subTotal": {"amount": "25.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "2.94", "currency": "CAD"}, "taxableAmount": {"amount": "22.62", "currency": "CAD"}}], "totalTaxes": {"amount": "2.94", "currency": "CAD"}, "total": {"amount": "27.94", "currency": "CAD"}}, {"id": "li_3", "name": "Coffee beans", "type": "PRODUCT", "category": "FOOD", "taxTreatment": "ZERO_RATED", "product": {"id": "cof-7"}, "quantity": "0.750", "unit": "KILOGRAM", "price": {"amount": "24.00", "currency": "CAD"}, "subTotal": {"amount": "18.00", "currency": "CAD"}, "taxes": [], "total": {"amount": "18.00", "currency": "CAD"}}], "discounts": [{"name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "total": {"amount": "10.00", "currency": "CAD"}}], "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "12.35", "currency": "CAD"}, "taxableAmount": {"amount": "95.00", "currency": "CAD"}, "country": "CA", "region": "ON", "taxIncluded": false, "taxIdentificationNumber": "987654321 RT0001"}], "payments": [{"id": "pay_1", "type": "CARD", "paidAt": "2026-11-14T14:05:12-05:00", "total": {"amount": "100.00", "currency": "CAD"}, "card": {"authorizationCode": "K4T9Z1", "method": "EMV", "paymentMethod": {"brand": "MASTERCARD", "last4": "5454"}}}, {"id": "pay_2", "type": "GIFT_CARD", "paidAt": "2026-11-14T14:04:40-05:00", "total": {"amount": "25.35", "currency": "CAD"}}], "refunds": [{"id": "rf_1", "refundedAt": "2026-11-20T12:05:00-05:00", "reason": "Chipped", "items": [{"lineItemId": "li_2", "name": "Mug", "quantity": "1", "subTotal": {"amount": "11.31", "currency": "CAD"}, "totalTaxes": {"amount": "1.47", "currency": "CAD"}, "total": {"amount": "12.78", "currency": "CAD"}}], "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "1.47", "currency": "CAD"}, "taxableAmount": {"amount": "11.31", "currency": "CAD"}}], "total": {"amount": "12.78", "currency": "CAD"}, "paymentId": "pay_1"}], "subTotal": {"amount": "123.00", "currency": "CAD"}, "totalDiscounts": {"amount": "10.00", "currency": "CAD"}, "totalTaxes": {"amount": "12.35", "currency": "CAD"}, "total": {"amount": "125.35", "currency": "CAD"}, "taxesIncluded": false, "returns": {"type": "RETURNABLE", "until": "2026-12-14"}}
+    ReceiptRetailUpdate:
+      summary: A shop, with one item returned
+      value: {"receipt": {"id": "rcpt_90417", "kind": "SALE", "orderNumber": "90417", "date": "2026-11-14T14:05:12-05:00", "salesChannel": "IN_STORE", "locale": "en-CA", "merchant": {"name": "Example Goods", "website": "https://examplegoods.ca", "taxIdentifiers": [{"country": "CA", "scheme": "BN", "value": "987654321"}]}, "location": {"name": "Example Goods Yonge", "address": {"line1": "800 Example Ave", "city": "Toronto", "state": "ON", "postalCode": "M4W 1A1", "countryCode": "CA"}, "businessCategoryCode": "5311", "timezone": "America/Toronto"}, "lineItems": [{"id": "li_1", "name": "Wool sweater, blue, M", "type": "PRODUCT", "category": "OTHER", "product": {"id": "sw-204-bl-m", "sku": "SW-204-BL-M", "gtin": "4006381333931"}, "quantity": "1", "price": {"amount": "80.00", "currency": "CAD"}, "subTotal": {"amount": "80.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "9.41", "currency": "CAD"}, "taxableAmount": {"amount": "72.38", "currency": "CAD"}}], "totalTaxes": {"amount": "9.41", "currency": "CAD"}, "total": {"amount": "89.41", "currency": "CAD"}}, {"id": "li_2", "name": "Mug", "type": "PRODUCT", "category": "OTHER", "product": {"id": "mug-01", "sku": "MUG-01"}, "quantity": "2", "price": {"amount": "12.50", "currency": "CAD"}, "subTotal": {"amount": "25.00", "currency": "CAD"}, "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "2.94", "currency": "CAD"}, "taxableAmount": {"amount": "22.62", "currency": "CAD"}}], "totalTaxes": {"amount": "2.94", "currency": "CAD"}, "total": {"amount": "27.94", "currency": "CAD"}}, {"id": "li_3", "name": "Coffee beans", "type": "PRODUCT", "category": "FOOD", "taxTreatment": "ZERO_RATED", "product": {"id": "cof-7"}, "quantity": "0.750", "unit": "KILOGRAM", "price": {"amount": "24.00", "currency": "CAD"}, "subTotal": {"amount": "18.00", "currency": "CAD"}, "taxes": [], "total": {"amount": "18.00", "currency": "CAD"}}], "discounts": [{"name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "total": {"amount": "10.00", "currency": "CAD"}}], "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "12.35", "currency": "CAD"}, "taxableAmount": {"amount": "95.00", "currency": "CAD"}, "country": "CA", "region": "ON", "taxIncluded": false, "taxIdentificationNumber": "987654321 RT0001"}], "payments": [{"id": "pay_1", "type": "CARD", "paidAt": "2026-11-14T14:05:12-05:00", "total": {"amount": "100.00", "currency": "CAD"}, "card": {"authorizationCode": "K4T9Z1", "method": "EMV", "paymentMethod": {"brand": "MASTERCARD", "last4": "5454"}}}, {"id": "pay_2", "type": "GIFT_CARD", "paidAt": "2026-11-14T14:04:40-05:00", "total": {"amount": "25.35", "currency": "CAD"}}], "refunds": [{"id": "rf_1", "refundedAt": "2026-11-20T12:05:00-05:00", "reason": "Chipped", "items": [{"lineItemId": "li_2", "name": "Mug", "quantity": "1", "subTotal": {"amount": "11.31", "currency": "CAD"}, "totalTaxes": {"amount": "1.47", "currency": "CAD"}, "total": {"amount": "12.78", "currency": "CAD"}}], "taxes": [{"name": "HST", "rate": "13", "type": "HST", "total": {"amount": "1.47", "currency": "CAD"}, "taxableAmount": {"amount": "11.31", "currency": "CAD"}}], "total": {"amount": "12.78", "currency": "CAD"}, "paymentId": "pay_1"}], "subTotal": {"amount": "123.00", "currency": "CAD"}, "totalDiscounts": {"amount": "10.00", "currency": "CAD"}, "totalTaxes": {"amount": "12.35", "currency": "CAD"}, "total": {"amount": "125.35", "currency": "CAD"}, "taxesIncluded": false, "returns": {"type": "RETURNABLE", "until": "2026-12-14"}}, "updatedAt": "2026-11-20T12:05:00-05:00"}
     SearchNotReady:
       value: { searchId: srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD, status: NOT_FOUND, reason: NOT_READY, retryAfterSeconds: 900 }
     SearchMultiple:

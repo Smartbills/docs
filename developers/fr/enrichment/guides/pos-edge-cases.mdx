@@ -10,7 +10,7 @@ Pour les fournisseurs de reçus. La plupart des ventes sont simples. Cette page 
 | L’addition est encore ouverte | Répondez `NOT_READY`. |
 | Le magasin ou le terminal était hors ligne | Répondez `NOT_READY` jusqu’à sa synchronisation. Voir [magasins hors ligne](/fr/enrichment/guides/offline-stores). |
 | Retour sans le reçu d’origine | Renvoyez le reçu du retour lui-même, avec des montants négatifs. |
-| Payé en partie par carte-cadeau | Listez les deux paiements. La carte-cadeau est `EXTERNAL`. |
+| Payé en partie par carte-cadeau | Listez les deux paiements. La carte-cadeau est de type `GIFT_CARD`. |
 | Comptant arrondi à 5 cents | Gardez un `total` exact. N’arrondissez que le paiement comptant. |
 | Annulée avant la recherche | Répondez `VOIDED`. |
 | Annulée après l’envoi du reçu | [Retirez le reçu](/fr/enrichment/reference/withdraw-receipt). |
@@ -50,12 +50,12 @@ La recherche porte `direction` `CREDIT` et un montant positif, `91.98`.
 ## Cartes-cadeaux et autres modes de paiement
 
 - **Une carte-cadeau est vendue.** C’est une ligne de type `GIFT_CARD`. Elle n’a en général aucune taxe : envoyez une liste `taxes` vide si rien d’autre n’a été vendu.
-- **Une carte-cadeau sert à payer.** C’est un paiement de type `EXTERNAL`, comme un crédit en magasin ou des points. N’envoyez jamais son numéro.
+- **Une carte-cadeau sert à payer.** C’est un paiement de type `GIFT_CARD`. Un crédit en magasin est `STORE_CREDIT`, et des points sont `LOYALTY_POINTS`. N’envoyez jamais son numéro.
 
 ```json 23.00 payés avec une carte-cadeau de 10.00 et une carte
 {
   "payments": [
-    { "id": "pay_1", "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "id": "pay_1", "type": "GIFT_CARD", "total": { "amount": "10.00", "currency": "CAD" } },
     { "id": "pay_2", "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ]
 }
@@ -69,7 +69,7 @@ Comparez la transaction au paiement par carte, pas au total de la vente. Une ven
 
 - **Lignes et taxes.** Envoyez les montants imprimés. Smartbills accepte un écart d’au plus 2 fois la plus petite unité de la devise (0,02 CAD, 2 JPY) entre `total` et `subTotal`, moins `totalDiscounts`, plus `totalTaxes`, `totalTip` et `totalFees`. Au-delà, il refuse le reçu avec `TOTALS_MISMATCH`.
 - **Taxe par ligne ou par reçu.** Les deux conviennent. `taxes[]` contient ce que le magasin a facturé pour chaque taxe.
-- **Comptant.** Au Canada, c’est le paiement comptant qui est arrondi à 5 cents, pas la vente. Gardez un `total` de 23,02 et envoyez un paiement de 23,00.
+- **Comptant.** Au Canada, c’est le paiement comptant qui est arrondi à 5 cents, pas la vente. Gardez un `total` de 23,02 et envoyez un paiement de 23,00, avec un `rounding` de -0.02.
 
 ## Échanges
 

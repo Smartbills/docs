@@ -32,10 +32,16 @@ The sandbox is open, on version `2026-06-01`.
 - `seller` on receipts and line items, for delivery apps and marketplaces.
 - `returns` on receipts and line items: `RETURNABLE`, `STORE_CREDIT`,
   `EXCHANGE_ONLY` or `FINAL_SALE`, with `until`.
-- `taxIdentificationNumber` on each tax, on the merchant and on the seller.
+- One shape for restaurants and shops: modifiers, item categories, discounts and
+  fees with a type, split payments, gift cards and guest count.
+- Tax details: type, place, treatment and taxable amount on each tax, and
+  `taxIdentifiers[]` on the merchant and the seller.
+- `fiscalRecord`, for receipts a tax authority certifies.
 - `attachment`: the original PDF or image, served from a Smartbills link valid
   for 1 hour.
-- The `stays[]` and `rentals[]` industry blocks.
+- The industry blocks: stays, flights, rentals, rides, shipments, subscriptions,
+  parking and EV charging. Line items name theirs in `related`; a fuel is on its
+  line item.
 
 **Matching**
 - Published matching rules, including `MERCHANT_REFERENCE` for folios, rental

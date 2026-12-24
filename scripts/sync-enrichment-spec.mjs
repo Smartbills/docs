@@ -158,10 +158,11 @@ function addTitles() {
     'MerchantImport.upload': 'ImportUpload', 'MerchantImport.upload.headers': null, 'MerchantImport.errors.[]': 'ImportLineError',
     'SearchRequest.requester': 'Requester', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
     'Receipt.merchant': 'ReceiptMerchant', 'Receipt.merchant.support': 'MerchantSupport', 'Receipt.merchant.policies': 'MerchantPolicies', 'Receipt.location': 'ReceiptLocation',
-    'Receipt.taxes.[]': 'Tax', 'Receipt.fees.[]': 'Fee', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
+    'Receipt.taxes.[]': 'Tax', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
     'Receipt.payments.[].card': 'PaymentCard', 'Receipt.payments.[].card.paymentMethod': 'PaymentMethod', 'Receipt.payments.[].card.emv': 'Emv',
     'TravelPoint.location': 'PlaceLocation', 'Stay.guests.[]': 'PersonName', 'Flight.passengers.[]': 'Passenger', 'Flight.segments.[]': 'FlightSegment',
     'Rental.vehicle': 'Vehicle', 'Rental.distance': 'Distance', 'Rental.drivers.[]': 'PersonName', 'Ride.distance': 'Distance',
+    'LineItem.related': 'RelatedEntry', 'LineItem.period': 'DateRange', 'LineItem.fuel': 'Fuel', 'LineItem.fuel.odometer': 'Distance', 'Fulfillment.items.[]': 'FulfillmentItem',
     'Subscription.interval': 'SubscriptionInterval', 'Subscription.trial': 'DateRange', 'Problem.checks.[]': 'ProblemCheck',
     // operationId, then the status of the answer or "request"
     'listTransactions.200': 'TransactionPage', 'findReceipts.200': 'TransactionBatchResult', 'findReceipts.200.results.[]': 'TransactionBatchItem', 'findReceipts.200.counts': 'TransactionBatchCounts',

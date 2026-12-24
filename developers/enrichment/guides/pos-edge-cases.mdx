@@ -10,7 +10,7 @@ For receipt providers. Most sales are simple. This page covers the others. The g
 | The bill is still open | Answer `NOT_READY`. |
 | The store or terminal was offline | Answer `NOT_READY` until it has synced. See [offline stores](/enrichment/guides/offline-stores). |
 | Return without the original receipt | Return the return's own receipt, with negative amounts. |
-| Paid in part by gift card | List both payments. The gift card is `EXTERNAL`. |
+| Paid in part by gift card | List both payments. The gift card is a `GIFT_CARD`. |
 | Cash rounded to 5 cents | Keep `total` exact. Round only the cash payment. |
 | Voided before the search | Answer `VOIDED`. |
 | Voided after you returned the receipt | [Withdraw the receipt](/enrichment/reference/withdraw-receipt). |
@@ -50,12 +50,12 @@ The search for it has `direction` `CREDIT` and a positive amount, `91.98`.
 ## Gift cards and other tenders
 
 - **A gift card is sold.** It is a line item of type `GIFT_CARD`. It usually has no tax: send `taxes` as an empty list if nothing else was sold.
-- **A gift card pays.** It is a payment of type `EXTERNAL`, like store credit and loyalty points. Never send its number.
+- **A gift card pays.** It is a payment of type `GIFT_CARD`. Store credit is `STORE_CREDIT`, and points are `LOYALTY_POINTS`. Never send its number.
 
 ```json 23.00 paid with a 10.00 gift card and a card
 {
   "payments": [
-    { "id": "pay_1", "type": "EXTERNAL", "total": { "amount": "10.00", "currency": "CAD" } },
+    { "id": "pay_1", "type": "GIFT_CARD", "total": { "amount": "10.00", "currency": "CAD" } },
     { "id": "pay_2", "type": "CARD", "total": { "amount": "13.00", "currency": "CAD" }, "card": { "authorizationCode": "A1B2C3", "paymentMethod": { "brand": "VISA", "last4": "4242" } } }
   ]
 }
@@ -69,7 +69,7 @@ Compare the transaction with the card payment, not with the sale's total. A sale
 
 - **Lines and taxes.** Send the amounts you printed. Smartbills accepts a difference of up to 2 of the currency's smallest units (0.02 CAD, 2 JPY) between `total` and `subTotal`, less `totalDiscounts`, plus `totalTaxes`, `totalTip` and `totalFees`. Above that it refuses the receipt with `TOTALS_MISMATCH`.
 - **Tax per line or per receipt.** Both work. `taxes[]` holds what the store charged for each tax.
-- **Cash.** In Canada, a cash payment is rounded to 5 cents, not the sale. Keep `total` at 23.02 and send the payment as 23.00.
+- **Cash.** In Canada, a cash payment is rounded to 5 cents, not the sale. Keep `total` at 23.02 and send the payment as 23.00, with `rounding` at -0.02.
 
 ## Exchanges
 
