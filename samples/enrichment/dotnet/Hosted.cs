@@ -27,7 +27,8 @@ app.MapPost("/receipts/search", async (HttpRequest http) =>
 
     var (sale, rule, paymentId) = matches[0];
     await MarkSharedAsync(sale);
-    return Json(SearchAnswers.Found(request, BuildReceipt(sale), rule, paymentId));
+    var receipt = ForPurpose(BuildReceipt(sale), request.Purpose); // a ride's exact addresses go to EXPENSE only
+    return Json(SearchAnswers.Found(request, receipt, rule, paymentId));
 });
 // [end hostedReceiptSearch]
 
@@ -64,5 +65,6 @@ static Task<List<Sale>> FindSalesAsync(string? merchantId, string retrievalRefer
 static Task MarkSharedAsync(Sale sale) => Task.CompletedTask;
 static Task<Sale?> GetSaleAsync(string merchantId, string receiptId) => throw new NotImplementedException();
 static Receipt BuildReceipt(Sale sale) => throw new NotImplementedException();
+static Receipt ForPurpose(Receipt receipt, string? purpose) => throw new NotImplementedException();
 
 record Sale(string PaymentId, bool Withdrawn);

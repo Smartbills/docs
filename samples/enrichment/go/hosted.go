@@ -45,6 +45,8 @@ func getSale(ctx context.Context, merchantID, receiptID string) *sale { return n
 
 func buildReceipt(s *sale) *rp.Receipt { return nil }
 
+func forPurpose(r *rp.Receipt, purpose string) *rp.Receipt { return r }
+
 // [start hostedReceiptSearch]
 var verifier = rp.NewVerifier(rp.VerifierOptions{
 	BaseURL:     "https://pos.example.com/smartbills",
@@ -81,7 +83,8 @@ func search(w http.ResponseWriter, r *http.Request) {
 	case 1:
 		m := matches[0]
 		markShared(r.Context(), m.sale)
-		writeJSON(w, http.StatusOK, rp.AnswerFound(&request, buildReceipt(m.sale), m.rule, m.paymentID))
+		receipt := forPurpose(buildReceipt(m.sale), string(request.Purpose)) // a ride's exact addresses go to EXPENSE only
+		writeJSON(w, http.StatusOK, rp.AnswerFound(&request, receipt, m.rule, m.paymentID))
 	default:
 		writeJSON(w, http.StatusOK, rp.AnswerMultipleFound(&request, len(matches)))
 	}

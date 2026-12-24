@@ -149,8 +149,16 @@ app.post('/smartbills/receipts/search', express.raw({ type: '*/*' }), async (req
   if (sale.state === 'VOIDED') return res.json(await answers.save(SearchAnswers.notFound(request, 'VOIDED')));
 
   await sales.markShared(sale); // report this sale's changes from now on
-  return res.json(await answers.save(SearchAnswers.found(request, sale.receipt, { rule, paymentId })));
+  const receipt = forPurpose(sale.receipt, request.purpose);
+  return res.json(await answers.save(SearchAnswers.found(request, receipt, { rule, paymentId })));
 });
+
+// Only an expense report may have a ride's exact addresses. With them, any other search is refused.
+function forPurpose(receipt, purpose) {
+  if (purpose === 'EXPENSE' || !receipt.rides) return receipt;
+  const place = point => point && { ...point, location: { ...point.location, address: undefined, name: undefined } };
+  return { ...receipt, rides: receipt.rides.map(ride => ({ ...ride, pickup: place(ride.pickup), dropoff: place(ride.dropoff) })) };
+}
 
 app.get('/smartbills/health', async (req, res) => {
   const call = await verifier.verify({ authorization: req.header('authorization'), method: 'GET', pathAndQuery: '/health', body: null });
@@ -166,11 +174,13 @@ app.use((error, _req, res, _next) => { // Express 5 sends errors here: answer 50
 });
 ```
 
+`purpose` changes one thing in a receipt: [a ride's addresses](/enrichment/guides/receipt-fields#rides-and-the-purpose-of-the-request). You do not need to check whether the merchant refuses the purpose: when it is in its `optedOutPurposes`, Smartbills sends you no search.
+
 `sales.js` is your own code: your merchants, your sales and the answers you keep. The [starters](/enrichment/sdks) have a full example of it in six languages.
 
 ## Report health
 
-`GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of more than 30 seconds.
+`GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of 5 seconds or more.
 
 Smartbills calls it every 30 minutes, when you register your endpoint, and when someone checks your endpoint in the console. It must answer `UP` for your endpoint to be accepted. After that it only informs: a bad answer never stops your searches. Only failed searches do, briefly. Your availability is measured from real searches.
 

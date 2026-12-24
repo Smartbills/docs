@@ -74,7 +74,8 @@ Si vos magasins remboursent 1 million de ventes et que Smartbills en a demandé 
 ```
 
 - Envoyez le reçu entier, jamais seulement ce qui a changé. La vente reste telle qu’elle était; les remboursements et les échanges sont listés à côté. Voir [remboursements et échanges](/fr/enrichment/guides/receipt-fields#remboursements-et-échanges).
-- Envoyez-le dès que la vente change, et envoyez les changements d’une même vente dans l’ordre : le dernier reçu envoyé est le reçu actuel.
+- Envoyez-le dès que la vente change, avec `updatedAt` à côté de `receipt` : le moment où la vente a changé pour la dernière fois dans votre système. Si deux mises à jour se croisent, ou si une reprise arrive en retard, la plus ancienne est ignorée.
+- Sans `updatedAt`, le dernier reçu envoyé est le reçu actuel : envoyez les changements d’une même vente dans l’ordre.
 - Vous pouvez réessayer sans risque : personne n’est avisé deux fois du même reçu.
 - Pour corriger le PDF ou l’image, donnez-lui un nouveau `attachment.url`.
 

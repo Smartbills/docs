@@ -22,10 +22,23 @@
 | `MerchantImport.status` | `AWAITING_UPLOAD` `PROCESSING` `COMPLETED` `FAILED` `CANCELLED` `EXPIRED` |
 | `MerchantImport.upload.method` | `PUT` |
 | `SearchRequest.requester.type` | `ISSUER` `PROCESSOR` `EXPENSE_PLATFORM` |
-| `Receipt.payments.type` | `CARD` `CASH` `BANK_ACCOUNT` `EXTERNAL` |
+| `Receipt.kind` | `SALE` `REFUND` |
+| `Receipt.salesChannel` | `IN_STORE` `ONLINE` `PHONE` `DELIVERY_APP` `KIOSK` |
+| `Receipt.payments.type` | `CARD` `CASH` `BANK_ACCOUNT` `GIFT_CARD` `STORE_CREDIT` `LOYALTY_POINTS` `CHECK` `EXTERNAL` |
 | `Receipt.payments.card.method` | `MANUAL` `SWIPED` `EMV` `ON_FILE` `CONTACTLESS` |
 | `LineItem.type` | `PRODUCT` `SERVICE` `LODGING` `FLIGHT` `RENTAL` `RIDE` `FEE` `SUBSCRIPTION` `DEPOSIT` `GIFT_CARD` |
-| `LineItem.unit` | `EACH` `NIGHT` `LITER` `KWH` `HOUR` `KILOMETER` `MILE` `KILOGRAM` |
+| `LineItem.unit` | `EACH` `KILOGRAM` `GRAM` `POUND` `OUNCE` `LITER` `GALLON` `METER` `MINUTE` `HOUR` `DAY` `NIGHT` `KILOMETER` `MILE` `KWH` |
+| `LineItem.related.type` | `STAY` `FLIGHT` `RENTAL` `RIDE` `SUBSCRIPTION` `PARKING` `CHARGING` |
+| `LineItem.fuel.type` | `REGULAR` `MIDGRADE` `PREMIUM` `DIESEL` `LPG` `CNG` `HYDROGEN` `OTHER` |
+| `LineItem.fuel.odometer.unit` | `KILOMETER` `MILE` |
+| `Discount.type` | `PROMOTION` `COUPON` `LOYALTY` `EMPLOYEE` `PRICE_MATCH` `OTHER` |
+| `Fee.type` | `SERVICE_CHARGE` `GRATUITY` `DELIVERY` `BAG` `ENVIRONMENTAL` `RESTOCKING` `OTHER` |
+| `FiscalRecord.kind` | `RECEIPT` `BILL` `CREDIT_NOTE` `SIMPLIFIED_INVOICE` `INVOICE` `DEBIT_NOTE` |
+| `FiscalRecord.status` | `AUTHORIZED` `PENDING` `UNSIGNED` |
+| `FiscalRecord.verificationCodeFormat` | `QR_CODE` `PDF417` `CODE128` `DATA_MATRIX` `NONE` |
+| `ParkingSession.type` | `ON_STREET` `LOT` `GARAGE` `VALET` |
+| `ChargingSession.connectorType` | `CCS` `NACS` `CHADEMO` `TYPE_2` `J1772` `OTHER` |
+| `ChargingSession.currentType` | `AC` `DC` |
 | `Attachment.contentType` | `application/pdf` `image/png` `image/jpeg` `image/webp` |
 | `Rental.distance.unit` | `KILOMETER` `MILE` |
 | `Ride.distance.unit` | `KILOMETER` `MILE` |

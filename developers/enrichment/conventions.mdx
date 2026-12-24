@@ -31,7 +31,7 @@ Some enums are open: `TransactionReason` says so. Fall back on `status` for a va
 | `Location` | Response | The URL of the transaction you sent. |
 | `Retry-After` | Response | Seconds to wait, on `429` and `503`. |
 | `Content-Type` | Both | `application/json`; `application/problem+json` for errors; `application/x-ndjson` or `application/gzip` for an import file. |
-| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/enrichment/authentication#smartbills-calling-the-card-platform). |
+| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Signature-V2-Previous`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/enrichment/authentication#smartbills-calling-the-card-platform). |
 
 ## Rate limits
 
@@ -190,8 +190,11 @@ The transaction object is the same in both directions: card platforms send it to
 | Search answer, receipt included | 1 MB |
 | Search deadline | 72 hours by default, at most 7 days |
 | Transactions without a receipt | Kept 30 days |
+| Transactions whose receipt is gone | Kept 13 months from the day you sent them |
+| Changes to a receipt | Passed on for 180 days after it was found |
 | Searches log | 30 days |
 | Webhook delivery log | 30 days, metadata only |
+| Old webhook secret after a rotation | Signs for 24 more hours |
 | Search timeout | 2.5 seconds |
 | Health check answer | 1 second |
 | JWKS cache | Up to 24 hours |

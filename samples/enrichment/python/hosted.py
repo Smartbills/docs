@@ -25,6 +25,7 @@ pos = Pos()
 def mark_shared(sale: Sale) -> None: ...
 def get_sale(merchant_id: str, receipt_id: str) -> Sale | None: ...
 def build_receipt(sale: Sale) -> Any: ...
+def for_purpose(receipt: Any, purpose: str) -> Any: ...
 
 
 # [start guideFindSale]
@@ -68,7 +69,8 @@ async def search(request: Request) -> JSONResponse:
 
     match = matches[0]
     mark_shared(match.sale)
-    return JSONResponse(SearchAnswers.found(body, build_receipt(match.sale), match.rule, match.payment_id))
+    receipt = for_purpose(build_receipt(match.sale), body["purpose"])  # a ride's exact addresses go to EXPENSE only
+    return JSONResponse(SearchAnswers.found(body, receipt, match.rule, match.payment_id))
 # [end hostedReceiptSearch]
 
 

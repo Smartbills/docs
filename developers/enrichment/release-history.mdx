@@ -32,9 +32,17 @@ The sandbox is open, on version `2026-06-01`.
 - `seller` on receipts and line items, for delivery apps and marketplaces.
 - `returns` on receipts and line items: `RETURNABLE`, `STORE_CREDIT`,
   `EXCHANGE_ONLY` or `FINAL_SALE`, with `until`.
+- One shape for restaurants and shops: modifiers and combos, item categories,
+  discounts and fees with a type, split payments, gift cards and guest
+  count.
+- Tax details: type, place, treatment and taxable amount on each tax, and
+  `taxIdentifiers[]` on the merchant and the seller.
+- `fiscalRecord`, for receipts a tax authority certifies.
 - `attachment`: the original PDF or image, served from a Smartbills link valid
   for 1 hour.
-- The `stays[]` and `rentals[]` industry blocks.
+- The industry blocks: stays, flights, rentals, rides, shipments, subscriptions,
+  parking and EV charging. Line items name theirs in `related`; a fuel is on its
+  line item.
 
 **Matching**
 - Published matching rules, including `MERCHANT_REFERENCE` for folios, rental
@@ -45,7 +53,8 @@ The sandbox is open, on version `2026-06-01`.
 - `receipt.found`, `receipt.not_found`, `receipt.updated` and
   `receipt.revoked`.
 - Signed with `X-Smartbills-Signature-V2`: base64 HMAC-SHA256 of the timestamp,
-  a dot and the raw body.
+  a dot and the raw body. After a rotation, the old secret signs for 24 more
+  hours in `X-Smartbills-Signature-V2-Previous`.
 - Retried for 72 hours, on the schedule in
   [Conventions](/enrichment/conventions).
 - `GET /v1/events` lists events and
@@ -60,7 +69,8 @@ The sandbox is open, on version `2026-06-01`.
   flagged in the console.
 - Merchants, one at a time, in batches or by import. `optedOutPurposes` lets a
   merchant refuse a purpose and stay `ACTIVE`.
-- Receipt updates and withdrawals.
+- Receipt updates and withdrawals. With `updatedAt`, an update that arrives late
+  never replaces a newer one.
 - `retryAfterSeconds` on `NOT_READY`, from 60 to 86,400.
 - `GET /v1/searches`, the searches log for the last 30 days, with
   `routingTier`, `attempts` and `durationMs`.

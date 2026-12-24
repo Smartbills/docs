@@ -58,6 +58,152 @@ Pour les fournisseurs de reçus qui construisent les reçus, et les plateformes 
 }
 ```
 
+## Un restaurant et une boutique
+
+Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui sert les deux construit un seul reçu, et omet ce que la vente n’a pas.
+
+<CodeGroup>
+```json Restaurant
+{
+  "id": "rcpt_5521",
+  "kind": "SALE",
+  "orderNumber": "1187",
+  "date": "2026-11-14T19:41:37-05:00",
+  "salesChannel": "IN_STORE",
+  "guestCount": 2,
+  "locale": "en-CA",
+  "merchant": { "name": "Example Bistro", "website": "https://examplebistro.ca", "taxIdentifiers": [{ "country": "CA", "scheme": "BN", "value": "123456789" }]},
+  "location": { "name": "Example Bistro Queen West", "address": { "line1": "200 Example St W", "city": "Toronto", "state": "ON", "postalCode": "M5V 1A1", "countryCode": "CA" }, "businessCategoryCode": "5812", "timezone": "America/Toronto" },
+  "lineItems": [
+    { "id": "li_1", "name": "Burger", "type": "PRODUCT", "category": "FOOD", "product": { "id": "menu-12" }, "quantity": "2",
+      "price": { "amount": "18.50", "currency": "CAD" },
+      "modifiers": [{ "name": "Extra cheese", "quantity": "1", "price": { "amount": "1.50", "currency": "CAD" } }, { "name": "No onions" }],
+      "subTotal": { "amount": "37.00", "currency": "CAD" },
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "4.81", "currency": "CAD" }, "taxableAmount": { "amount": "37.00", "currency": "CAD" } }],
+      "totalTaxes": { "amount": "4.81", "currency": "CAD" }, "total": { "amount": "41.81", "currency": "CAD" } },
+    { "id": "li_2", "name": "Craft beer", "type": "PRODUCT", "category": "ALCOHOL", "product": { "id": "menu-40" }, "quantity": "2",
+      "price": { "amount": "8.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" },
+      "discounts": [{ "name": "Happy hour", "type": "PROMOTION", "beforeTax": true, "total": { "amount": "2.00", "currency": "CAD" } }],
+      "totalDiscounts": { "amount": "2.00", "currency": "CAD" },
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "1.82", "currency": "CAD" }, "taxableAmount": { "amount": "14.00", "currency": "CAD" } }],
+      "totalTaxes": { "amount": "1.82", "currency": "CAD" }, "total": { "amount": "15.82", "currency": "CAD" } }
+  ],
+  "fees": [
+    { "name": "Service charge, 18%", "type": "SERVICE_CHARGE", "total": { "amount": "9.18", "currency": "CAD" },
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "1.19", "currency": "CAD" }, "taxableAmount": { "amount": "9.18", "currency": "CAD" } }],
+      "totalTaxes": { "amount": "1.19", "currency": "CAD" } }
+  ],
+  "taxes": [
+    { "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "7.82", "currency": "CAD" },
+      "taxableAmount": { "amount": "60.18", "currency": "CAD" }, "country": "CA", "region": "ON", "taxIncluded": false,
+      "taxIdentificationNumber": "123456789 RT0001" }
+  ],
+  "payments": [
+    { "id": "pay_1", "type": "CARD", "paidAt": "2026-11-14T19:41:37-05:00", "amount": { "amount": "34.00", "currency": "CAD" },
+      "tip": { "amount": "3.00", "currency": "CAD" }, "total": { "amount": "37.00", "currency": "CAD" },
+      "authorized": { "amount": "34.00", "currency": "CAD" },
+      "card": { "authorizationCode": "A1B2C3", "method": "CONTACTLESS", "paymentMethod": { "brand": "VISA", "last4": "4242" } } },
+    { "id": "pay_2", "type": "GIFT_CARD", "paidAt": "2026-11-14T19:40:52-05:00", "total": { "amount": "34.00", "currency": "CAD" } }
+  ],
+  "subTotal": { "amount": "53.00", "currency": "CAD" },
+  "totalDiscounts": { "amount": "2.00", "currency": "CAD" },
+  "totalFees": { "amount": "9.18", "currency": "CAD" },
+  "totalTaxes": { "amount": "7.82", "currency": "CAD" },
+  "totalTip": { "amount": "3.00", "currency": "CAD" },
+  "total": { "amount": "71.00", "currency": "CAD" },
+  "taxesIncluded": false,
+  "returns": { "type": "FINAL_SALE" }
+}
+```
+
+```json Boutique
+{
+  "id": "rcpt_90417",
+  "kind": "SALE",
+  "orderNumber": "90417",
+  "date": "2026-11-14T14:05:12-05:00",
+  "salesChannel": "IN_STORE",
+  "locale": "en-CA",
+  "merchant": { "name": "Example Goods", "website": "https://examplegoods.ca", "taxIdentifiers": [{ "country": "CA", "scheme": "BN", "value": "987654321" }]},
+  "location": { "name": "Example Goods Yonge", "address": { "line1": "800 Example Ave", "city": "Toronto", "state": "ON", "postalCode": "M4W 1A1", "countryCode": "CA" }, "businessCategoryCode": "5311", "timezone": "America/Toronto" },
+  "lineItems": [
+    { "id": "li_1", "name": "Wool sweater, blue, M", "type": "PRODUCT", "category": "OTHER",
+      "product": { "id": "sw-204-bl-m", "sku": "SW-204-BL-M", "gtin": "4006381333931" }, "quantity": "1",
+      "price": { "amount": "80.00", "currency": "CAD" }, "subTotal": { "amount": "80.00", "currency": "CAD" },
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "9.41", "currency": "CAD" }, "taxableAmount": { "amount": "72.38", "currency": "CAD" } }],
+      "totalTaxes": { "amount": "9.41", "currency": "CAD" }, "total": { "amount": "89.41", "currency": "CAD" } },
+    { "id": "li_2", "name": "Mug", "type": "PRODUCT", "category": "OTHER", "product": { "id": "mug-01", "sku": "MUG-01" }, "quantity": "2",
+      "price": { "amount": "12.50", "currency": "CAD" }, "subTotal": { "amount": "25.00", "currency": "CAD" },
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "2.94", "currency": "CAD" }, "taxableAmount": { "amount": "22.62", "currency": "CAD" } }],
+      "totalTaxes": { "amount": "2.94", "currency": "CAD" }, "total": { "amount": "27.94", "currency": "CAD" } },
+    { "id": "li_3", "name": "Coffee beans", "type": "PRODUCT", "category": "FOOD", "taxTreatment": "ZERO_RATED", "product": { "id": "cof-7" },
+      "quantity": "0.750", "unit": "KILOGRAM", "price": { "amount": "24.00", "currency": "CAD" }, "subTotal": { "amount": "18.00", "currency": "CAD" },
+      "taxes": [], "total": { "amount": "18.00", "currency": "CAD" } }
+  ],
+  "discounts": [
+    { "name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "beforeTax": true, "total": { "amount": "10.00", "currency": "CAD" } }
+  ],
+  "taxes": [
+    { "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "12.35", "currency": "CAD" },
+      "taxableAmount": { "amount": "95.00", "currency": "CAD" }, "country": "CA", "region": "ON", "taxIncluded": false,
+      "taxIdentificationNumber": "987654321 RT0001" }
+  ],
+  "payments": [
+    { "id": "pay_1", "type": "CARD", "paidAt": "2026-11-14T14:05:12-05:00", "total": { "amount": "100.00", "currency": "CAD" },
+      "card": { "authorizationCode": "K4T9Z1", "method": "EMV", "paymentMethod": { "brand": "MASTERCARD", "last4": "5454" } } },
+    { "id": "pay_2", "type": "GIFT_CARD", "paidAt": "2026-11-14T14:04:40-05:00", "total": { "amount": "25.35", "currency": "CAD" } }
+  ],
+  "refunds": [
+    { "id": "rf_1", "refundedAt": "2026-11-20T12:05:00-05:00", "reason": "Chipped",
+      "items": [{ "lineItemId": "li_2", "name": "Mug", "quantity": "1", "subTotal": { "amount": "11.31", "currency": "CAD" }, "totalTaxes": { "amount": "1.47", "currency": "CAD" }, "total": { "amount": "12.78", "currency": "CAD" } }],
+      "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "1.47", "currency": "CAD" }, "taxableAmount": { "amount": "11.31", "currency": "CAD" } }],
+      "total": { "amount": "12.78", "currency": "CAD" }, "paymentId": "pay_1" }
+  ],
+  "subTotal": { "amount": "123.00", "currency": "CAD" },
+  "totalDiscounts": { "amount": "10.00", "currency": "CAD" },
+  "totalTaxes": { "amount": "12.35", "currency": "CAD" },
+  "total": { "amount": "125.35", "currency": "CAD" },
+  "taxesIncluded": false,
+  "returns": { "type": "RETURNABLE", "until": "2026-12-14" }
+}
+```
+</CodeGroup>
+
+| Votre point de vente a | Envoyez-le dans |
+| --- | --- |
+| Des articles avec des options, comme « extra fromage » | `lineItems[].modifiers[]`. Le `price` de l’article les comprend déjà. |
+| Des combos, des lots et des coffrets | Une ligne pour le combo. Chaque partie est un modificateur avec sa `category` et son `product`. Voir [les combos](#combos-et-lots). |
+| Un code-barres, un numéro de stock | `lineItems[].product.gtin` et `sku` |
+| Des articles au poids | `quantity` avec une `unit`, comme `"0.750"` et `KILOGRAM` |
+| De l’alcool, du tabac, de la nourriture | `lineItems[].category` : les politiques de dépenses le demandent |
+| Un article sans taxe | `taxes` en liste vide, et `taxTreatment` si vous savez pourquoi |
+| Un rabais sur un article, un coupon sur la vente | `lineItems[].discounts[]`, `discounts[]` avec son `code` |
+| Des frais de service, de sac ou de livraison | `fees[]`, avec ses `taxes[]` s’ils sont taxés |
+| Un pourboire | `payments[].tip` |
+| Une addition partagée, une carte-cadeau | Une entrée chacune dans `payments[]` |
+| Le nombre de convives | `guestCount` |
+| Des retours et des échanges | `refunds[]` et `exchanges[]` |
+
+### Combos et lots
+
+Un combo réunit plusieurs articles vendus à un seul prix. Envoyez une ligne, et indiquez ce qu’elle contient :
+
+```json Un combo avec une bière
+{
+  "id": "li_1",
+  "name": "Combo burger",
+  "category": "FOOD",
+  "price": { "amount": "15.00", "currency": "CAD" },
+  "total": { "amount": "15.00", "currency": "CAD" },
+  "modifiers": [
+    { "name": "Frites", "category": "FOOD" },
+    { "name": "Bière artisanale", "category": "ALCOHOL", "product": { "id": "menu-40" }, "price": { "amount": "6.00", "currency": "CAD" } }
+  ]
+}
+```
+
+Le combo coûte 15,00 : les 6,00 sont la part de ce prix qui revient à la bière, jamais un supplément. Omettez-les si vous ne répartissez pas le prix. Avec sa propre `category`, la bière compte toujours comme de l’alcool dans une politique de dépenses.
+
 ## Comment les montants s’additionnent
 
 | Pour | `total` égale |
@@ -68,9 +214,50 @@ Pour les fournisseurs de reçus qui construisent les reçus, et les plateformes 
 
 Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu fait `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
 
-- **Les rabais d’abord.** Envoyez chaque taxe telle que le magasin l’a facturée, sur le prix après rabais. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes.
-- **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
+- **Les taxes telles que facturées.** Envoyez chaque taxe telle que le magasin l’a facturée. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes. Peu importe donc qu’un rabais soit appliqué avant ou après la taxe. Indiquez-le dans le `beforeTax` du rabais : `true` s’il a réduit la taxe.
+- **Un rabais sur toute la vente** va dans le `discounts[]` du reçu, une seule fois, même si votre système le répartit entre les articles pour calculer leur taxe. Seul le rabais d’un article va sur sa ligne.
+- **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas. Si seuls certains prix la comprennent, mettez plutôt `taxIncluded` sur chaque taxe : voir [les deux sur une même addition](#prix-avec-et-sans-taxe-sur-une-même-addition).
 - **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
+
+### Prix avec et sans taxe sur une même addition
+
+Un bar peut afficher sa bière taxe comprise et ses plats sans taxe. Listez la taxe deux fois, dont une avec `taxIncluded` :
+
+```json Une addition, les deux cas
+{
+  "lineItems": [
+    { "id": "li_1", "name": "Pizza", "subTotal": { "amount": "10.00", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } } ], "total": { "amount": "11.00", "currency": "USD" } },
+    { "id": "li_2", "name": "Bière", "subTotal": { "amount": "5.50", "currency": "USD" }, "taxes": [ { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } } ], "total": { "amount": "5.50", "currency": "USD" } }
+  ],
+  "taxes": [
+    { "name": "Sales tax", "rate": "10", "taxIncluded": false, "total": { "amount": "1.00", "currency": "USD" } },
+    { "name": "Sales tax", "rate": "10", "taxIncluded": true, "total": { "amount": "0.50", "currency": "USD" } }
+  ],
+  "subTotal": { "amount": "15.50", "currency": "USD" },
+  "totalTaxes": { "amount": "1.50", "currency": "USD" },
+  "total": { "amount": "16.50", "currency": "USD" }
+}
+```
+
+Seul le 1,00 s’ajoute aux 15,50. `totalTaxes` compte les deux.
+
+### Pourboires, frais de service et autres frais
+
+| Ce que c’est | Où le mettre |
+| --- | --- |
+| Un pourboire choisi par le client | `payments[].tip` et `totalTip`. Jamais taxé. |
+| Des frais que le client ne pouvait pas refuser : frais de service, pourboire automatique, livraison, sac | `fees[]` avec leur `type`, et `totalFees`. S’ils sont taxés, ajoutez leurs `taxes[]`. |
+
+`totalFees` est avant taxes. La taxe sur des frais est dans les `taxes[]` du reçu, comme les autres.
+
+### Préciser une taxe
+
+Chaque taxe, sur le reçu, un article, des frais ou un remboursement, peut aussi indiquer :
+
+- `type` : sa nature, comme `VAT` ou `SALES_TAX`, quel que soit le `name` imprimé.
+- `country` et `region` : à qui revient la taxe.
+- `taxableAmount` : le montant auquel votre magasin a appliqué le taux. Envoyez votre propre chiffre, après tout ce qui a été retiré avant cette taxe. Smartbills ne le compare jamais à un sous-total.
+- `treatment` : `STANDARD`, `REDUCED`, `ZERO_RATED`, `EXEMPT`, `REVERSE_CHARGE` ou `OUT_OF_SCOPE`. Un article sans taxe l’indique dans `taxTreatment`. Omettez-le si vous ne le savez pas.
 
 ### Quel montant est lequel
 
@@ -110,6 +297,22 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 - Envoyez une liste vide pour un article non taxé. Omettez `taxes` si vous ne répartissez pas les taxes par article.
 - Les taxes d’un article forment son `totalTaxes`. Les articles n’ont pas à égaler exactement les taxes du reçu : des frais peuvent aussi être taxés, et les parts sont arrondies.
 
+## Numéros fiscaux
+
+| Numéro | Où le mettre |
+| --- | --- |
+| Le numéro du magasin pour une taxe, comme un numéro de TPS ou de TVQ | `taxes[].taxIdentificationNumber`, sur cette taxe |
+| Les numéros de l’entreprise elle-même, comme un numéro de TVA, un SIRET ou un EIN | `merchant.taxIdentifiers[]` |
+| Les numéros de l’entreprise qui a vendu, pour une livraison ou une place de marché | `seller.taxIdentifiers[]` |
+
+```json Une boutique française
+{ "merchant": { "name": "Example Boulangerie", "taxIdentifiers": [ { "country": "FR", "scheme": "SIRET", "value": "732 829 320 00074" }, { "country": "FR", "scheme": "VAT", "value": "FR 44 732829320" } ] } }
+```
+
+Envoyez-les tels qu’imprimés, 64 caractères au plus chacun. Envoyez ceux du marchand même si la vente n’a aucune taxe. N’envoyez jamais ceux du client.
+
+Quand la loi exige un reçu certifié, comme au Québec, mettez ce que le système certifié a émis dans `fiscalRecord` : `regime` et `documentNumber`, puis le numéro, le code et la page de l’autorité si vous les avez. Smartbills le transmet sans le vérifier auprès de l’autorité.
+
 ## Champs de base
 
 **Requis** : Smartbills refuse le reçu sans ce champ. **Attendu** : envoyez-le chaque fois que la vente l’a. **Recommandé** : envoyez-le si vous le pouvez.
@@ -119,9 +322,9 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 | Requis | `id` | Le numéro de reçu du magasin, 64 caractères au plus. Il ne change jamais : vous mettez le reçu à jour sous ce numéro. |
 | Attendu | `orderNumber` | Le numéro de commande du magasin, tel qu’imprimé. Il peut resservir : seul `id` identifie un reçu. |
 | Requis | `date` | Le moment de la vente, avec décalage. |
-| Requis | `merchant` | `name`; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
+| Requis | `merchant` | `name`; `taxIdentifiers`, ses propres [numéros fiscaux](#numéros-fiscaux), s’ils sont imprimés; `website`, `phoneNumber` et un `logo` HTTPS si disponibles. |
 | Attendu | `location` | Le magasin : `name`, `address`, `phoneNumber`, `businessCategoryCode`, `timezone`. |
-| Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `name` et `total` sont requis sur chacune; ajoutez `id`, `type`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` et `totalTaxes` si connus; `relatedId` vers un bloc sectoriel. |
+| Requis | `lineItems[]` | Chaque ligne de la vente, au moins une. `id`, `name` et `total` sont requis sur chacune; ajoutez `type`, `category`, `quantity` avec une `unit` si ce n’est pas un nombre d’unités, `price` unitaire; `product`, `discounts[]`, `totalDiscounts`, `taxes[]` et `totalTaxes` si connus; `related` vers un bloc sectoriel. |
 | Requis | `taxes[]` | Chaque taxe telle qu’imprimée, ou une liste vide si la vente n’en a pas. `name` et `total` sont requis sur chacune; ajoutez `rate` (pourcentage en chaîne), `taxIncluded`, et `taxIdentificationNumber` s’il est imprimé. |
 | Requis | `payments[]` | `id`, votre propre identifiant du paiement, différent pour chacun et le même dans chaque version; `type`; `amount`, avant pourboire, argent remis et supplément (s’il est absent, c’est `total` moins ces montants); `tip`; `total`, ce que le paiement a facturé; `cashback` et `surcharge` s’il y a lieu; `currencyConversion` si le terminal a converti la devise; pour une carte, `card` avec `authorizationCode`, `method` et `paymentMethod`. |
 | Requis | `total` | Le montant de la vente. |
@@ -138,7 +341,7 @@ Envoyez `authorized` quand il diffère de `total` : un pourboire, une préautori
 | Recommandé | `merchant.policies` | `returns`, `cancellation` et `terms`, chacune avec un `summary` de 250 caractères au plus, une `url` et le `text` complet si disponible (200 000 caractères au plus). |
 | Recommandé | `note` | Le message du magasin, tel qu’imprimé. |
 
-Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `NIGHT`, `LITER`, `KWH`, `HOUR`, `KILOMETER`, `MILE`, `KILOGRAM`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, et `EXTERNAL` pour une carte-cadeau, un crédit en magasin, des points ou tout autre mode.
+Types de ligne : `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `FEE`, `SUBSCRIPTION`, `DEPOSIT`, `GIFT_CARD`. Unités : `EACH`, `KILOGRAM`, `GRAM`, `POUND`, `OUNCE`, `LITER`, `GALLON` (américain), `METER`, `MINUTE`, `HOUR`, `DAY`, `NIGHT`, `KILOMETER`, `MILE`, `KWH`. Types de paiement : `CARD`, `CASH`, `BANK_ACCOUNT`, `GIFT_CARD`, `STORE_CREDIT`, `LOYALTY_POINTS`, `CHECK`, et `EXTERNAL` pour tout autre mode.
 
 ## Produits
 
@@ -207,10 +410,11 @@ Smartbills valide chaque `FOUND` avant de le livrer. Un reçu qui échoue arrive
 | --- | --- |
 | Chaque montant est dans la devise de `total`. | `CURRENCY_MISMATCH` |
 | Au moins une ligne, et la liste des taxes. | `REQUIRED_FIELD` |
-| `subTotal`, moins `totalDiscounts`, plus `totalTaxes` (sauf si `taxesIncluded`), `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
+| `subTotal`, moins `totalDiscounts`, plus les taxes non comprises dans les prix, `totalTip` et `totalFees`, égale `total`, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
 | Les `taxes` totalisent `totalTaxes`, sur le reçu et sur chaque article qui a les deux, avec un écart d’au plus 2 fois la plus petite unité de la devise. | `TOTALS_MISMATCH` |
-| Une taxe d’article est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
+| Une taxe d’article, de frais ou de remboursement est une des `taxes` du reçu, avec le même nom et le même taux. | `CONFLICTING_FIELDS` |
 | Le paiement que nomme `match.paymentId` concorde avec la transaction en montant, devise et quatre derniers chiffres. Pour un `CREDIT`, c’est un des remboursements de ce paiement. | `PAYMENT_MISMATCH` |
+| Chaque article a son propre `id`, et `related`, `lineItemId` et `paymentId` nomment quelque chose du reçu. | `REQUIRED_FIELD`, `DUPLICATE`, `CONFLICTING_FIELDS` |
 | Aucune donnée interdite. | `FORBIDDEN_CONTENT` |
 | Aucun numéro de carte complet. | `PAN_DETECTED` |
 | Les totaux utilisent les décimales de la devise; les prix unitaires jusqu’à 6 décimales. | `INVALID_AMOUNT` |
@@ -260,21 +464,26 @@ Le reçu garde la vente telle qu’elle était : `lineItems`, `payments` et `tot
 ```
 </CodeGroup>
 
-- `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu.
+- `lineItemId` est l’`id` de la ligne rapportée. Omettez `items` quand seul de l’argent a été rendu, ou quand votre point de vente ne garde pas ce qui est revenu : `id`, `refundedAt` et `total` suffisent. Envoyez les articles et leurs taxes si vous les avez, pour que la taxe réclamée puisse être corrigée.
+- Les `taxes` d’un remboursement ont les mêmes `name` et `rate` que celles du reçu : une plateforme de cartes peut ainsi les retirer de la taxe réclamée.
 - `difference` est ce que le client a payé en plus, taxes comprises. Elle est négative quand de l’argent a été rendu, et `0.00` pour un échange sans écart de prix.
 - Mettez le reçu à jour dès que la vente change : voir les [mises à jour de reçus](/fr/enrichment/guides/receipt-updates).
 
 ## Blocs sectoriels
 
-Les reçus d’hôtels, de location de voitures, d’applications de transport, de compagnies aériennes et de boutiques en ligne portent des blocs sectoriels à côté du reçu de base. Un restaurant ou un magasin n’en envoie aucun; un fournisseur de ces secteurs doit envoyer le sien. Les lignes pointent vers leur bloc avec `relatedId`.
+Les reçus d’hôtels, de location de voitures, d’applications de transport, de compagnies aériennes, de stationnements, de bornes de recharge et de boutiques en ligne portent des blocs sectoriels à côté du reçu de base. Un restaurant ou un magasin n’en envoie aucun; un fournisseur de ces secteurs doit envoyer le sien. 
+
+Plusieurs lignes peuvent facturer la même chose : les nuitées, le minibar et le service aux chambres sont un seul séjour. Le séjour est donc une seule fois sur le reçu, et chaque ligne le nomme dans `related`, avec son `type` et son `id`. Ce qu’une seule ligne a vendu est sur cette ligne : `fuel` pour un carburant, `period` pour les jours couverts.
 
 | Bloc | Contenu | Lignes rattachées |
 | --- | --- | --- |
-| `stays[]` | `id`, `propertyName`, `confirmationNumber`, `folioNumber`, `checkInAt` et `checkOutAt` (avec `actualCheckInAt` et `actualCheckOutAt`), `timezone`, `nights`, `rooms`, `roomType`, `nightlyRate`, `guests[].name` | Les nuitées et les frais accessoires comme le minibar, le restaurant et le stationnement. |
+| `stays[]` | `id`, `propertyName`, `confirmationNumber`, `folioNumber`, `checkInAt` et `checkOutAt` (avec `actualCheckInAt` et `actualCheckOutAt`), `timezone`, `nights`, `rooms`, `roomType`, `guests[].name` | Les nuitées et les frais accessoires comme le minibar, le restaurant et le stationnement. |
 | `flights[]` | `id`, `bookingReference`, `passengers[]` (`name`, `ticketNumber`), `segments[]` (`carrierCode`, `flightNumber`, `origin` et `destination` en codes IATA, `departureAt`, `arrivalAt`, `cabin`, `fareClass`, `status`) | Tarifs, bagages, sièges et frais de modification. |
 | `rentals[]` | `id`, `agreementNumber`, `vehicle` (`class`, `make`, `model`), `pickup` et `return` (`at`, `timezone`, `location`), `distance`, `fuelLevelOut`, `fuelLevelIn`, `drivers[].name` | Jours, assurance, carburant et options. |
 | `rides[]` | `id`, `serviceLevel`, `pickup` et `dropoff` (`at`, `timezone`, `location`), `distance`, `durationSeconds` | Tarif, frais et pourboire. |
-| `fulfillments[]` | `id`, `type`, `status`, `carrier`, `service`, `trackingNumber`, `trackingUrl`, `shippedAt`, `deliveredAt`, `lineItemIds[]` | Les livraisons listent leurs lignes dans `lineItemIds`. |
+| `fulfillments[]` | `id`, `type`, `status`, `carrier`, `service`, `trackingNumber`, `trackingUrl`, `shippedAt`, `deliveredAt`, `items[]` (`lineItemId`, `quantity`) | Les livraisons listent leurs lignes dans `items`. |
+| `parkingSessions[]` | `id`, `type`, `facilityName`, `zone`, `ticketNumber`, `entryAt`, `exitAt`, `timezone` | Le stationnement, acheté seul. |
+| `chargingSessions[]` | `id`, `stationId`, `connectorType`, `currentType`, `startedAt`, `chargingEndedAt`, `endedAt`, `timezone`, `energyKwh` | L’énergie, le temps et les frais d’inactivité. |
 | `subscriptions[]` | `id`, `plan`, `interval` (`unit`, `count`), `currentPeriodStart`, `currentPeriodEnd`, `nextBillingDate`, `trial` (`start`, `end`), `status`, `cancellationUrl` | La facturation de l’abonnement. |
 
 Types de livraison : `SHIPMENT`, `PICKUP`, `LOCAL_DELIVERY`, `DIGITAL`. Statuts de livraison : `PENDING`, `SHIPPED`, `IN_TRANSIT`, `DELIVERED`, `PICKED_UP`, `RETURNED`, `CANCELLED`, `EXCEPTION`. Statuts d’abonnement : `TRIALING`, `ACTIVE`, `PAST_DUE`, `CANCELLED`, `EXPIRED`. Les distances sont en `KILOMETER` ou `MILE`; les intervalles en `DAY`, `WEEK`, `MONTH` ou `YEAR`.
@@ -284,8 +493,9 @@ Types de livraison : `SHIPMENT`, `PICKUP`, `LOCAL_DELIVERY`, `DIGITAL`. Statuts 
 ```json
 {
   "lineItems": [
-    { "id": "li_1", "type": "LODGING", "name": "Chambre deluxe très grand lit", "quantity": "2", "unit": "NIGHT", "price": { "amount": "189.00", "currency": "CAD" }, "total": { "amount": "378.00", "currency": "CAD" }, "relatedId": "stay_1" },
-    { "id": "li_2", "type": "SERVICE", "name": "Service aux chambres", "quantity": "1", "price": { "amount": "42.50", "currency": "CAD" }, "total": { "amount": "42.50", "currency": "CAD" }, "relatedId": "stay_1" }
+    { "id": "li_1", "type": "LODGING", "name": "Chambre deluxe très grand lit, vendredi", "related": { "type": "STAY", "id": "stay_1" }, "period": { "start": "2026-11-13", "end": "2026-11-14" }, "total": { "amount": "219.00", "currency": "CAD" } },
+    { "id": "li_2", "type": "LODGING", "name": "Chambre deluxe très grand lit, samedi", "related": { "type": "STAY", "id": "stay_1" }, "period": { "start": "2026-11-14", "end": "2026-11-15" }, "total": { "amount": "189.00", "currency": "CAD" } },
+    { "id": "li_3", "type": "SERVICE", "name": "Service aux chambres", "related": { "type": "STAY", "id": "stay_1" }, "total": { "amount": "42.50", "currency": "CAD" } }
   ],
   "stays": [
     {
@@ -293,13 +503,12 @@ Types de livraison : `SHIPMENT`, `PICKUP`, `LOCAL_DELIVERY`, `DIGITAL`. Statuts 
       "propertyName": "Example Hotel Montréal",
       "confirmationNumber": "84417203",
       "folioNumber": "F-220391",
-      "checkInAt": "2026-11-12T15:00:00-05:00",
-      "checkOutAt": "2026-11-14T11:00:00-05:00",
+      "checkInAt": "2026-11-13T15:00:00-05:00",
+      "checkOutAt": "2026-11-15T11:00:00-05:00",
       "timezone": "America/Toronto",
       "nights": 2,
       "rooms": 1,
       "roomType": "Chambre deluxe très grand lit",
-      "nightlyRate": { "amount": "189.00", "currency": "CAD" },
       "guests": [ { "name": "Alex Martin" } ]
     }
   ]
@@ -311,15 +520,43 @@ Types de livraison : `SHIPMENT`, `PICKUP`, `LOCAL_DELIVERY`, `DIGITAL`. Statuts 
 { "id": "ride_1", "serviceLevel": "Standard", "pickup": { "at": "2026-11-14T22:05:00-05:00", "timezone": "America/Toronto", "location": { "city": "Montréal", "region": "QC", "postalCode": "H2X", "countryCode": "CA" } }, "dropoff": { "at": "2026-11-14T22:24:00-05:00", "timezone": "America/Toronto", "location": { "city": "Montréal", "region": "QC", "postalCode": "H3B", "countryCode": "CA" } }, "distance": { "value": "6.4", "unit": "KILOMETER" }, "durationSeconds": 1140 }
 ```
   </Tab>
+  <Tab title="Carburant">
+```json
+{ "id": "li_1", "name": "Regular", "category": "FUEL", "quantity": "42", "unit": "LITER", "price": { "amount": "1.659", "currency": "CAD" }, "total": { "amount": "69.68", "currency": "CAD" }, "fuel": { "type": "REGULAR", "octane": 87, "pumpNumber": "4", "odometer": { "value": "48210", "unit": "KILOMETER" } } }
+```
+  </Tab>
+  <Tab title="Stationnement">
+```json
+{
+  "lineItems": [ { "id": "li_1", "name": "Stationnement", "related": { "type": "PARKING", "id": "park_1" }, "total": { "amount": "96.00", "currency": "CAD" } } ],
+  "parkingSessions": [ { "id": "park_1", "type": "LOT", "facilityName": "Example Airport P5", "ticketNumber": "778201", "entryAt": "2026-11-10T05:40:00-05:00", "exitAt": "2026-11-14T23:10:00-05:00", "timezone": "America/Toronto" } ]
+}
+```
+  </Tab>
+  <Tab title="Recharge">
+```json
+{
+  "lineItems": [
+    { "id": "li_1", "name": "Énergie", "quantity": "31.4", "unit": "KWH", "related": { "type": "CHARGING", "id": "chg_1" }, "total": { "amount": "15.70", "currency": "CAD" } },
+    { "id": "li_2", "name": "Temps d’inactivité", "quantity": "12", "unit": "MINUTE", "related": { "type": "CHARGING", "id": "chg_1" }, "total": { "amount": "6.00", "currency": "CAD" } }
+  ],
+  "chargingSessions": [ { "id": "chg_1", "stationId": "CA-EX-12345", "connectorType": "CCS", "currentType": "DC", "startedAt": "2026-11-14T14:02:00-05:00", "chargingEndedAt": "2026-11-14T14:31:00-05:00", "endedAt": "2026-11-14T14:43:00-05:00", "energyKwh": "31.4" } ]
+}
+```
+  </Tab>
 </Tabs>
 
 ### Les courses et l’usage de la requête
 
 Le `pickup` et le `dropoff` d’une course ne portent que la ville, la région et le début du code postal, sauf si `purpose` vaut `EXPENSE`. L’adresse complète peut alors être envoyée, pour les politiques de kilométrage et de déplacement. N’envoyez jamais d’adresse complète pour `CARDHOLDER_VIEW` ou `DISPUTE`. La recherche vous indique l’usage.
 
+### Stationnement
+
+Jamais de plaque d’immatriculation.
+
 ### Expéditions
 
-Jamais d’adresse de livraison : un transporteur et un numéro de suivi suffisent.
+Jamais d’adresse de livraison : un transporteur et un numéro de suivi suffisent. Chaque expédition liste ses `items[]`. Un article envoyé en deux colis est dans les deux, chacun avec sa `quantity`.
 
 ## Pas dans cette version
 

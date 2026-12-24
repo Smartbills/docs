@@ -5,6 +5,7 @@ declare const pos: { findSales(query: { merchantId?: string; retrievalReferenceN
 declare function markShared(sale: Sale): Promise<void>;
 declare function getSale(merchantId: string, receiptId: string): Promise<Sale | null>;
 declare function buildReceipt(sale: Sale): Receipt;
+declare function forPurpose(receipt: Receipt, purpose: string): Receipt;
 
 // [start guideFindSale]
 async function findMatches(transaction: Transaction) {
@@ -38,7 +39,8 @@ app.post('/receipts/search', express.raw({ type: '*/*' }), async (req, res) => {
 
   const { sale, rule, paymentId } = matches[0];
   await markShared(sale);
-  return res.json(SearchAnswers.found(request, buildReceipt(sale), { rule, paymentId }));
+  const receipt = forPurpose(buildReceipt(sale), request.purpose); // a ride's exact addresses go to EXPENSE only
+  return res.json(SearchAnswers.found(request, receipt, { rule, paymentId }));
 });
 // [end hostedReceiptSearch]
 

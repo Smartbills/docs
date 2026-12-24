@@ -22,6 +22,11 @@ function getSale(string $merchantId, string $receiptId): ?array
 {
     return null;
 }
+function forPurpose(array $receipt, string $purpose): array
+{
+    return $receipt;
+}
+
 function buildReceipt(array $sale): array
 {
     return $sale;
@@ -68,7 +73,8 @@ if (count($matches) > 1) {
 
 ['sale' => $sale, 'rule' => $rule, 'paymentId' => $paymentId] = $matches[0];
 markShared($sale);
-respond(200, SearchAnswers::found($request, buildReceipt($sale), $rule, $paymentId));
+$receipt = forPurpose(buildReceipt($sale), $request['purpose']); // a ride's exact addresses go to EXPENSE only
+respond(200, SearchAnswers::found($request, $receipt, $rule, $paymentId));
 // [end hostedReceiptSearch]
 
 // [start hostedGetReceipt]

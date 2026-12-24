@@ -162,7 +162,7 @@ Vous pouvez aussi n’autoriser que l’adresse d’où Smartbills appelle : `52
 
 ## Smartbills appelle la plateforme de cartes
 
-Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de votre intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL; copiez-le dans votre gestionnaire de secrets. Vous pouvez le renouveler au même endroit. Chaque livraison porte quatre en-têtes :
+Chaque application inscrit son URL de webhook dans la [console développeur](https://developers.smartbills.io), à la page Webhooks de votre intégration. Le secret de signature est affiché une seule fois, au premier enregistrement de l’URL; copiez-le dans votre gestionnaire de secrets. Vous pouvez [le renouveler](/fr/enrichment/guides/security#changer-un-secret-de-webhook) au même endroit. Chaque livraison porte ces en-têtes :
 
 <WebhookHeaders />
 
@@ -171,7 +171,7 @@ Pour vérifier une livraison :
 1. Lisez le corps brut en octets, avant tout décodage JSON.
 2. Refusez la livraison si `X-Smartbills-Timestamp` s’écarte de plus de 5 minutes de votre horloge.
 3. Calculez le HMAC-SHA256 de l’horodatage, d’un point et du corps brut avec votre secret de signature, puis encodez-le en base64.
-4. Comparez-le à `X-Smartbills-Signature-V2` en temps constant. Refusez la livraison s’ils diffèrent.
+4. Comparez-le à `X-Smartbills-Signature-V2` en temps constant, puis à `X-Smartbills-Signature-V2-Previous` si la livraison le porte. Refusez la livraison si aucun n’est égal.
 5. Ignorez l’événement si vous l’avez déjà. Utilisez l’`id` du corps, que la signature couvre; l’en-tête `X-Smartbills-Event-Id` n’est pas signé.
 
 ```js Node.js
@@ -179,12 +179,14 @@ import crypto from 'node:crypto';
 
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
-  const sig = headers['x-smartbills-signature-v2'] || '';
+  const signatures = [headers['x-smartbills-signature-v2'], headers['x-smartbills-signature-v2-previous']]; // le second seulement 24 heures après un renouvellement
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
-  const a = Buffer.from(sig);
   const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return signatures.some(signature => {
+    const a = Buffer.from(signature || '');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 ```
 

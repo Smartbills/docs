@@ -162,7 +162,7 @@ You can also allow only the address Smartbills calls from: `52.60.149.40`, in th
 
 ## Smartbills calling the card platform
 
-Each application sets its webhook URL in the [developer console](https://developers.smartbills.io), on the Webhooks page of your integration. The signing secret is shown once, when the URL is first saved; copy it to your secrets manager. You can rotate it there. Each delivery carries four headers:
+Each application sets its webhook URL in the [developer console](https://developers.smartbills.io), on the Webhooks page of your integration. The signing secret is shown once, when the URL is first saved; copy it to your secrets manager. You can [rotate it](/enrichment/guides/security#change-a-webhook-secret) there. Each delivery carries these headers:
 
 <WebhookHeaders />
 
@@ -171,7 +171,7 @@ To verify a delivery:
 1. Read the raw body as bytes, before any JSON parsing.
 2. Refuse the delivery if `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
 3. Compute the HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and base64-encode it.
-4. Compare it with `X-Smartbills-Signature-V2` in constant time. Refuse it if they differ.
+4. Compare it with `X-Smartbills-Signature-V2` in constant time, then with `X-Smartbills-Signature-V2-Previous` when the delivery has it. Refuse the delivery if neither is equal.
 5. Skip the event if you already have it. Use the `id` in the body, which the signature covers; the `X-Smartbills-Event-Id` header is not signed.
 
 ```js Node.js
@@ -179,12 +179,14 @@ import crypto from 'node:crypto';
 
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
-  const sig = headers['x-smartbills-signature-v2'] || '';
+  const signatures = [headers['x-smartbills-signature-v2'], headers['x-smartbills-signature-v2-previous']]; // the second one only for 24 hours after a rotation
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
-  const a = Buffer.from(sig);
   const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return signatures.some(signature => {
+    const a = Buffer.from(signature || '');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 ```
 

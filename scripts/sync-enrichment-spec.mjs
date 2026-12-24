@@ -158,10 +158,11 @@ function addTitles() {
     'MerchantImport.upload': 'ImportUpload', 'MerchantImport.upload.headers': null, 'MerchantImport.errors.[]': 'ImportLineError',
     'SearchRequest.requester': 'Requester', 'SearchResponse.match': 'SearchMatch', 'SearchLogEntry.requester': 'Requester', 'SearchLogEntry.match': 'SearchLogMatch',
     'Receipt.merchant': 'ReceiptMerchant', 'Receipt.merchant.support': 'MerchantSupport', 'Receipt.merchant.policies': 'MerchantPolicies', 'Receipt.location': 'ReceiptLocation',
-    'Receipt.taxes.[]': 'Tax', 'Receipt.fees.[]': 'Fee', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
+    'Receipt.taxes.[]': 'Tax', 'Receipt.payments.[]': 'ReceiptPayment', 'Receipt.payments.[].currencyConversion': 'CurrencyConversion',
     'Receipt.payments.[].card': 'PaymentCard', 'Receipt.payments.[].card.paymentMethod': 'PaymentMethod', 'Receipt.payments.[].card.emv': 'Emv',
     'TravelPoint.location': 'PlaceLocation', 'Stay.guests.[]': 'PersonName', 'Flight.passengers.[]': 'Passenger', 'Flight.segments.[]': 'FlightSegment',
     'Rental.vehicle': 'Vehicle', 'Rental.distance': 'Distance', 'Rental.drivers.[]': 'PersonName', 'Ride.distance': 'Distance',
+    'LineItem.related': 'RelatedEntry', 'LineItem.period': 'DateRange', 'LineItem.fuel': 'Fuel', 'LineItem.fuel.odometer': 'Distance', 'Fulfillment.items.[]': 'FulfillmentItem',
     'Subscription.interval': 'SubscriptionInterval', 'Subscription.trial': 'DateRange', 'Problem.checks.[]': 'ProblemCheck',
     // operationId, then the status of the answer or "request"
     'listTransactions.200': 'TransactionPage', 'findReceipts.200': 'TransactionBatchResult', 'findReceipts.200.results.[]': 'TransactionBatchItem', 'findReceipts.200.counts': 'TransactionBatchCounts',
@@ -660,6 +661,7 @@ const SCOPES_FR = {
 const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',
   'X-Smartbills-Signature-V2': 'HMAC-SHA256 en base64 de `{timestamp}.{corps brut}` avec votre secret de signature.',
+  'X-Smartbills-Signature-V2-Previous': 'La même signature avec le secret précédent, pendant les 24 heures qui suivent un renouvellement. Acceptez la livraison si l’une des deux correspond au secret que vous avez.',
   'X-Smartbills-Event-Id': 'Dédoublonnez sur cette valeur; les livraisons arrivent au moins une fois.',
   'X-Smartbills-Event-Type': 'Le type d’événement, comme `receipt.found`.',
 };
@@ -759,7 +761,7 @@ function snippets(lang) {
   for (const [side, blocks] of Object.entries(sdkSetup)) out[`sdk-setup-${side}`] = `<CodeGroup>\n${blocks.join('\n\n')}\n</CodeGroup>`;
   const prefix = `/${LANGS[lang].prefix}`;
   out['event-types'] = table(t.events, ops.filter(o => o.group === 'events').map(o => [`[${code(o.op.summary)}](${prefix}enrichment/reference/${o.slug})`, lang === 'fr' ? text(EVENTS_FR[o.op.summary] || o.op.description) : prose(o.op.description)]));
-  const headerNames = ['WebhookTimestamp', 'WebhookSignature', 'WebhookEventId', 'WebhookEventType'].map(n => spec.components.parameters[n]).filter(Boolean);
+  const headerNames = ['WebhookTimestamp', 'WebhookSignature', 'WebhookPreviousSignature', 'WebhookEventId', 'WebhookEventType'].map(n => spec.components.parameters[n]).filter(Boolean);
   out['webhook-headers'] = table(t.headers, headerNames.map(p => [code(p.name), p.required ? t.yes : t.no, lang === 'fr' ? prose(HEADERS_FR[p.name] || p.description || '') : prose(p.description || '')]));
   out.operations = table(t.ops, ops.map(o => [`[${text(o.title[lang])}](${prefix}enrichment/reference/${o.slug})`, code(o.display), text(o.leaf[lang])]));
   return out;
