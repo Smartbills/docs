@@ -27,7 +27,7 @@ info:
 
     **Conventions**: camelCase fields, `UPPER_SNAKE_CASE` enums, timestamps in RFC 3339 with an offset
     (`…At`), dates as `YYYY-MM-DD` (`…Date`), money as `{ "amount": "27.61", "currency": "CAD" }` with the
-    amount a decimal string, typed IDs (`txn_`, `prod_`, `srch_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
+    amount a decimal string, typed IDs (`txn_`, `srch_`, `req_`, `imp_`, `evt_`), RFC 9457 errors, cursor pagination,
     `Idempotency-Key` on every `POST`, and the API version in the `Smartbills-Version` header.
 
     **Two safeguards against duplicates**: `Idempotency-Key` protects one call for 24 hours. `clientReference`, your
@@ -4251,11 +4251,9 @@ components:
           type: string
           maxLength: 128
           description: |
-            **When you get receipts**: Smartbills' ID for the product (`prod_`). A product with a barcode has the same
-            ID at every store. One without has an ID of its own at each merchant. Absent when the provider named neither.
-
-            **When you provide receipts**: your own ID for the exact product sold, down to its size and color. It never
-            changes and is never reused. Card platforms don't see it: they get Smartbills' ID instead.
+            The receipt provider's own ID for the exact product sold, down to its size and color, passed on as it is.
+            It never changes and is never reused. It names the product at that merchant only: use `gtin` to recognize a
+            product at other stores.
         sku: { type: string, maxLength: 128, description: "The merchant's stock number, passed on as it is." }
         gtin: { type: string, maxLength: 128, description: "The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. One that isn't a valid barcode number is taken out." }
     Discount:
@@ -4668,8 +4666,8 @@ components:
           merchant: { name: Example Bistro, website: https://examplebistro.ca }
           location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
           lineItems:
-            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+            - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+            - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
           taxes:
             - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
             - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
@@ -4696,8 +4694,8 @@ components:
         merchant: { name: Example Bistro, website: https://examplebistro.ca }
         location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
         lineItems:
-          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+          - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+          - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
         taxes:
           - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
           - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
@@ -4746,8 +4744,8 @@ components:
             merchant: { name: Example Bistro, website: https://examplebistro.ca }
             location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
             lineItems:
-              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
             taxes:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }
@@ -4804,8 +4802,8 @@ components:
             merchant: { name: Example Bistro, website: https://examplebistro.ca }
             location: { name: Example Bistro Plateau, businessCategoryCode: "5812", timezone: America/Toronto }
             lineItems:
-              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: prod_01JF3ZM2V7C4K8N5R1T6W9Y3BD, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
-              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: prod_01JF3ZM2V8H1P6Q0S4X7Z2A5CE }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
+              - { id: li_1, name: Margherita pizza, type: PRODUCT, product: { id: menu-118, sku: PIZZA-MARG }, quantity: "1", price: { amount: "16.00", currency: CAD }, subTotal: { amount: "16.00", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.80", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "1.60", currency: CAD } } ], totalTaxes: { amount: "2.40", currency: CAD }, total: { amount: "18.40", currency: CAD } }
+              - { id: li_2, name: Espresso, type: PRODUCT, product: { id: menu-204 }, quantity: "2", price: { amount: "2.25", currency: CAD }, subTotal: { amount: "4.50", currency: CAD }, discounts: [ { name: Happy hour, total: { amount: "0.50", currency: CAD } } ], totalDiscounts: { amount: "0.50", currency: CAD }, taxes: [ { name: GST, rate: "5", total: { amount: "0.20", currency: CAD } }, { name: QST, rate: "9.975", total: { amount: "0.40", currency: CAD } } ], totalTaxes: { amount: "0.60", currency: CAD }, total: { amount: "4.60", currency: CAD } }
             taxes:
               - { name: GST, rate: "5", total: { amount: "1.00", currency: CAD }, taxIncluded: false }
               - { name: QST, rate: "9.975", total: { amount: "2.00", currency: CAD }, taxIncluded: false }

@@ -39,7 +39,7 @@ For anything else, write to [support@smartbills.ca](mailto:support@smartbills.ca
     `cost` on the transaction is what Smartbills charges you for its receipt, before tax. It is set when the receipt is found and never changes after, so it always agrees with your invoice. A search that finds nothing costs nothing, and neither does the sandbox.
   </Accordion>
   <Accordion title="Is a product the same at every store?">
-    A product with a barcode has the same `product.id` everywhere. One without, such as a dish on a menu, has an ID of its own at each merchant. An item its provider did not identify has none: Smartbills never guesses from a name.
+    A product with a barcode has the same `product.gtin` everywhere. `product.id` is the receipt provider's own ID: use it at that merchant only. An item its provider did not identify has neither: Smartbills never guesses from a name.
   </Accordion>
   <Accordion title="Which provider served the receipt?">
     You are not told: card platforms never learn which provider served a merchant or the provider's merchant ID. The receipt names the merchant and the store.

@@ -353,7 +353,7 @@ Line item types: `PRODUCT`, `SERVICE`, `LODGING`, `FLIGHT`, `RENTAL`, `RIDE`, `F
 | `gtin` | The number under the barcode: UPC, EAN, ISBN-13 or GTIN-14, digits only. |
 | `sku` | The merchant's stock number, passed on as it is. |
 
-Card platforms never see your `id`. Smartbills gives them its own instead: the same at every store for a product with a barcode, one per merchant for the others. Send the `gtin` whenever you have it, even when you also send your `id`. A barcode the store prints itself, such as for weighed produce, counts at that merchant only. A `gtin` that isn't a valid barcode number is taken out, and the receipt is still accepted.
+Card platforms get your `id` as it is, and use it at that merchant only. Send the `gtin` whenever you have it, even when you also send your `id`: it is how they recognize the product at other stores. A `gtin` that isn't a valid barcode number is taken out, and the receipt is still accepted.
 
 Leave `product` out for a service, a fee, or an item typed in at the counter.
 

@@ -22,7 +22,7 @@ Discounts, fees, the merchant's support contacts and policies, and the store's n
 
 ## Products
 
-An item's `product.id` is Smartbills' own ID. A product with a barcode has the same ID at every store, whichever provider sent the receipt, so you can recognize it from one purchase to the next. A product without one, such as a dish on a menu, has an ID of its own at each merchant. When the provider did not identify the item, there is no ID: a name is never enough.
+An item's `product.id` is the receipt provider's own ID, passed on as it is. It is the same on every receipt from that merchant, and means nothing at another one, where the same ID can be another product. To recognize a product from one store to the next, use `product.gtin`, the number under its barcode. The exception is a barcode the store prints itself, such as for weighed produce: it counts at that merchant only. A product without one, such as a dish on a menu, can only be recognized at its merchant. When the provider did not identify the item, there is no ID: a name is never enough.
 
 ## Delivery apps and marketplaces
 
