@@ -15,7 +15,7 @@ Calls go three ways, and each way has its own proof of who is calling.
 | --- | --- | --- | --- |
 | To Smartbills | Card platforms and receipt providers | OAuth 2.0 access token, obtained with `private_key_jwt` | Smartbills |
 | To the provider | Smartbills, for searches and receipt fetches | ES256 bearer JWT signed by Smartbills | The provider |
-| To the card platform | Smartbills, for webhooks | `X-Smartbills-Signature-V2`, an HMAC-SHA256 signature | The card platform |
+| To the card platform | Smartbills, for webhooks | `X-Smartbills-Signature`, an HMAC-SHA256 signature | The card platform |
 
 No shared secret travels in a request. Sandbox and production use separate credentials, keys and secrets.
 
@@ -171,7 +171,7 @@ To verify a delivery:
 1. Read the raw body as bytes, before any JSON parsing.
 2. Refuse the delivery if `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
 3. Compute the HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and base64-encode it.
-4. Compare it with `X-Smartbills-Signature-V2` in constant time, then with `X-Smartbills-Signature-V2-Previous` when the delivery has it. Refuse the delivery if neither is equal.
+4. Compare it with `X-Smartbills-Signature` in constant time, then with `X-Smartbills-Signature-Previous` when the delivery has it. Refuse the delivery if neither is equal.
 5. Skip the event if you already have it. Use the `id` in the body, which the signature covers; the `X-Smartbills-Event-Id` header is not signed.
 
 ```js Node.js
@@ -179,7 +179,7 @@ import crypto from 'node:crypto';
 
 export function verifyWebhook(headers, rawBody, secret) {
   const ts = headers['x-smartbills-timestamp'];
-  const signatures = [headers['x-smartbills-signature-v2'], headers['x-smartbills-signature-v2-previous']]; // the second one only for 24 hours after a rotation
+  const signatures = [headers['x-smartbills-signature'], headers['x-smartbills-signature-previous']]; // the second one only for 24 hours after a rotation
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${ts}.`).update(rawBody).digest('base64');
   const b = Buffer.from(expected);

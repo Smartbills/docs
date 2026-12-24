@@ -29,7 +29,7 @@ Each application sets its webhook URL in the [developer console](https://develop
     Refuse a delivery whose `X-Smartbills-Timestamp` is more than 5 minutes from your clock.
   </Step>
   <Step title="Check the signature">
-    Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature-V2` in constant time. For 24 hours after you rotate your secret, deliveries also carry `X-Smartbills-Signature-V2-Previous`, signed with the old one: accept either.
+    Compute the base64 HMAC-SHA256 of the timestamp, a dot and the raw body with your signing secret, and compare it with `X-Smartbills-Signature` in constant time. For 24 hours after you rotate your secret, deliveries also carry `X-Smartbills-Signature-Previous`, signed with the old one: accept either.
   </Step>
   <Step title="Deduplicate">
     Skip the event if you already have its `id` with the same `data.updatedAt`. Read both from the body: the signature covers it, not the `X-Smartbills-Event-Id` header. Deliveries are at least once. A [redelivered](/enrichment/reference/redeliver-event) event keeps its ID but carries the transaction as it is now, so compare both. Events can arrive out of order: ignore one whose `data.updatedAt` is older than what you stored, so a late delivery never brings back an old receipt.
@@ -54,7 +54,7 @@ app.post('/webhooks/smartbills', express.raw({ type: 'application/json', limit: 
   if (!/^\d+$/.test(ts || '') || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return res.sendStatus(400);
 
   const expected = Buffer.from(crypto.createHmac('sha256', SECRET).update(`${ts}.`).update(req.body).digest('base64'));
-  const signed = ['x-smartbills-signature-v2', 'x-smartbills-signature-v2-previous'].some(name => { // the second one only for 24 hours after a rotation
+  const signed = ['x-smartbills-signature', 'x-smartbills-signature-previous'].some(name => { // the second one only for 24 hours after a rotation
     const given = Buffer.from(req.get(name) || '');
     return given.length === expected.length && crypto.timingSafeEqual(given, expected);
   });
@@ -84,7 +84,7 @@ app.MapPost("/webhooks/smartbills", async (HttpRequest req, IEventStore events) 
     var expected = Convert.ToBase64String(HMACSHA256.HashData(secret, signed));
     bool Matches(string header) => // the second one only for 24 hours after a rotation
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(req.Headers[header].ToString()));
-    if (!Matches("X-Smartbills-Signature-V2") && !Matches("X-Smartbills-Signature-V2-Previous"))
+    if (!Matches("X-Smartbills-Signature") && !Matches("X-Smartbills-Signature-Previous"))
         return Results.Unauthorized();
 
     var root = JsonDocument.Parse(body).RootElement;

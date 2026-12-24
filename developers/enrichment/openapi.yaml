@@ -3070,13 +3070,13 @@ components:
       description: Unix seconds when the delivery was signed. Reject deliveries older than 5 minutes.
       schema: { type: string }
     WebhookSignature:
-      name: X-Smartbills-Signature-V2
+      name: X-Smartbills-Signature
       in: header
       required: true
       description: Base64 HMAC-SHA256 of `{timestamp}.{raw body}` under your webhook signing secret.
       schema: { type: string }
     WebhookPreviousSignature:
-      name: X-Smartbills-Signature-V2-Previous
+      name: X-Smartbills-Signature-Previous
       in: header
       required: false
       description: The same signature under the secret before it, for 24 hours after you rotate. Accept the delivery when either one matches the secret you have.

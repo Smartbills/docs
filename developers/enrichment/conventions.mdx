@@ -31,7 +31,7 @@ Some enums are open: `TransactionReason` says so. Fall back on `status` for a va
 | `Location` | Response | The URL of the transaction you sent. |
 | `Retry-After` | Response | Seconds to wait, on `429` and `503`. |
 | `Content-Type` | Both | `application/json`; `application/problem+json` for errors; `application/x-ndjson` or `application/gzip` for an import file. |
-| `X-Smartbills-Timestamp`, `X-Smartbills-Signature-V2`, `X-Smartbills-Signature-V2-Previous`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/enrichment/authentication#smartbills-calling-the-card-platform). |
+| `X-Smartbills-Timestamp`, `X-Smartbills-Signature`, `X-Smartbills-Signature-Previous`, `X-Smartbills-Event-Id`, `X-Smartbills-Event-Type` | Webhooks | See [authentication](/enrichment/authentication#smartbills-calling-the-card-platform). |
 
 ## Rate limits
 

@@ -660,8 +660,8 @@ const SCOPES_FR = {
 };
 const HEADERS_FR = {
   'X-Smartbills-Timestamp': 'Secondes Unix au moment de la signature. Refusez les livraisons de plus de 5 minutes.',
-  'X-Smartbills-Signature-V2': 'HMAC-SHA256 en base64 de `{timestamp}.{corps brut}` avec votre secret de signature.',
-  'X-Smartbills-Signature-V2-Previous': 'La même signature avec le secret précédent, pendant les 24 heures qui suivent un renouvellement. Acceptez la livraison si l’une des deux correspond au secret que vous avez.',
+  'X-Smartbills-Signature': 'HMAC-SHA256 en base64 de `{timestamp}.{corps brut}` avec votre secret de signature.',
+  'X-Smartbills-Signature-Previous': 'La même signature avec le secret précédent, pendant les 24 heures qui suivent un renouvellement. Acceptez la livraison si l’une des deux correspond au secret que vous avez.',
   'X-Smartbills-Event-Id': 'Dédoublonnez sur cette valeur; les livraisons arrivent au moins une fois.',
   'X-Smartbills-Event-Type': 'Le type d’événement, comme `receipt.found`.',
 };

@@ -54,9 +54,9 @@ Le bac à sable est ouvert, sur la version `2026-06-01`.
 
 **Webhooks**
 - `receipt.found`, `receipt.not_found`, `receipt.updated` et `receipt.revoked`.
-- Signés avec `X-Smartbills-Signature-V2` : HMAC-SHA256 en base64 de
+- Signés avec `X-Smartbills-Signature` : HMAC-SHA256 en base64 de
   l’horodatage, d’un point et du corps brut. Après un renouvellement, l’ancien
-  secret signe encore 24 heures dans `X-Smartbills-Signature-V2-Previous`.
+  secret signe encore 24 heures dans `X-Smartbills-Signature-Previous`.
 - Réessayés pendant 72 heures, selon le calendrier publié dans
   [Conventions](/fr/enrichment/conventions).
 - `GET /v1/events` liste les événements et
