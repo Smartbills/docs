@@ -83,7 +83,7 @@ A restaurant and a shop send the same fields. A point of sale that serves both b
       "totalTaxes": { "amount": "4.81", "currency": "CAD" }, "total": { "amount": "41.81", "currency": "CAD" } },
     { "id": "li_2", "name": "Craft beer", "type": "PRODUCT", "category": "ALCOHOL", "product": { "id": "menu-40" }, "quantity": "2",
       "price": { "amount": "8.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" },
-      "discounts": [{ "name": "Happy hour", "type": "PROMOTION", "total": { "amount": "2.00", "currency": "CAD" } }],
+      "discounts": [{ "name": "Happy hour", "type": "PROMOTION", "beforeTax": true, "total": { "amount": "2.00", "currency": "CAD" } }],
       "totalDiscounts": { "amount": "2.00", "currency": "CAD" },
       "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "1.82", "currency": "CAD" }, "taxableAmount": { "amount": "14.00", "currency": "CAD" } }],
       "totalTaxes": { "amount": "1.82", "currency": "CAD" }, "total": { "amount": "15.82", "currency": "CAD" } }
@@ -141,7 +141,7 @@ A restaurant and a shop send the same fields. A point of sale that serves both b
       "taxes": [], "total": { "amount": "18.00", "currency": "CAD" } }
   ],
   "discounts": [
-    { "name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "total": { "amount": "10.00", "currency": "CAD" } }
+    { "name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "beforeTax": true, "total": { "amount": "10.00", "currency": "CAD" } }
   ],
   "taxes": [
     { "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "12.35", "currency": "CAD" },
@@ -172,6 +172,7 @@ A restaurant and a shop send the same fields. A point of sale that serves both b
 | Your point of sale has | Send it in |
 | --- | --- |
 | Items with options, such as "extra cheese" | `lineItems[].modifiers[]`. The item's `price` already includes them. |
+| Combos, bundles and gift sets | One line for the combo. Each part is a modifier with its own `category` and `product`. See [combos](#combos-and-bundles). |
 | A barcode, a stock number | `lineItems[].product.gtin` and `sku` |
 | Weighed goods | `quantity` with a `unit`, such as `"0.750"` and `KILOGRAM` |
 | Alcohol, tobacco, food | `lineItems[].category`: expense policies ask for it |
@@ -183,6 +184,26 @@ A restaurant and a shop send the same fields. A point of sale that serves both b
 | The number of guests | `guestCount` |
 | Returns and exchanges | `refunds[]` and `exchanges[]` |
 
+### Combos and bundles
+
+A combo is several items sold for one price. Send one line, and say what is in it:
+
+```json A combo with a beer
+{
+  "id": "li_1",
+  "name": "Burger combo",
+  "category": "FOOD",
+  "price": { "amount": "15.00", "currency": "CAD" },
+  "total": { "amount": "15.00", "currency": "CAD" },
+  "modifiers": [
+    { "name": "Fries", "category": "FOOD" },
+    { "name": "Craft beer", "category": "ALCOHOL", "product": { "id": "menu-40" }, "price": { "amount": "6.00", "currency": "CAD" } }
+  ]
+}
+```
+
+The combo costs 15.00: the 6.00 is the part of that price that is for the beer, never an extra. Leave it out when you do not split the price. With its own `category`, the beer still counts as alcohol for an expense policy.
+
 ## How the amounts add up
 
 | For | `total` is |
@@ -193,7 +214,7 @@ A restaurant and a shop send the same fields. A point of sale that serves both b
 
 In the example, the espressos are `4.50` - `0.50` + `0.60` = `4.60`. The receipt is `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
 
-- **Taxes are as charged.** Send each tax as the store charged it. Smartbills never works out a tax itself: it only checks the sums, so it does not matter whether a discount came off before or after tax.
+- **Taxes are as charged.** Send each tax as the store charged it. Smartbills never works out a tax itself: it only checks the sums, so it does not matter whether a discount came off before or after tax. Say which in the discount's `beforeTax`: `true` when it lowered the tax.
 - **A discount on the whole sale** goes in the receipt's `discounts[]`, once, even when your system spreads it over the items to work out their tax. Only a discount on one item goes on its line.
 - **Prices that include tax**, as with VAT in Europe: set `taxesIncluded` to `true`. The taxes are then already in `total` and are not added again.
 - **Rounding.** The receipt's `total` and each `totalTaxes` may be off by up to 2 of the currency's smallest units: 0.02 CAD, 2 JPY. For cash rounded to 5 cents, see [rounding](/enrichment/guides/pos-edge-cases#rounding).

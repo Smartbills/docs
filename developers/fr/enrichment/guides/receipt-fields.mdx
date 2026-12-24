@@ -83,7 +83,7 @@ Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui 
       "totalTaxes": { "amount": "4.81", "currency": "CAD" }, "total": { "amount": "41.81", "currency": "CAD" } },
     { "id": "li_2", "name": "Craft beer", "type": "PRODUCT", "category": "ALCOHOL", "product": { "id": "menu-40" }, "quantity": "2",
       "price": { "amount": "8.00", "currency": "CAD" }, "subTotal": { "amount": "16.00", "currency": "CAD" },
-      "discounts": [{ "name": "Happy hour", "type": "PROMOTION", "total": { "amount": "2.00", "currency": "CAD" } }],
+      "discounts": [{ "name": "Happy hour", "type": "PROMOTION", "beforeTax": true, "total": { "amount": "2.00", "currency": "CAD" } }],
       "totalDiscounts": { "amount": "2.00", "currency": "CAD" },
       "taxes": [{ "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "1.82", "currency": "CAD" }, "taxableAmount": { "amount": "14.00", "currency": "CAD" } }],
       "totalTaxes": { "amount": "1.82", "currency": "CAD" }, "total": { "amount": "15.82", "currency": "CAD" } }
@@ -141,7 +141,7 @@ Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui 
       "taxes": [], "total": { "amount": "18.00", "currency": "CAD" } }
   ],
   "discounts": [
-    { "name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "total": { "amount": "10.00", "currency": "CAD" } }
+    { "name": "Welcome coupon", "type": "COUPON", "code": "WELCOME10", "beforeTax": true, "total": { "amount": "10.00", "currency": "CAD" } }
   ],
   "taxes": [
     { "name": "HST", "rate": "13", "type": "HST", "total": { "amount": "12.35", "currency": "CAD" },
@@ -172,6 +172,7 @@ Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui 
 | Votre point de vente a | Envoyez-le dans |
 | --- | --- |
 | Des articles avec des options, comme « extra fromage » | `lineItems[].modifiers[]`. Le `price` de l’article les comprend déjà. |
+| Des combos, des lots et des coffrets | Une ligne pour le combo. Chaque partie est un modificateur avec sa `category` et son `product`. Voir [les combos](#combos-et-lots). |
 | Un code-barres, un numéro de stock | `lineItems[].product.gtin` et `sku` |
 | Des articles au poids | `quantity` avec une `unit`, comme `"0.750"` et `KILOGRAM` |
 | De l’alcool, du tabac, de la nourriture | `lineItems[].category` : les politiques de dépenses le demandent |
@@ -183,6 +184,26 @@ Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui 
 | Le nombre de convives | `guestCount` |
 | Des retours et des échanges | `refunds[]` et `exchanges[]` |
 
+### Combos et lots
+
+Un combo réunit plusieurs articles vendus à un seul prix. Envoyez une ligne, et indiquez ce qu’elle contient :
+
+```json Un combo avec une bière
+{
+  "id": "li_1",
+  "name": "Combo burger",
+  "category": "FOOD",
+  "price": { "amount": "15.00", "currency": "CAD" },
+  "total": { "amount": "15.00", "currency": "CAD" },
+  "modifiers": [
+    { "name": "Frites", "category": "FOOD" },
+    { "name": "Bière artisanale", "category": "ALCOHOL", "product": { "id": "menu-40" }, "price": { "amount": "6.00", "currency": "CAD" } }
+  ]
+}
+```
+
+Le combo coûte 15,00 : les 6,00 sont la part de ce prix qui revient à la bière, jamais un supplément. Omettez-les si vous ne répartissez pas le prix. Avec sa propre `category`, la bière compte toujours comme de l’alcool dans une politique de dépenses.
+
 ## Comment les montants s’additionnent
 
 | Pour | `total` égale |
@@ -193,7 +214,7 @@ Un restaurant et une boutique envoient les mêmes champs. Un point de vente qui 
 
 Dans l’exemple, les espressos font `4.50` - `0.50` + `0.60` = `4.60`. Le reçu fait `20.50` - `0.50` + `3.00` + `4.61` = `27.61`.
 
-- **Les taxes telles que facturées.** Envoyez chaque taxe telle que le magasin l’a facturée. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes. Peu importe donc qu’un rabais soit appliqué avant ou après la taxe.
+- **Les taxes telles que facturées.** Envoyez chaque taxe telle que le magasin l’a facturée. Smartbills ne calcule jamais une taxe : il vérifie seulement les sommes. Peu importe donc qu’un rabais soit appliqué avant ou après la taxe. Indiquez-le dans le `beforeTax` du rabais : `true` s’il a réduit la taxe.
 - **Un rabais sur toute la vente** va dans le `discounts[]` du reçu, une seule fois, même si votre système le répartit entre les articles pour calculer leur taxe. Seul le rabais d’un article va sur sa ligne.
 - **Prix taxes comprises**, comme avec la TVA en Europe : mettez `taxesIncluded` à `true`. Les taxes sont alors déjà dans `total` et ne s’ajoutent pas.
 - **Arrondi.** Le `total` du reçu et chaque `totalTaxes` peuvent s’écarter d’au plus 2 fois la plus petite unité de la devise : 0,02 CAD, 2 JPY. Pour l’argent comptant arrondi à 5 cents, voir [les arrondis](/fr/enrichment/guides/pos-edge-cases#arrondi).
