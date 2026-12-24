@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Smartbills Enrichment API
-  version: "2027-01-15"
+  version: "2026-06-01"
   summary: Itemized receipts for card and bank transactions, straight from the point of sale.
   description: |
     The Enrichment API has two sides. **Card platforms** (issuers, processors and expense platforms) send card
@@ -3011,7 +3011,7 @@ components:
       in: header
       required: false
       description: The dated API version. Absent means your pinned version. Echoed in every response.
-      schema: { type: string, example: "2027-01-15" }
+      schema: { type: string, example: "2026-06-01" }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -3085,7 +3085,7 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             badRequest: { summary: "The body is not valid JSON", value: { type: 'https://api.smartbills.io/problems/bad-request', title: Bad request, status: 400, code: BAD_REQUEST, detail: The body is not valid JSON., requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
-            version: { summary: "Unknown API version", value: { type: 'https://api.smartbills.io/problems/unsupported-version', title: Unsupported version, status: 400, code: UNSUPPORTED_VERSION, detail: "Supported versions: 2027-01-15.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
+            version: { summary: "Unknown API version", value: { type: 'https://api.smartbills.io/problems/unsupported-version', title: Unsupported version, status: 400, code: UNSUPPORTED_VERSION, detail: "Supported versions: 2026-06-01.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
             keyRequired: { summary: "A POST without an idempotency key", value: { type: 'https://api.smartbills.io/problems/idempotency-key-required', title: Bad request, status: 400, code: IDEMPOTENCY_KEY_REQUIRED, detail: "Send an Idempotency-Key header of 8 to 255 characters on every POST.", requestId: req_01JCM8Z4T7Q9W3F6K2B5XN0HPD } }
     Unauthorized:
       description: The token is missing, expired or invalid.
@@ -3590,7 +3590,7 @@ components:
       required: [baseUrl, version]
       properties:
         baseUrl: { type: string, format: uri, pattern: '^https://', description: "Smartbills calls `{baseUrl}/receipts/search`, `{baseUrl}/receipts/{receiptId}` and `{baseUrl}/health`. Also the `aud` of every token." }
-        version: { type: string, examples: ["2027-01-15"] }
+        version: { type: string, examples: ["2026-06-01"] }
     EndpointWrite:
       title: EndpointWrite
       allOf: [ { $ref: '#/components/schemas/EndpointFields' } ]
@@ -4382,8 +4382,8 @@ components:
     TransactionBatch: { value: { transactions: [ { clientReference: "card-8f2a41c0", purpose: "EXPENSE", locale: "fr-CA", transaction: { type: "CARD", direction: "DEBIT", amounts: { total: { amount: "27.61", currency: "CAD" } }, transactedAt: "2026-11-14T19:42:00-05:00", settledDate: "2026-11-16", authorizations: [ { type: "INITIAL", code: "A1B2C3", amount: { amount: "23.00", currency: "CAD" }, authorizedAt: "2026-11-14T19:42:00-05:00" } ], merchant: { acceptor: { id: "000441234567", terminalId: "T0012", descriptor: "SQ *EXAMPLE BISTRO MTL", location: { city: "MONTREAL", region: "QC", postalCode: "H2X", countryCode: "CA" }, categoryCode: "5812" } }, card: { brand: "VISA", "first6": "424242", "last4": "4242", entryMode: "CONTACTLESS", wallet: null }, references: { retrievalReferenceNumber: "631812345678" } } } ] } }
     EventList: { value: { data: [ { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "DELIVERED", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", deliveredAt: "2026-11-16T09:00:03Z" } ], nextCursor: null } }
     EventRedelivered: { value: { id: "evt_01JF3ZKA0B1C2D3E4F5G6H7J8K", type: "receipt.found", transactionId: "txn_01JF3ZK8Q2M7T5W9XA4BC6DE8F", deliveryStatus: "PENDING", attempts: 1, lastStatusCode: 200, createdAt: "2026-11-16T09:00:02Z", nextAttemptAt: "2026-11-16T10:00:00Z" } }
-    EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15", status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
-    EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2027-01-15" } }
+    EndpointRead: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2026-06-01", status: "ACTIVE", health: { status: "UP", checkedAt: "2026-12-17T14:03:11Z", clockSkewMs: 120 }, verifiedAt: "2026-12-17T14:03:11Z", updatedAt: "2026-12-17T14:03:11Z" } }
+    EndpointWrite: { value: { baseUrl: "https://pos.example.com/smartbills", version: "2026-06-01" } }
     TestSearch: { value: { scenario: "FOUND" } }
     TestSearchPassed: { value: { scenario: "FOUND", passed: true, durationMs: 412, httpStatus: 200, response: { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", status: "FOUND" }, errors: [] } }
     CertificationPassed: { value: { certified: true, certifiedUntil: "2027-01-16T14:20:00Z", scenarios: [ { scenario: "FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NO_MATCHING_SALE", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "NOT_READY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MULTIPLE_FOUND", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "MERCHANT_UNKNOWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "INVALID_TOKEN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "SAME_SEARCH_ID_RETRY", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "UNKNOWN_FIELDS", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] }, { scenario: "RECEIPT_WITHDRAWN", status: "PASSED", ranAt: "2026-12-17T14:20:00Z", httpStatus: 200, errors: [] } ] } }
@@ -4401,7 +4401,7 @@ components:
     SearchList: { value: { data: [ { searchId: "srch_01JCM8Z4T7Q9W3F6K2B5XN0HPD", merchantId: "MLX0Z8K4QH", purpose: "EXPENSE", requester: { id: "cpt_8f2a41c09b", type: "EXPENSE_PLATFORM" }, status: "FOUND", reason: null, match: { rule: "RETRIEVAL_REFERENCE_NUMBER", confidence: "CERTAIN", routingTier: "TERMINAL" }, attempts: 1, durationMs: 212, httpStatus: 200, errors: [], createdAt: "2026-11-16T09:00:01Z" } ], nextCursor: null } }
     Jwks: { value: { keys: [ { kty: "EC", crv: "P-256", use: "sig", alg: "ES256", kid: "2026-12", x: "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU", y: "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0" } ] } }
     ReceiptCurrent: { value: { receipt: { id: "rcpt_8f41c2", orderNumber: "1042", date: "2026-11-14T19:41:37-05:00", merchant: { name: "Example Bistro", logo: "https://cdn.examplepos.com/m/MLX0Z8K4QH/logo.png", website: "https://examplebistro.ca", phoneNumber: "+15145550142", support: { phoneNumber: "+15145550142", website: "https://examplebistro.ca/contact" }, policies: { returns: { summary: "Food and drink can't be returned." } } }, location: { name: "Example Bistro Plateau", address: { "line1": "1200 Rue Example", "line2": null, city: "Montréal", state: "QC", postalCode: "H2X 1Y4", countryCode: "CA" }, phoneNumber: "+15145550142", businessCategoryCode: "5812", timezone: "America/Toronto" }, lineItems: [ { id: "li_1", name: "Margherita pizza", type: "PRODUCT", product: { id: "menu-118", sku: "PIZZA-MARG" }, quantity: "1", price: { amount: "16.00", currency: "CAD" }, subTotal: { amount: "16.00", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.80", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "1.60", currency: "CAD" } } ], totalTaxes: { amount: "2.40", currency: "CAD" }, total: { amount: "18.40", currency: "CAD" } }, { id: "li_2", name: "Espresso", type: "PRODUCT", product: { id: "menu-204" }, quantity: "2", price: { amount: "2.25", currency: "CAD" }, subTotal: { amount: "4.50", currency: "CAD" }, discounts: [ { name: "Happy hour", total: { amount: "0.50", currency: "CAD" } } ], totalDiscounts: { amount: "0.50", currency: "CAD" }, taxes: [ { name: "GST", rate: "5", total: { amount: "0.20", currency: "CAD" } }, { name: "QST", rate: "9.975", total: { amount: "0.40", currency: "CAD" } } ], totalTaxes: { amount: "0.60", currency: "CAD" }, total: { amount: "4.60", currency: "CAD" } } ], taxes: [ { name: "GST", rate: "5", total: { amount: "1.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "123456789 RT0001" }, { name: "QST", rate: "9.975", total: { amount: "2.00", currency: "CAD" }, taxIncluded: false, taxIdentificationNumber: "1234567890 TQ0001" } ], payments: [ { id: "pay_1", type: "CARD", amount: { amount: "23.00", currency: "CAD" }, tip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, authorized: { amount: "23.00", currency: "CAD" }, statementDescriptor: "SQ *EXAMPLE BISTRO MTL", card: { authorizationCode: "A1B2C3", method: "CONTACTLESS", paymentMethod: { brand: "VISA", "last4": "4242" }, emv: { applicationId: "A0000000031010", applicationName: "VISA CREDIT" } } } ], subTotal: { amount: "20.50", currency: "CAD" }, totalDiscounts: { amount: "0.50", currency: "CAD" }, totalTaxes: { amount: "3.00", currency: "CAD" }, totalTip: { amount: "4.61", currency: "CAD" }, total: { amount: "27.61", currency: "CAD" }, taxesIncluded: false, returns: { type: "FINAL_SALE" }, attachment: { fileName: "receipt-1042.pdf", contentType: "application/pdf", url: "https://files.examplepos.com/receipts/8f41c2.pdf?expires=1794902400&signature=9d41f7" } } } }
-    HealthUp: { value: { status: "UP", version: "2027-01-15", checkedAt: "2026-12-17T14:03:11Z" } }
+    HealthUp: { value: { status: "UP", version: "2026-06-01", checkedAt: "2026-12-17T14:03:11Z" } }
     CardTransaction:
       value:
         clientReference: card-8f2a41c0

@@ -170,7 +170,7 @@ app.use((error, _req, res, _next) => { // Express 5 sends errors here: answer 50
 
 ## Report health
 
-`GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2027-01-15", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of more than 30 seconds.
+`GET {baseUrl}/health` answers within 1 second with `{ "status": "UP", "version": "2026-06-01", "checkedAt": "2026-12-17T14:03:11Z" }`: HTTP `200` for `UP` and `DEGRADED`, `503` for `DOWN`. `checkedAt` is your clock; Smartbills flags a skew of more than 30 seconds.
 
 Smartbills calls it every 30 minutes, when you register your endpoint, and when someone checks your endpoint in the console. It must answer `UP` for your endpoint to be accepted. After that it only informs: a bad answer never stops your searches. Only failed searches do, briefly. Your availability is measured from real searches.
 
